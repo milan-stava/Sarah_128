@@ -56,5 +56,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const S={};for(const l of fs.readFileSync('directory-test.sym','utf8').split(/\r?\n/)) {
   const m=l.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
- console.log(directoryCleanupRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios20_MB_EL.cod'),S));
+ console.log(directoryCleanupRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

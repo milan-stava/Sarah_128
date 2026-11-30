@@ -11,6 +11,18 @@ load_cfg:
         ret     c
         jp      parse_cfg
 
+; Startup without an authenticated FTP session: apply Default=1 when valid.
+; Missing/invalid CFG leaves the saved settings intact. Parser may change IX.
+load_cfg_startup:
+        ld      a,(startup_cfg_pending)
+        or      a
+        ret     z
+        xor     a
+        ld      (startup_cfg_pending),a ; consume once, also on missing/invalid CFG
+        call    load_cfg
+        ld      ix,flag1
+        jp      cfg_show_settings
+
 ; Reuse the existing BS-DOS loader, without applying Default=1 during browsing.
 ; OUT: NC, HL=buffer, BC=length, zero-terminated; C=missing/oversized/empty CFG.
 cfg_read_file:

@@ -564,16 +564,15 @@ port_select	equ	#703B
 		org start_address
 
 start_ldir	di
+        ld      a,1
+        ld      (startup_cfg_pending),a ; survives a startup recovery stack unwind
 
 		ld	sp,basic_end
 		ld	hl,error_handler_loop	;HL= address, where error handler jumps after an error occurs
 		push	hl
 
-		ld	a,program_page
-		call	PAGE128
-		call	load_cfg		;nahraj soubor CFG a prevezmi z nej Default 1 profil
 		xor	a
-		call	PAGE128			;pripni stranu 0 a pokracuj
+		call	PAGE128			;CFG is deferred until the live FTP state is known
 
 	IFDEF hgfx64x24
 	include	"hgfx.asm"
@@ -686,9 +685,25 @@ printyesno1	ld	(hl),a
 
 		ld	hl,at_cwmode
 		call at_send_ok
-		jr nc,error_handler_loop
+		jr nc,startup_connection
 		ld	c,2
 		jp	error_handler
+
+; One-shot start/restart path. Recovery must not reload CFG over runtime edits.
+startup_connection:
+        ld      (ix+6),8
+        call    get_status_ftp
+        jr      nz,.disconnected
+        xor     a
+        ld      (startup_cfg_pending),a
+        jr      kl_connected    ; healthy existing login keeps settings and cache
+.disconnected:
+        push    af              ; keep disconnected/AP status across disk/UI calls
+        res     0,(ix+1)
+        ld      c,5
+        call    menu_bank_call  ; load CFG and redraw settings in program bank 6
+        pop     af
+        jr      kl10
 
 error_handler_loop				;this is starting point, where routine jumps after error occurs
 		ld	sp,basic_end-2
@@ -696,6 +711,7 @@ error_handler_loop				;this is starting point, where routine jumps after error o
 		ld	(ix+6),8		;timeout for module check
 kl5		call	get_status_ftp		;find out if already connected to ftp server
 		jr	nz,kl10
+kl_connected:
 ;		jr	z,key_loop		;Z=connected+ logged in
 		bit	0,(ix+1)		;dir already read in?
 		jp	z,directory_retrieve
@@ -703,6 +719,8 @@ kl5		call	get_status_ftp		;find out if already connected to ftp server
 		jr	key_loop
 
 kl10		res 0,(ix+1)		;connection lost: cached directory is no longer valid
+        bit     1,(ix+0)         ; A=NO: idle without opening/authenticating a session
+        jp      nz,key_loop
 		cp	"5"
 		jr	nz,kl3			;NZ=status "2" or "4" or "3"
 ;		jr	nz,kl4
@@ -711,20 +729,13 @@ kl10		res 0,(ix+1)		;connection lost: cached directory is no longer valid
 		ld	c,25			;error 25 module not connected to AP, the user has to set his module externally
 		jp	error_handler
 
-kl3		cp	"3"
+kl3     cp	"3"
 ;		jr	z,kl_connected		;Z=status 3 (connected to server but not logged in)
 		jp	z,al_user_pass		;make auto login with USER and PASS
 
 						;NZ=status "2" or "4"- continue to CIPMUX
-kl4		ld	hl,at_cipmux		;!!!!!!!!we re not connected to ftp server
-		call at_send_ok
-;		jr	z,key_loop
-		ld	c,3
-		jp c,error_handler
-
-kl_alogin	bit	1,(ix+0)		;carry out autologin? ;bit 1=login to server,0=automatic, 1=manual
-		jp	z,auto_login
-		jp	ftp_login
+kl4
+kl_alogin jp    auto_login      ; A=YES was checked before connection/authentication
 
 
 ftp_control_ready:
@@ -833,7 +844,11 @@ kl2		call	z,ftp_login
 		cp	"."
 		call	z,unmark_all		;SS+M=unmark all
 		cp	"i"
-		jp	z,find_items
+		jr	nz,kl_find_next
+		call	find_items
+		jp	key_loop       ; FIND returns here, not to the outer screen refresh
+kl_find_next    cp      #7F            ; SS+I, according to iiss
+               jp      z,find_next_key
 		cp      "j"
 		call    z,jump_to_item
 		cp	"z"
@@ -4850,6 +4865,37 @@ find_input:
         call PAGE128
         ex af,af'
         ret
+; Bank 6 owns the scan; only directory access runs in fixed RAM.
+; Meni AF, BC, DE, HL, BC'; IX/IY zachovany. Znacky ani pocet se nemeni.
+find_next_key:
+        call find_next
+        jp key_loop
+find_next:
+        bit 0,(ix+1)
+        ret z
+        ld c,6
+        call menu_bank_call
+        ld a,b
+        or c
+        jp z,find_items          ; SS+I without a previous query opens FIND
+        ld hl,(cur_item_addr)
+        jp dir_move3
+find_next_step:
+        ld bc,cur_item_addr
+        ld de,cur_item_addr_page
+        call item_add
+        jr find_next_bank_return
+find_next_match:
+        scf
+        call get_item_name
+        call search_by_Busy_dir
+find_next_bank_return:
+        push af
+        ld a,program_page
+        call PAGE128
+        pop af
+        ret
+
 find_items ld de,find_txt
 		call	print_ez1
 
@@ -4887,8 +4933,8 @@ find_pattern_ready
 		ld	hl,(cur_item_addr_page)
 		ld	(find_restore_page),hl
 
-		;Search starts at first real item (after synthetic "..").
-		ld	hl,ftp_dir_start+fi_len-2
+		;Advance from '..' through find2; an empty directory has no candidate.
+		ld	hl,ftp_dir_start
 		ld	(cur_item_addr),hl
 		ld	hl,ftp_dir_page+1
 		ld	(cur_item_addr_page),hl
@@ -4897,6 +4943,7 @@ find_pattern_ready
 		call	undraw_cursor
 	ENDIF
 
+        jr find2
 find1		;Clear any old FIND/manual mark on the item while we are already
 		;visiting it. If the name matches, find4 sets the bit again below.
 		;This avoids a separate full-directory un_mark_all pass.
@@ -4953,8 +5000,8 @@ find_restore_original
 		ld	(cur_item_addr_page),hl
 
 find_finish
-		;Final refresh of match count after FIND (running count is printed in find4).
-		call	prn_mark_items
+        ld c,7
+        call menu_bank_call      ; remember independent search total and rank
 		ld	hl,(cur_item_addr)
 		jp	dir_move3
 
@@ -5494,17 +5541,8 @@ plnaf2		jp	PRINT
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; Poznamka: Používá block_asci a převod HL2ASCII.
 ; --- KONEC DOKUMENTACE CZ ---
-prn_mark_items	ld	hl,(mark_counter)
-		ld	de,block_asci
-		push	de
-		call	HL2ASCII
-		ld	a,h
-		ld	(de),a
-		pop	de
-		ld	hl,txt_adr_meziradek+50
-		call	PRINTHL
-		ld	de,spaces+30
-		jp	PRINT
+prn_mark_items  ld c,8
+               jp menu_bank_call
 
 ; --- DOKUMENTACE CZ: quit_program ---
 ; Ucel: Ukončí klienta, obnoví prostředí a předá řízení BASICu.
@@ -8126,6 +8164,10 @@ rfa_prn2	ld	hl,txt_adr_ftp_reports
 ; Poznamka: Sestavuje parametry v TX_buf a zpracovává úvodní serverovou odpověď.
 ; --- KONEC DOKUMENTACE CZ ---
 connect_to_ftp_server
+        ld      hl,at_cipmux     ; also needed for explicit L/SS+L after A=NO startup
+        call    at_send_ok
+        ld      c,3
+        jp      c,error_handler
 		call	wifi_wait
 		ld	de,TX_buf		;prepare connection command to RX_buf
 		ld	a,"0"			;like eg. "TCP","test.ilnx.cz",21"
@@ -9776,7 +9818,7 @@ buffers_len	equ $-RX_buf
         INCLUDE "ftp_upload_baud.asm"
 
 bios_start
-		INCBIN "WifiBios20_MB_EL.cod"
+		INCBIN "WifiBios21_MB_EL.cod"
 /*
 	IFDEF mb03
 ;	IF  mb03=1
@@ -9828,6 +9870,8 @@ PAGE128:
         ret
 
 PAGE128_STATE:
+        db 0
+startup_cfg_pending:
         db 0
 
 

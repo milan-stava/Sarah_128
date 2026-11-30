@@ -10,7 +10,7 @@ function wifiProtocolRegression(makeCpu,image,bios,S) {
  const ipd=s=>'+IPD,0,'+s.length+':'+s;
  for(const [speed,scale] of [[0,8],[1,16],[2,32],[3,46]]) {
   const u=makeCpu([],bios,S,{image,speed,hook:(pc,r)=>{
-   if(pc===0xe0d7){assert(r.de===scale,'timeout scaling '+speed);return {ret:true,a:42,z:false};}
+   if(pc===r.biosRx){assert(r.de===scale,'timeout scaling '+speed);return {ret:true,a:42,z:false};}
   }});
   const r=u.call(S.ftp_read_byte,{hl:0xabcd,bc:0x1234,de:0x5678});
   assert(r.a===42&&r.hl===0xabcd&&r.bc===0x1234&&r.de===0x5678,'speed-aware read preserves registers');
@@ -105,5 +105,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const S={};for(const l of fs.readFileSync('directory-test.sym','utf8').split(/\r?\n/)) {
   const m=l.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
- console.log(wifiProtocolRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios20_MB_EL.cod'),S));
+ console.log(wifiProtocolRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

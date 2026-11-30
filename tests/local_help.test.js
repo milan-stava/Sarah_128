@@ -48,5 +48,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const fs=require('fs'),vm=require('vm');vm.runInThisContext(fs.readFileSync('tests/z80-directory.js','utf8'));
  const S={};for(const line of fs.readFileSync('directory-test.sym','utf8').split(/\r?\n/)){const m=line.match(/^v0\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);}
  const tape=fs.readFileSync('SARA_LOADER.tap'),blocks=[];for(let p=0;p<tape.length;){const n=tape.readUInt16LE(p);p+=2;blocks.push(tape.subarray(p,p+n));p+=n;}
- console.log(localHelpRegression(makeCpu,blocks[3].subarray(1,-1),fs.readFileSync('WifiBios20_MB_EL.cod'),S,blocks[5].subarray(1,-1),fs.readFileSync('sara.hlp','utf8')));
+ console.log(localHelpRegression(makeCpu,blocks[3].subarray(1,-1),fs.readFileSync('WifiBios21_MB_EL.cod'),S,blocks[5].subarray(1,-1),fs.readFileSync('sara.hlp','utf8')));
 }

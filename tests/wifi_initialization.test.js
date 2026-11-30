@@ -187,5 +187,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const S={};for(const line of fs.readFileSync('directory-test.sym','utf8').split(/\r?\n/)) {
   const m=line.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
- console.log(wifiInitializationRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios20_MB_EL.cod'),S));
+ console.log(wifiInitializationRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

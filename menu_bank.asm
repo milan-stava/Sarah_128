@@ -1,12 +1,20 @@
 ; All main-screen shortcuts, including local G/K on both DOS variants.
 ; Dynamic A/W status offsets remain compatible with the existing printers.
 print_menu_bank:
+        cp      8
+        jp      z,find_status_bank
+        cp      7
+        jp      z,find_completed_bank
+        cp      6
+        jp      z,find_next_bank
         cp      2
         jp      z,item_position_bank
         cp      3
         jp      z,item_position_reset_bank
         cp      4
         jp      z,jump_item_bank
+        cp      5
+        jp      z,load_cfg_startup
         or      a
         jr      nz,.directory
         ld      hl,txt_adr_menu1

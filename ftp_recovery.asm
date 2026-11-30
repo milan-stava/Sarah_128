@@ -40,7 +40,15 @@ ftp_recovery_begin:
         call    at_reset_stream
         call    passive_receive_off
         call    ftp_upload_baud_restore ; link is now idle; restore before the new login
+        ld      a,(startup_cfg_pending)
+        or      a
+        jr      z,.profile_ready
+        ld      c,5
+        call    menu_bank_call  ; pending startup CFG must precede recovery login
+.profile_ready:
         ld      sp,basic_end-2  ; discard calls belonging to the failed operation
+        bit     1,(ix+0)
+        jp      nz,ftp_recovery_done ; A=NO: cleanup completes without a new login
         ld      hl,ftp_recovery_done
         push    hl
         jp      auto_login      ; configured host/user/password; fresh listing on success

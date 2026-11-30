@@ -1,0 +1,17 @@
+[
+    {
+        "File":  "SARA_LOADER.tap",
+        "Bytes":  29114,
+        "SHA256":  "2D0E66C42E5E068B7625758CC08042E0209F04C125D90986ACF65730F5BFEA46"
+    },
+    {
+        "File":  "SARA_ESX_LOADER.tap",
+        "Bytes":  28116,
+        "SHA256":  "C4764A558C25620652A61B4CD7A416323D1E7509614B10B4C7C0E8221D518641"
+    },
+    {
+        "File":  "wifi_setup_standalone18.tap",
+        "Bytes":  15614,
+        "SHA256":  "1D2173D645B58E68D51E6ACDE62632EC68429597C5AEA5FF571497D735360A58"
+    }
+]

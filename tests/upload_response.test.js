@@ -35,6 +35,7 @@ function uploadResponseRegression(makeCpu,image,bios,S) {
  }
  {
   let refreshed=false;const u=cpu((pc,r)=>{
+   if(pc===S.fClose)return {ret:true}; // ESXDOS disk close is outside this UART test
    if(pc===S.send_string){const reply='226 Transfer OK\r\n';u.rx.push(...bytes('1,CLOSED\r\nOK\r\n+IPD,0,'+reply.length+':'+reply));return {ret:true,z:true};}
    if(pc===S.set_3_5mhz||pc===S.set_20mhz||pc===S.print_ftp_message)return {ret:true};
    if(pc===S.directory_retrieve){refreshed=true;return {ret:true};}
@@ -64,5 +65,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
   const m=line.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
  const image=esx?fs.readFileSync('SARAH12ESX.tap').subarray(24,-1):fs.readFileSync('SARAH12BSDhgfx');
- console.log(uploadResponseRegression(makeCpu,image,fs.readFileSync('WifiBios20_MB_EL.cod'),S));
+ console.log(uploadResponseRegression(makeCpu,image,fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

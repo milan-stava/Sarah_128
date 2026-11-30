@@ -15,6 +15,9 @@ T           Set file start address (BS-DOS, not ESXDOS)
 SS+T        Toggle deletion of the original TAP (BS-DOS)
 CS+T        Toggle Run after TAP extraction (BS-DOS)
 A           Toggle automatic login when Sarah starts
+            Without an FTP login, read Default=1 from CFG
+            A=YES connects; A=NO waits for L or SS+L
+            Missing/invalid CFG keeps saved settings
 H           Set FTP host
 E           Set user name
 P           Set password
@@ -50,7 +53,11 @@ CS+M        Mark all real items (except the parent '..')
 SS+M (.)    Unmark all items
 I           Find text in names and mark matching items
             Searching replaces the previous marks
-J           Jump to item number (1-65535), BREAK cancels
+SS+I        Next match of last search, wraps at end
+            1/11 = last search match / total matches
+            Continues from last match after manual movement
+            Without a previous search, opens Find input
+J           Jump to item number (0=..), BREAK cancels
             Invalid or out-of-range numbers leave the cursor
             Current number appears at the right of File/Start
 X           Enter long-name scrolling (X right, Z left)

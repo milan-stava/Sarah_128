@@ -36,7 +36,7 @@ function cfgExitRegression(makeCpu,image,bios,S,bank6,sample) {
    }
    if(pc===S.key_loop+8){assert(r.a===0&&r.ix===S.flag1&&r.stack.length===1,'G exit balances CALL and consumes exit key');returned=true;}
    // Only the external empty UART is substituted. All rendering runs normally.
-   if(returned&&(pc===S.rece_byte||pc===0xe0d7)){assert(!r.carry,'idle UART performs a status check');idle=true;return {ret:true,z:true};}
+   if(returned&&(pc===S.rece_byte||pc===r.biosRx)){assert(!r.carry,'idle UART performs a status check');idle=true;return {ret:true,z:true};}
   }});
   u.m.set(banks[0],0xc000);u.m[S.PAGE128_STATE]=16;
   u.m[S.flag1]=16;u.m[S.flag_dir]=hasDirectory?1:0;
@@ -67,5 +67,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const fs=require('fs'),vm=require('vm');vm.runInThisContext(fs.readFileSync('tests/z80-directory.js','utf8'));
  const S={};for(const l of fs.readFileSync('directory-test.sym','utf8').split(/\r?\n/)){const m=l.match(/^v0\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);}
  const tape=fs.readFileSync('SARA_LOADER.tap'),blocks=[];for(let p=0;p<tape.length;){const n=tape.readUInt16LE(p);blocks.push(tape.subarray(p+2,p+2+n));p+=n+2;}
- console.log(cfgExitRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios20_MB_EL.cod'),S,blocks[5].subarray(1,-1),fs.readFileSync('sara.cfg','utf8')));
+ console.log(cfgExitRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios21_MB_EL.cod'),S,blocks[5].subarray(1,-1),fs.readFileSync('sara.cfg','utf8')));
 }

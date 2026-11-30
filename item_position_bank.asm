@@ -3,6 +3,8 @@
 ; one screen; FIND/restoration can require a longer walk once.
 ; The cache is reset before every directory replacement, not on screen redraw.
 item_position_reset_bank:
+        xor     a
+        ld      (find_result_valid),a
         ld      hl,0
         ld      (item_position_count),hl
         ld      (item_counter),hl
@@ -53,9 +55,11 @@ item_position_bank:
         ld      bc,4
         ldir
         ld      hl,(item_position_count)
+        ld      (item_counter),hl ; history/cache stay 1-based (zero = invalid)
+        dec     hl              ; displayed items: '..' = 0, first real = 1
         jr      .number
 .empty  call    item_position_reset_bank
-.number ld      (item_counter),hl
+.number
         ; Clear all five columns on every redraw (100 -> 99, etc.).
         push    hl
         ld      hl,#2020
@@ -101,21 +105,21 @@ jump_item_bank:
         pop     hl
         call    cfg_decimal
         jr      c,.cancel
-        ex      de,hl           ; DE=requested ordinal, including synthetic '..'
+        ex      de,hl           ; DE=displayed number, '..' = 0
         ld      hl,(item_file_count)
         bit     3,(ix+1)        ; current listing: NLST counts all real items
         jr      nz,.total
         ld      bc,(dir_counter) ; LIST counts files and directories separately
         add     hl,bc
-.total  inc     hl              ; the synthetic parent is item 1
-        or      a
+.total  or      a               ; highest displayed number = real item count
         sbc     hl,de
         jr      c,.cancel       ; no jump for an ordinal outside the listing
         ex      de,hl
+        inc     hl              ; restore_dir_view uses 1-based positions
         jr      .finish
 .cancel ld      hl,0
 .finish push    hl
         call    clear_edit_zone
         pop     bc
         ret
-jump_item_prompt db "Item number (1-65535): ",0
+jump_item_prompt db "Item number (0=..): ",0

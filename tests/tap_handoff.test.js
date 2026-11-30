@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 vm.runInThisContext(fs.readFileSync('tests/z80-directory.js', 'utf8'));
 const root = process.argv[2], S = {};
-for (const line of fs.readFileSync(path.join(root, 'bsd.sym'), 'utf8').split(/\r?\n/)) {
+for (const line of fs.readFileSync(path.join(root, fs.existsSync(path.join(root,'bsd.sym'))?'bsd.sym':'directory-test.sym'), 'utf8').split(/\r?\n/)) {
  const m = line.match(/^v0\.(\S+): EQU 0x([0-9A-F]+)/i);
  if (m) S[m[1]] = parseInt(m[2], 16);
 }

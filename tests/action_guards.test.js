@@ -41,7 +41,7 @@ function actionGuardsRegression(makeCpu,image,bios,S) {
   cpu=makeCpu([],bios,S,{image,hook(pc,r){
    if(pc===S.KEYSCAN||pc===S.tap_options_keyboard){if(scans++){assert(r.stack.length===2&&r.ix===S.flag1,'rejected key returns to main keyboard');throw stop;}return {ret:true,a:key};}
    if(effects.some(n=>S[n]===pc)||pc===S.error_handler)throw Error('offline key produced an action '+key);
-   if(pc===S.rece_byte||pc===0xe0d7)return {ret:true,z:true};
+   if(pc===S.rece_byte||pc===r.biosRx)return {ret:true,z:true};
   }});cpu.m[S.flag1]=0;cpu.m[S.flag_dir]=directory?1:0;cpu.m[S.status_byte]=52;cpu.m[S.at_closed]=1;
   word(cpu.m,S.cur_item_addr,0x5555);word(cpu.m,S.cur_item_addr_page,0x5555);
   try{cpu.call(S.key_loop);}catch(e){if(e!==stop)throw e;}
@@ -66,5 +66,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  for(const m of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').matchAll(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/gmi))S[m[1]]=parseInt(m[2],16);
  const tape=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_LOADER.tap'),blocks=[];
  for(let p=0;p<tape.length;){const n=tape[p]|tape[p+1]<<8;p+=2;blocks.push(tape.subarray(p+1,p+n-1));p+=n;}
- console.log(actionGuardsRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios20_MB_EL.cod'),S));
+ console.log(actionGuardsRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

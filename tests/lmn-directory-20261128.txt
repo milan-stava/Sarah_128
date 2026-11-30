@@ -1,0 +1,74 @@
+LMN eLeMeNtEmu 2.69 / Sara ESXDOS - 28. 11. 2026
+
+Pozorovani z BEZICIHO emulatoru, bez resetu nebo noveho startu.
+Zdroj: vestaveny Terminal, oba smery MB03+ UART 3456000 Bd.
+Debugger ukazoval PC #93AD (inkey, ii3), shoda s aktualnim ESX listingem.
+Obraz: prihlaseno, STATUS 3, PWD a NOOP odpovidaji, Dirs 0 / Files 0.
+Zobrazena banka #C000 obsahuje jen syntetickou polozku "..".
+
+Vyrez posledniho LIST ze zaznamu TX (bez prihlasovacich udaju):
+  AT+CIPRECVMODE=1
+  AT+CIPSEND=0,6
+  LIST
+  AT+CIPRECVLEN?
+  AT+CIPRECVLEN?
+  AT+CIPRECVDATA=0,128
+  [dalsi dotazy AT+CIPRECVLEN?]
+  AT+CIPCLOSE=1
+  AT+CIPRECVLEN?
+  AT+CIPRECVMODE=0
+V tomto prenosu neni zadny AT+CIPRECVDATA=1,...
+
+Odpovidajici posledni vyrez RX (poradi zachovano, prazdne radky zkraceny):
+  SEND OK
+  +CIPRECVLEN:0,0,0,0,0
+  OK
+  +IPD,0,39
+  +IPD,1,1460
+  +IPD,1,1091
+  1,CLOSED
+  +IPD,0,24
+  +CIPRECVLEN:63,0,0,0,0
+  OK
+  +CIPRECVDATA,63:150 Here comes the directory listing.
+  226 Directory send OK.
+  OK
+  +CIPRECVLEN:0,0,0,0,0
+  OK
+
+Stejny rozpor je videt i v predchozim LIST: po +IPD,1 a 1,CLOSED
+nasleduje +CIPRECVLEN:24,0,0,0,0, pote precteni ridiciho kodu 226.
+
+Zaver:
+Datovy kanal prestane hlasit dostupna data po vzdalenem uzavreni TCP,
+ackoli je ZX neprecetl. Silne podezreni na chybu emulace ESP pasivniho
+prijmu (zruseni bufferu nebo chybne CIPRECVLEN pro uzavreny socket).
+Nelze ze zaznamu samotneho rozlisit vymazany buffer od chybne hlasene delky.
+Neni to dukaz konkretni chyby v implementaci emulatoru, zdroje nebyly dostupne.
+Nedokazuje to ani pricinu drivejsich chyb na skutecnem hardwaru.
+
+Specifikace puvodniho ESP8266 Non-OS AT, sekce CIPRECVDATA:
+bufferovana TCP data maji zustat citelna i po odpojeni, do noveho spojeni.
+https://www.espressif.com/sites/default/files/documentation/4a-esp8266_at_instruction_set_en.pdf
+
+Presny dalsi test: rizene prijmout data v CIPRECVMODE=1, nechat protistranu
+uzavrit socket, pred jakymkoliv CIPCLOSE zkontrolovat CIPRECVLEN a zkusit
+CIPRECVDATA pro puvodni link ID. Nebo proverit obsluhu disconnect v emulatoru.
+Neobchazet problem zrychlovanim Sary: vysledek by zavisel na casovani.
+
+Spravny kompletni ESXDOS zavadec je SARA_ESX_LOADER.tap (28140 B).
+SARAH12ESX.tap je jen hlavni blok; pro tuto 128K verzi sam nestaci.
+Zdrojaky Sary, TAPy, nastaveni a rozpracovane zmeny nebyly meneny.
+V emulatoru byl pouze prepnut diagnosticky panel Memory -> Terminal.
+Doplneni 28. 11. 2026 - STEJNY JEV OVEREN V 2.79
+Uzivatel spustil Saru128 a po prazdnem adresari otevrel Terminal.
+Nove prectene TX/RX patri oknu eLeMeNtEmu 2.79, PID 16956.
+Oba panely: MB03+ UART, 3456000 Bd.
+Posledni LIST: RX +IPD,1,1460; +IPD,1,1091; 1,CLOSED;
+potom +CIPRECVLEN:63,0,0,0,0. Ridici CIPRECVDATA=0,128
+vraci 150 Here comes the directory listing. a 226 Directory send OK.
+Nasledujici dotazy hlasi nulovou delku datoveho kanalu; teprve pote ZX
+posila AT+CIPCLOSE=1. V zaznamenanem TX neni CIPRECVDATA=1.
+Tedy nejde o opraveny problem ve verzi 2.79 ani o chybejici spojeni UART.
+Stale nelze odlisit vymazani bufferu od spatneho CIPRECVLEN po close.
+Kod Sary ani buildy neupravovany, emulator neresetovan.

@@ -1,5 +1,17 @@
 function makeCpu(code, bios, S, options={}) {
  const m=new Uint8Array(65536);if(options.image)m.set(options.image,0x6000);m.set(bios,0xe000);
+  // Resolve byte-service bodies from the public JR/JP table, not fixed 2.0 offsets.
+ function biosBody(vector) {
+  let p=0,steps=0;
+  while(bios[p]===0x18 && steps++<16)p+=2+((bios[p+1]<<24)>>24);
+  if(p<0||p+13>bios.length||bios[p]!==0x2a||bios[p+10]!==0xcd)throw Error('Unknown BIOS relocation layout');
+  const origin=p+13,j=vector+2+((bios[vector+1]<<24)>>24);
+  if(bios[j]!==0xc3)throw Error('Unknown BIOS byte-service vector');
+  const offset=((bios[j+1]|bios[j+2]<<8)+origin)&65535;
+  if(offset>=bios.length)throw Error('BIOS service outside binary');
+  return 0xe000+offset;
+ }
+ const biosRx=bios.length?biosBody(16):0,biosTx=bios.length?biosBody(18):0;
  let a=0,b=0,c=0,d=0,e=0,h=0,l=0,ix=S.flag1,z=false,cf=false,pv=false,pc=0,stack=[],steps=0;
  let rx=[], sent=[], rxReads=0, polls=0, paceIterations=0, txBusy=options.txBusy||0, lastStatus=0;
  const hl=()=>h*256+l,de=()=>d*256+e,bc=()=>b*256+c;
@@ -11,7 +23,7 @@ function makeCpu(code, bios, S, options={}) {
  const cp=v=>{z=a===v;cf=a<v;}, logic=()=>{z=a===0;cf=false;};
  function status(){polls++;if(options.onPoll)options.onPoll(polls,rx);if(rx[0]===null)rx.shift(); const busy=(txBusy>0||sent.length>=options.txStuckAt)?2:0;if(txBusy>0)txBusy--;lastStatus=(rx.length&&rx[0]!=null?1:0)|busy|(options.statusBits||0);return lastStatus;}
  function step(){
- if(options.hook){const result=options.hook(pc,{m,a,z,carry:cf,hl:hl(),de:de(),bc:bc(),ix,iy,stack});if(result){if(result.a!=null)a=result.a;if(result.z!=null)z=result.z;if(result.carry!=null)cf=result.carry;if(result.hl!=null){h=result.hl>>8;l=result.hl&255;}if(result.de!=null){d=result.de>>8;e=result.de&255;}if(result.bc!=null){b=result.bc>>8;c=result.bc&255;}if(result.ix!=null)ix=result.ix;if(result.iy!=null)iy=result.iy;if(result.ret){pc=stack.pop();return;}}}
+ if(options.hook){const result=options.hook(pc,{biosRx,biosTx,m,a,z,carry:cf,hl:hl(),de:de(),bc:bc(),ix,iy,stack});if(result){if(result.a!=null)a=result.a;if(result.z!=null)z=result.z;if(result.carry!=null)cf=result.carry;if(result.hl!=null){h=result.hl>>8;l=result.hl&255;}if(result.de!=null){d=result.de>>8;e=result.de&255;}if(result.bc!=null){b=result.bc>>8;c=result.bc&255;}if(result.ix!=null)ix=result.ix;if(result.iy!=null)iy=result.iy;if(result.ret){pc=stack.pop();return;}}}
  if(pc===S.upl_tx_pace_loop)paceIterations++;
  const at=pc,op=m[pc++];
  switch(op){
@@ -45,8 +57,8 @@ function makeCpu(code, bios, S, options={}) {
  case 0x77:m[hl()]=a;break;case 0x73:m[hl()]=e;break;case 0x36:m[hl()]=m[pc++];break;
  case 0x12:m[de()]=a;break;
  case 0x37:cf=true;break;case 0x3f:cf=!cf;break;
- case 0xcd:{let addr=word();stack.push(pc);pc=addr===S.rece_byte?0xe0d7:addr===S.send_byte?0xe0ed:addr;break;}
- case 0xc3:{let addr=word();pc=addr===S.rece_byte?0xe0d7:addr;break;}
+ case 0xcd:{let addr=word();stack.push(pc);pc=addr===S.rece_byte?biosRx:addr===S.send_byte?biosTx:addr;break;}
+ case 0xc3:{let addr=word();pc=addr===S.rece_byte?biosRx:addr;break;}
  case 0xca:{let addr=word();if(z)pc=addr;break;}
  case 0xc2:{let addr=word();if(!z)pc=addr;break;}
  case 0xea:case 0xe2:{const addr=word();if(op===0xea?pv:!pv)pc=addr;break;}
@@ -87,7 +99,7 @@ function makeCpu(code, bios, S, options={}) {
  else if(o===0x78){if(options.onIn&&(port&255)===0xfe)a=options.onIn(port)&255;else{if(port!==0x793b&&port!==0x133b)throw Error("Unexpected status port");a=port===0x793b?(options.speed||0):status();}z=a===0;}
  else if(o===0x58){if(port!==0x143b)throw Error("Unexpected RX port");e=rx.shift();if(e==null)throw Error("Read empty UART");rxReads++;z=e===0;}
  else if(o===0x59){if(port!==0x133b)throw Error("Unexpected TX port");if(options.checkTxReady&&(lastStatus&2))throw Error("Write while UART busy");sent.push(e);txBusy=options.txHoldPolls||0;if(options.onTx)options.onTx(sent.length,rx);}
- else if(o===0x79){if(port!==0x783b)throw Error("Unexpected OUT");}
+ else if(o===0x79){if(port!==0x783b)throw Error("Unexpected OUT "+port.toString(16)+" at "+at.toString(16));}
  else if(o===0x42){let n=hl()-bc()-(cf?1:0);cf=n<0;n&=65535;h=n>>8;l=n&255;z=n===0;}
  else if(o===0x43){let addr=word();m[addr]=c;m[addr+1]=b;}
  else if(o===0x4b){let addr=word();c=m[addr];b=m[addr+1];}

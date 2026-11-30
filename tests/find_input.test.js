@@ -14,6 +14,7 @@ function findInputRegression(makeCpu,image,bios,S,bank6) {
    if(pc===S.WTKY||pc===S.print_ez1||pc===S.clear_edit_zone)return {ret:true};
    if(pc===S.CHAR)return {ret:true,hl:(r.hl&0xff00)|((r.hl+1)&255)};
    if(pc===S.KEYSCAN){assert(active===6,'editor runs with cache mapped');frames.push({text:str(r.m,S.INPBUFF).trimEnd(),cursor:r.m[S.CURSOR+1]});if(!queue.length)throw Error('unexpected key wait');key=queue.shift();return {ret:true,a:key,bc:0x1c55};}
+   if(pc===S.item_add&&searching)return {ret:true,z:false}; // synthetic first candidate; traversal tested separately
    if(pc===S.DIR128_CUR_ATTR_HL&&searching){
     reached=true;assert(active===page,'directory bank restored before search');
     assert(str(r.m,S.INPBUFF).trimEnd()==='abc','actual FIND normalizes working pattern');
@@ -59,5 +60,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  for(const m of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').matchAll(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/gmi))S[m[1]]=parseInt(m[2],16);
  const tape=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_LOADER.tap'),blocks=[];
  for(let p=0;p<tape.length;){const n=tape[p]|tape[p+1]<<8;p+=2;blocks.push(tape.subarray(p+1,p+n-1));p+=n;}
- console.log(findInputRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios20_MB_EL.cod'),S,blocks[5]));
+ console.log(findInputRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios21_MB_EL.cod'),S,blocks[5]));
 }

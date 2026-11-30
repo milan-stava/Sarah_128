@@ -1,3 +1,499 @@
+## 30. 11. 2026: uzivatel overil verzi a schvalil commit/push
+
+Uzivatel potvrdil funkcnost aktualni verze (SS+I od posledni shody,
+n/N v puvodnim poli, cislovani od 0) a vyslovne zadal commit a push.
+Organizace obrazovky zustava na pozdeji, ted ji nemenit.
+Pripraven snapshot vetve fix-ftp-directory vcetne dosud necommitnuteho
+BIOS21 a startup CFG, souvisejicich testu a aktualnich TAPu; tyto zmeny
+jsou soucasti otestovaneho sestaveni. Predchozi buildy i cilene testy
+prosly, potvrzeni uzivatele je nove oproti starsim checkpointum.
+Dalsi krok: vytvorit commit, pushnout na origin/fix-ftp-directory a
+zkontrolovat shodu lokalniho a vzdaleneho commitu. Zadna reorganizace UI
+ani optimalizace item_add v tomto kroku.
+
+## 30. 11. 2026: SS+I pokracuje od ulozene shody, n/N v puvodnim poli
+
+Uzivatel potvrdil funkcnost cislovani 0.. a zmenil chovani SS+I:
+rucni pohyb kurzoru nesmi posunout zacatek dalsiho hledani. SS+I nyni
+obnovi ulozenou adresu i banku posledni shody a pokracuje od ni.
+Po rucnim pohybu se nedela celkovy prepocet. Prepocet zustava jen po
+invalidaci/vymene adresare; stary pointer se tehdy nepouzije.
+Zrusen samostatny radek Find: n/N. Puvodni pole poctu na predposlednim
+radku (sloupec 50) nyni zobrazuje n/N pri aktivnim hledani, jinak pocet
+oznacenych. Rucni pohyb zachovava udaj o posledni shode; znacky ani
+mark_counter se nemeni. Novy potvrzeny dotaz zneplatni predchozi stav.
+Tisk pres prn_mark_items presunut do banky 6, cele pole ma 14 znaku.
+Banka6 mensi o 35 B proti predchozimu buildu: BSD 4722 B, ESX 3724 B.
+
+Overeno oba buildy bez chyb/varovani a git diff --check. Pro kazdy DOS
+item_position 48010 kontrol/3580 pohybu; find_input 1386 kontrol.
+Test rucniho pohybu potvrzuje navazani na posledni shodu a nejvyse
+jednu kontrolu jmena pri sousednich shodach, bez prepocitani seznamu.
+Testy rovnez pokryvaji obtoceni, nulove/jedine shody, reset, znacky,
+formatovani na puvodnim radku a SS+I bez predchoziho dotazu.
+Aktualni oba SARA_*LOADER.tap pripraveny. HW test nove upravy jeste ne.
+Dalsi krok: uzivatel overi SS+I -> rucni presun -> SS+I a n/N na
+predposlednim radku. Commit/push az po jeho potvrzeni, dosud neproveden.
+Optimalizace item_add a kopirovani slozek zustavaji dalsimi kroky.
+
+## 30. 11. 2026: poradi shod Find n/N a SS+I bez dotazu dokonceny
+
+Uzivatel schvalil jednosmerne cyklicke SS+I a pozaduje poradi shody/total.
+Doplnen radek Find: 1/11 ve spodni vstupni oblasti; I prevezme total
+z dokonceneho hledani, SS+I zvysuje poradi a obtaci na 1. Bez shod 0/0.
+Stav v bance 6 nezavisi na mark_counter ani na rucnich znackach.
+Po rucnim presunu kurzoru se stary udaj skryje; dalsi SS+I jednorazove
+prepocita poradi i total. Dalsi stisky uz zastavi na dalsi shode.
+Vymena adresare invaliduje vysledky (text zustava), dalsi SS+I prepocita.
+SS+I bez ulozeneho dotazu otevira stejne zadani jako I; zruseni nic nemeni.
+FIND nyni overuje existenci prvni skutecne polozky pres item_add;
+v prazdnem adresari nezpracovava koncovy zaznam jako jmeno.
+Napoveda doplnena. Prirustek proti predchozimu SS+I: banka6 +294 B,
+pevna RAM +9 B. Banka6 BSD 4757 B, ESX 3759 B.
+
+Overeno: oba buildy 0 chyb/varovani, git diff --check cisty.
+Pro kazdy DOS: item_position 44830 kontrol/3580 pohybu, find_input 1386
+kontrol. Testy zahrnuji cyklus poradi, nulove/jedine/vicenasobne shody,
+vice bank, zachovani znacek, zmenu pozice/reset, zadani bez dotazu,
+zruseni zadani a jediny vypis po hledani. HW test zatim neproveden.
+Pripraveny SARA_ESX_LOADER.tap 28534 B a SARA_LOADER.tap 29532 B.
+
+DOMLUVA: commit a push az po potvrzeni funkcnosti uzivatelem. Zatim
+necommitovat/nepushovat. Predchozi rozpracovane zmeny zachovany.
+Dalsi krok: uzivatel na ZX overi J 0/1, SS+I pred prvnim I, I a
+cyklicke SS+I s Find n/N, jediny vypis; pak commit a push dle domluvy.
+Napad na dalsi samostatnou optimalizaci: item_add prochazi delku jmena
+po bajtech pres DIR128_INC_HL; proverit aritmeticky skok s osetrenim
+hranice banky. Dale zmerit redundantni PAGE128 a cas prijmu/parsu LIST.
+Zatim zadna takova optimalizace neimplementovana; kopirovani slozek odlozeno.
+
+## 30. 11. 2026: SS+I a jediny vypis po I dokonceny
+
+SS+I (#7F dle iiss) hleda od nasledujici polozky podle find_cache,
+pri konci obtoci adresar, zastavi na prvni shode. Jednopismenne hledani
+zachovava semantiku I (zacatek jmena), delsi text je podretezec, bez
+rozliseni velikosti pismen. '..' preskakuje. Bez dalsi shody zachova
+vybranou polozku. Nemeni znacky ani mark_counter, nepotrebuje FTP.
+Smycka, normalizace a porovnani navratove pozice jsou v bance 6;
+pevna RAM obsahuje jen obsluhu klavesy a thunky pro bankovany adresar.
+Proti buildu s cislovanim 0 pridano 102 B v bance 6 a 58 B kodu v pevne
+RAM (TAP hlavni blok ma stejnou delku diky zarovnani). Banka 6 BSD
+4463 B, ESX 3465 B. Predchozi rozpracovane zmeny zachovany, bez commitu.
+
+Opravena navratova cesta I: drive JP do rutiny koncici RET, nyni CALL
+s explicitnim navratem do key_loop. Regrese skutecneho dispatch pro I
+ i SS+I overuje prave jeden print_page a navrat ke klavesnici.
+Oba buildy bez chyb/varovani, git diff --check cisty.
+Z80 testy pro kazdy DOS: item_position 34857 kontrol/3580 pohybu;
+find_input 1386 kontrol. Testovano dalsi/posledni/jedina/zadna shoda,
+obtaceni, prazdny dotaz/adresar, rucni znacky, vice bank, J a historie.
+Pripraveny SARA_ESX_LOADER.tap (28240 B), SARA_LOADER.tap (29238 B).
+Na realnem ZX nove zmeny zatim neovereny.
+Dalsi krok uzivatele: otestovat J 0/1, I s vice shodami, opakovane SS+I
+vcetne obtoceni a jedine shody; po I overit jediny vypis adresare.
+Kopirovani adresaru zustava odlozene.
+
+## 30. 11. 2026: cislovani polozek od nuly dokonceno
+
+Uzivatel potvrdil funkcni J a odlozil kopirovani adresaru na pozdeji.
+Zobrazeni i vstup J nyni pouzivaji '..' = 0, prvni skutecna polozka = 1.
+Interni item_counter/cache a historie zustavaji 1-based; nula je invalid.
+Zmena pouze v bance 6, napoveda upravena. Banka 6 proti predchozimu
+buildu mensi o 2 B: BSD 4361 B, ESX 3363 B (kratsi text zadani).
+Oba buildy bez chyb a varovani. Aktualni oba SARA_*LOADER.tap sestaveny.
+Z80 item_position regresni testy: 33901 kontrol a 3580 pohybu pro kazdy
+DOS; overeny J 0, hranice seznamu, neplatne vstupy, LIST/NLST, historie,
+FIND, prechody bank a formatovani. Na realnem ZX tato zmena neoverena.
+Predchozi rozpracovane zmeny BIOS21/startup CFG zachovany, bez commitu.
+
+SS+I zatim NENI implementovano. Uzivateli vysvetlen navrh: I dale projde
+cely seznam, oznaci a spocita shody; SS+I hleda ulozeny text od dalsi
+polozky do prvni shody, na konci jednou obtoci seznam, nemeni pocet ani
+znacky. Pouzit text, nikoli znacky, ktere muze uzivatel rucne zmenit.
+Dalsi krok: overit na ZX J 0 -> '..', J 1 -> prvni skutecna polozka;
+pote navazat implementaci SS+I podle domluvy.
+
+## 30. 11. 2026: navrh dalsich funkci Sary128
+
+Uzivatel chce dalsi nalezeny vysledek (navrh SS+I), skok na zadane cislo
+polozky a kopirovani celych adresaru; pokud mozno kod v bance 6.
+Overeno ve zdrojich: I oznacuje shody a skoci na prvni, find_cache v bance6
+uchovava posledni dotaz. Znacky sdili rucni oznacovani, nelze je bez
+dalsiho povazovat za stabilni seznam vysledku hledani.
+J/skok na cislo UZ existuje (jump_item_bank v item_position_bank.asm),
+vcetne kontroly rozsahu; synteticke ".." ma cislo 1.
+Existujici symboly: program_page_len BSD #110B=4363 B, ESX #0D25=3365 B.
+Zbytek banky slouzi take CFG/help workspace, neni automaticky cely volny.
+
+Navrh (dosud neschvalena implementace): SS+I znovu hleda ulozeny text od
+nasledujici polozky, na konci jednou obtoci seznam, nemeni rucni znacky.
+Ridici logika a stav v bance6; pristup k bankovanemu adresari pres male
+sluzby v pevne RAM, ktere obnovi banku6 pred navratem.
+Kopirovani stromu: nejdrive upresnit smer a cilovy DOS; navrh prvniho
+rozsahu FTP -> ESXDOS, vcetne podadresaru, prazdnych slozek a BREAK.
+Nezaměnovat ESXDOS strom za odlisne moznosti BS-DOS.
+Zadne zmeny zdrojaku/buildy v tomto kroku. Dalsi krok: odpoved uzivatele
+na smer kopirovani a volbu prvni implementovane funkce.
+
+## 28. 11. 2026: hlaseni odeslano Janovi, cekame na odpoved
+
+Uzivatel potvrdil, ze Janovi (LMN) sam odeslal pripravene hlaseni chyby
+pasivniho prijmu ESP8266 v emulu 2.69/2.79. Asistent nic neodesilal.
+Cekame na odpoved nebo opravenou verzi; oprava zatim neni potvrzena.
+Uzivatel chce LMN emulator vyuzivat pro prubezny vyvoj Sary128.
+Dalsi krok po dodani verze: spustit SARA_ESX_LOADER.tap, overit LIST,
+zachovani neprectenych dat po remote close a opakovane nacitani adresare
+v TX/RX zaznamu. Casovani UART a skutecny ESP pak overit take na HW.
+Zdrojaky ani buildy Sary se v tomto kroku nemeni.
+
+## 28. 11. 2026: stejna chyba pasivniho prijmu potvrzena i v LMN 2.79
+
+Po hlaseni prazdneho adresare uzivatel otevrel Terminal; oba smery
+precteny pres UI Automation z okna eLeMeNtEmu 2.79, PID 16956.
+MB03+ UART 3456000 Bd. RX posledniho LIST: +IPD,1,1460,
++IPD,1,1091, 1,CLOSED, pak +CIPRECVLEN:63,0,0,0,0.
+Ridici odpoved obsahuje 150 a 226 Directory send OK; data kanal1=0.
+V zachycenem TX neni CIPRECVDATA=1; CIPCLOSE=1 posila ZX az pozdeji.
+Jev 2.69 tedy trva i v 2.79. Spojeni UART funguje, data se ztraci
+z hlasene dostupnosti na rozhrani emulovaneho ESP po remote close.
+
+Dukaz doplnen do tests/lmn-directory-20261128.txt, bez hesel.
+Kod/buildy Sary ani HW nastaveni nemenene, puvodni dirty zmeny zachovane.
+Presna pricina uvnitr emulatoru (zahozeny buffer vs chybne CIPRECVLEN)
+stale neprokazana. Dalsi krok: s LMN proverit disconnected/CIPRECVLEN/
+CIPRECVDATA, pripadne dodat zdroje emulatoru a rizeny reprodukcni test.
+Zadna zprava LMN nebyla odeslana, zadny novy build ani commit.
+
+## 28. 11. 2026: uzivatel potvrzuje zprovozneni nastaveni emulu 2.79
+
+Po hlaseni, ze Sara nenachazi rychlost, uzivatel napsal "jo, uz to jede"
+a chce spustit Saru128. Presna zmena nastaveni neni dolozena.
+Byl videt dialog eLeMeNt ZX SetUp s rezimy UART MB03+ via USB2 to PC,
+UART MB03+, UART ZXUNO a UART ZX128-AY. Vybrany rezim nebyl spolehlive
+precten; ulozene INI melo serial device=esp, usb=true, wifi fitted=true.
+Nic z toho samo o sobe nedokazuje pricinu ani presne uspesne nastaveni.
+Asistent nastaveni nemenil. Dalsi krok: spustit SARA_ESX_LOADER.tap,
+pri prazdnem adresari jednou R a ponechat emulator otevreny pro srovnani
+TX/RX. LIST v 2.79 dosud nepotvrzen; neoznacovat chybu 2.69 za opravenou.
+
+## 28. 11. 2026: nova verze LMN emulu 2.79 - nastaveni Wi-Fi
+
+Pres UI Automation overeno bezici eLeMeNtEmu 2.79 (PID 16956).
+Otevren Wi-Fi Network: SSID LMN, Any other SSID can be joined too = On.
+Stav modulu: joined eLeMeNtEmu, 0 connection(s), 115200 Bd.
+Dialog vysvetluje virtualni AP, pristup do site pres sitove pripojeni PC.
+Heslo necteno, nastaveni nemeneno. Dalsi krok: potvrdit OK, spustit
+SARA_ESX_LOADER.tap a R, potom porovnat UART zaznam s chybou verze 2.69.
+Funkcnost LIST v 2.79 zatim neoverena.
+
+## 28. 11. 2026: Sara v LMN emulatoru - data LIST zmizi z hlasene delky po CLOSED
+
+Uzivatel potvrdil, ze ESXDOS spousti SARA_ESX_LOADER.tap, nikoli samotny
+SARAH12ESX.tap. Predchozi odpoved v tomto vlakne vychazela ze stareho D1
+stavu a byla opravena. Aktualni kompletni ESX loader ma 28140 B.
+
+Primo pres Windows UI Automation a snimky oken proveren bezici
+eLeMeNtEmu 2.69 (elementemu.exe, PID 19408 v teto relaci).
+Debugger #93AD odpovida inkey/ii3 aktualniho ESX listingu. Server vraci
+PWD/NOOP, Sara je prihlasena; adresar ma jen "..", Dirs 0 / Files 0.
+Terminal ma oba smery MB03+ UART 3456000 Bd. Z jeho dosavadniho zaznamu:
+RX +IPD,1,1460; +IPD,1,1091; 1,CLOSED; potom CIPRECVLEN hlasilo kanal1=0.
+TX predtim neobsahuje zadne CIPRECVDATA=1. Ridici kanal normalne predal
+150 a 226 Directory send OK. Stejny jev je ve dvou zachycenych LIST.
+
+Dolozen problem rozhrani emulovaneho ESP pri pasivnim prijmu po uzavreni
+TCP. Silne podezreni: emulator zahazuje buffer nebo nehlasi delku pro
+uzavreny socket. Ktera z variant plati, zatim neovereno ze zdroju.
+Specifikace ESP8266 Non-OS vyzaduje zachovat buffer po odpojeni.
+Samostatny reprodukcni vyrez bez hesel: tests/lmn-directory-20261128.txt.
+
+Zdrojaky ani buildy Sary nemenene, vsechny predchozi dirty zmeny zachovane.
+Emulator nebyl resetovan ani nove spousten; jen Memory prepnuto na Terminal.
+Uzivatel nabidl novy start, zatim nebyl potreba.
+Dalsi krok: proverit implementaci pasivniho RX/disconnect v LMN emulatoru
+nebo udelat rizeny test CIPRECVLEN a CIPRECVDATA po remote close, pred
+AT+CIPCLOSE. Pripadne predat pripraveny reprodukcni vyrez LMN; nic se
+nikomu neposilalo. Stare HW problemy tim nejsou vysvetlene ani opravene.
+
+## 26. 11. 2026: BomberNet 05 - ASM herni krok pro ZX128
+
+D:\zx\projekty\wifi\Bombernet\test-tap\05-rychlejsi-logika.tap.
+Draw_players prepsano do Z80 ASM (postavicky a detekce zasahu, puvodni
+pravidla). Sestaveni s -DBOMBERNET_FAST_PLAYERS, adaptace z 04, banka 6 z 01.
+Emulace pri 3,5 MHz dm4: draw_players 3,04 -> 0,59 ms, median od vstupu po
+hotovy obraz vcetne barev 30,0 -> 27,1 ms. Vsech 7 dostupnych offline
+replayu: shoda referencnich hashu a celeho obrazu oproti 03. 05 HOST + 03
+JOIN: 96 kroku, 6 shodnych hashu, zadny abort/ztrata FIFO, oba 180 -> 120 ms.
+04 se pri coop4 replayi odchylila od reference od snimku 304; 03 a 05 OK.
+TAP XOR a adresy overeny. HW zatim neovereno. Dalsi krok: na ZX zkusit
+05 vs 01 offline pri stejnem beznem taktu; 05 pouzivat namisto 04.
+
+## 26. 11. 2026: BomberNet na ZX citelne lepsi v 20 MHz
+
+Uzivatel hlasi lepsi hratelnost pri prepnuti ZX na 20 MHz. Neni dolozeno,
+zda bez prepnuti mistnosti, se stejnym delayem a v kterem TAPu. Kod drzi
+herni takt pres ROM FRAMES (3 TV snimky); turbo zkracuje praci ZX uvnitr
+kroku a muze zmenit i okamzik obsluhy site a rezervu pro adaptaci.
+Uzivatel potvrdil subjektivne lepsi odezvu v 20 MHz i offline. Sit tedy
+neni nutnou podminkou zpozdeni. Upstream nameril v emulaci ZX u dm4
+median 32,9 ms od nacteni vstupu po dokonceni obrazu. Nas konkretni
+hardware zatim bez casovani. Dalsi krok: stejnym offline replayem pri
+bezne rychlosti zmerit zvlast logiku a flush po nacteni vstupu, najit
+nejdrazsi rutinu a overit shodu obrazovek i hashu pri pripadne ASM uprave.
+
+## 26. 11. 2026: BomberNet 04 - zkracovani prodlevy pri hostovani ZX
+
+V D:\zx\projekty\wifi\Bombernet\test-tap je 04-adaptivni-odezva.tap.
+ZX128 jako host driv konzervoval prodlevu z lobby. 04 v Z80 ASM pouziva
+stavy a pravidla existujici adaptace protokolu. Banka 6 je binarne z 01.
+V ARM/6502 ani 48K host adaptace se nic nemenilo. Cache ZX ma porad
+32 zaznamu, kazdy bez jednoho dosud nevyuziteho bajtu.
+Emulace: 04 HOST, 03 JOIN, 4 hraci/2 klienti, cilene nastaveny start
+180 ms, potom oba 120 ms; 150 kroku, 9 shodnych hashu, FIFO a abort 0.
+Rezerva zasobniku 04 byla 52 B, TAP XOR a adresy overeny. HW neovereno.
+Dalsi krok: 04 zvolit na ZX jako HOST, stejni hraci jako u 01, po startu
+nechat aspon 10 s bezet. Pri JOIN o delayi dale rozhoduje vzdaleny host.
+
+## 26. 11. 2026: HW porovnani BomberNet 01 vs 03
+
+Uzivatel na ZX subjektivne nepozoruje rozdil 01 vs 03. Prodleva stisku
+pretrvava. C64 ted nema. Presne casy, lobby DELAY a pocet zarizeni v tomto
+A/B testu nezname. Predchozi 4hracovy emulovany test mel dva ZX klienty
+po dvou hracich, ne ctyri samostatna sitova zarizeni.
+Dalsi krok jen pokud chce overit vliv poctu hracu: s 01 porovnat tempo
+pri drzenem smeru ve dvou a ve ctyrech sitovych klientech se stejnym hostem.
+Uprava UART se pocitove neprojevila; zadny dalsi build v tomto kroku.
+C64 v0.3.0 pouziva znakovou obrazovku, VIC-II HW sprity vypina pres D015=0.
+Dokumentovana doba flush je 14,3 ms C64 a 16-17 ms ZX v emulaci.
+
+## 23. 11. 2026: BomberNet ZX128 - tri TAPy pro kratky A/B test
+
+Oddeleny klon D:\zx\projekty\wifi\Bombernet, tag v0.3.0 (b8f0900).
+V test-tap jsou 01-original-v0.3.0.tap (oficialni ESP-01), 02-diagnostika.tap
+(Z80 barvy okraje, puvodni binarni bank6) a 03-rychlejsi-prijem.tap (Z80
+prime cteni UARTu s kontrolou preteceni, bez zmeny protokolu). Nove TAPy
+sestaveny Windows z88dk 2.5. Overeny XOR soucty, adresy bloku, shoda novych
+TAP dat se sestavenymi binarkami a pamet banky 6. Navod v TEST-ZX.md.
+
+Emulovany 4hracovy lockstep 02 proti 03: 160 kroku, 10 shodnych hashu,
+bez abortu a ztrat FIFO. Test odhalil malou rezervu zasobniku prvniho 02,
+znacky zmenseny. Finalni 02 proti 03: 64 kroku, 4 shodne hashe, bez
+abortu a ztrat FIFO. Rezerva zasobniku 66 B (02) a 96 B (03). Struktura
+finalnich tri TAPu overena. Na skutecnem HW zatim netestovano. Dalsi krok:
+stejny host a hraci, porovnat 01 vs 03 po 30-60 s, zapsat lobby DELAY a
+odezvu. 02 natocit jen pri nejasnem vysledku. Jedna posledni zkouska s C64
+jako hostem, pokud drive hostoval jiny stroj. Bez zlepseni skoncit.
+
+## 23. 11. 2026: BomberNet v0.3.0 - staticka diagnostika odezvy ZX
+
+Pres GitHub byly overeny zdroje tagu v0.3.0 a build recepty ZX 48K,
+ZX 128K ESP-01 a C64. Release stranku se nepodarilo nacist primo. Zdroje
+jsou pro analyzu dostupne; mistni build ani mereni na HW neprobehly.
+Hra sdili jadro v C, ZX uz pouziva Z80 ASM pro cast vykresleni a sitovy
+ovladac ESP-01. Bomber.asm je puvodni Sharp MZ-700, ne aktualni sitova hra.
+
+Obe platformy jedou lockstep s hernim krokem 60 ms. ZX ma v plat_config.h
+PLAT_NET_NO_ADAPT pro oba buildy: jako host po startu drzi delay z lobby,
+jako joiner prebira delay hosta. C64 muze delay za hry upravit. V jedne
+mistnosti je po prevzeti delaye cislo spolecne. C64 obsluhuje WiC64/UCI na
+pozadi, ZX128 pumpuje UART synchronne v tcp_send/tcp_recv. Dopad na HW
+zatim nezmereny. Herni zdroje ani rozpracovana Sara se neupravovaly.
+
+Uzivatel potvrdil ZX 128K s ESP-01 a stejnou mistnost s C64, Sharpem
+a SAPI. DELAY 180-240 ms, C64 i tak sviznejsi. Spolecny lobby delay
+odpovida 3-4 hernim krokum a sam rozdil ZX/C64 nevysvetluje. Vstupy jdou
+binarne pres WebSocket, ESP pouziva transparentni TCP; pri modelovych
+115200 Bd trva odvysilani 12 B asi 1 ms. Zbyva zjistit cas cekani na data,
+fazi kroku a cas vykresleni. HW/firmware C64 a role hosta neznamy.
+
+Doplneny audit v0.3.0: ZX cte klavesnici primo, jednou za 60 ms. Pohyb
+na ZX i C64 probiha ob krok. ZX128 ma neblokujici AY. Pri doplneni
+WebSocket RX ZX prepina banku 6 a kopiruje pres mezibuffer. Net_poll nejdriv
+obslouzi vsechny dostupne zpravy, pak overi uplnost prave cekaneho kroku.
+Na HW zmerit zvlast cekani na sit, kompozici, logiku a vykresleni. Podle
+vysledku v ASM zkratit binarni prijem nebo nejdrazsi herni rutinu.
+
+Dalsi krok: v jedne mistnosti natocit obe obrazovky a stisk. Zkusit
+stejnou postavu sledovat na ZX i C64 pri stisku na ZX, pak obracene pri
+stisku na C64. Opakovat s bombou (akce v kazdem kroku) a pohybem (ob krok).
+Pripadne v ASM merit stisk, odeslani, dojeti net_poll, zacatek/konec flush.
+Zasah delat v oddelene kopii tagu a overit crossplay/hash.
+
+## 21. 11. 2026: Amstrad CPC DSK archiv roztriden
+
+Z archivu tosec-amstrad-cpc-games-dsk_202603.zip byl zpracovan vnoreny RAR
+a 4669 ZIPu. Vsech 4669 DSK souboru je rozbaleno do
+D:\zx\parties\speccy party 2026\201126\Amstrad\Tosec\, do slozek A-Z
+a 0-9 s pocty v nazvech; diakriticka pocatecni pismena jsou normalizovana
+(Ś patri do S). Kazdy ZIP obsahoval prave jeden DSK, nazvy nekolidovaly.
+Pocty souboru ve vsech cilovych slozkach byly overeny, docasna data uklizena.
+Archiv zustal nedotcen a rozpracovane zmeny projektu nebyly meneny.
+Dalsi krok: vyzadat od uzivatele pripadne dalsi upresneni.
+
+## 10. 11. 2026: HW PASS - Default=1 profil a automaticke pripojeni BSDOS
+
+Po oprave Default=1 v jeho CFG uzivatel potvrdil: "bomba, uz to jede".
+HW OVERENO na BSDOS: prevzeti vychoziho profilu/Host z CFG a automaticke
+pripojeni pri startu. Pozorovany stary Host vysvetluje chybejici Default=1.
+Uzivatel spravne poznamenal, ze to mohlo fungovat uz drive; predchozi
+verze s opravenym CFG se netestovaly, proto pricinu neuspechu nepripisovat
+s jistotou recovery ceste. Oprava te konkretni cesty byla overena modelove.
+
+HW bod9 je overen JEN v zakladni uspesne BSDOS vetvi. Zbyva A=NO a nasledne
+L/SS+L, opakovany start bez reloadu, zdrava existujici relace, orphan recovery
+a ESXDOS. Puvodnich8 HW bodu neoznacovat za splnene bez dalsich vysledku.
+Produkce v projektu/FTP nadale TAP29138B BSD,28140B ESX, zadny novy build,
+commit ani push. Posledni commit9c1af44, BIOS21/startup opravy rozpracovane.
+
+## 10. 11. 2026: zjistena chybejici Default=1 v CFG na HW
+
+Uzivatel hlasil stary Host i po opravene TAP29138B. G profily nacita,
+adresar po startu neni (puvodni Host je neplatny). Po dotazu na oznaceni
+profilu VYSLOVNE potvrdil: "aha, neni tam 1" u radku Default.
+To vysvetluje toto hlaseni: G prochazi Name= vsech profilu, startup parser
+vybira pouze presny Default=1, jinak spravne ponecha ulozene hodnoty.
+
+Dalsi krok: na BSDOS disku v sara.cfg nastavit Default=1 u pozadovaneho
+profilu, u ostatnich Default=0, ponechat A=YES pro auto login a Saru znovu
+spustit. Projektovy a FTP sara.cfg uz maji Default=1 u mobilniho profilu,
+ale uzivateluv CFG na skutecnem disku se muze lisit. CFG neprepisovat bez
+znalosti jeho vybraneho serveru/udaju. ZADNA dalsi zmena produkcniho ASM
+ani diagnosticka TAP v tomto kroku; navrhovane chybove hlasky nepridany.
+Predchozi oprava skutecne nalezene recovery cesty zustava zachovana.
+Na FTP stale SARA_LOADER.tap29138B / SARA_ESX_LOADER.tap28140B.
+HW bod9 CEKA na retest s opravenym Default=1; ostatnich8 stale neovereno.
+
+## 10. 11. 2026: opravene preskoceni CFG pri startup recovery, nova TAP29138B
+
+Uzivatel potvrdil stejny HW problem i s aktualni TAP29129B ze4:09:
+vychozi Host, profil nepouzity. G profily z CFG nacita. Jeho poznamka
+"YES/NO uz ne" znamena potvrzeni po vyberu profilu, NIKOLI poruchu klavesy A.
+V kodu Y/N jen pri prechodu ze zdraveho FTP prihlaseni na jiny server;
+bez prihlaseni vyber pres G/ENTER spousti SS+L primo, bez otazky.
+
+Nalezena konkretni nepokryta cesta: get_status_ftp pri opustenem DATA socketu
+skace pres ftp_recover_session/error_handler do ftp_recovery_begin,
+zahodi startup zasobnik a jde primo na auto_login. Navrat za get_status_ftp
+a puvodni startup CFG call se nikdy neprovedou -> zustava puvodni Host.
+To je dokazany problem v toku kodu; skutecny stav modulu pri HW pokusu
+nebyl zachycen, proto zatim NETVRDIT ze cele HW hlaseni je vyresene.
+
+Oprava: startup_cfg_pending na BFF0 nastaven pri kazdem vstupu6000,
+zdrava relace jej zrusi; bank6 load_cfg_startup jej spotrebuje jednou.
+Recovery po zavreni starych socketu/prepnuti baudu nejdriv prevezme cekajici
+CFG a teprve pak rozhodne o loginu podle A. A=NO po uklidu skonci idle.
+Runtime recovery s pending0 CFG nenacita a nepremapovava kvuli tomu banky.
+Parser, cteni a prekresleni zustavaji v bance6; dole flag a ridici mosty.
+
+Oba preklady0 chyb/varovani. 59 regresnich behu1162411 kontrol PASS;
+startup_cfg BSD817/ESX803 vcetne skutecneho unwindingu recovery, A obou
+hodnot a runtime bez reloadu CFG. Native BSDOS loader test zachovan.
+Celkem proti stavu s BIOS21 pred dnesnimi startup upravami: +44B podC000
+(43B v hlavnim kodu +1B ve vyhrazenem paging bloku), +24B banka6.
+Volno doBFE0 BSD6140B/ESX6025B; banka6 BSD4363B/ESX3365B.
+
+Obe FTP TAPy znovu aktualizovane a SHA256 shoda s projektem overena:
+BSD SARA_LOADER.tap29138B, ESX SARA_ESX_LOADER.tap28140B.
+Predchozi verze zalohovane v TEMP/sara-before-startup-recovery-<cas>/.
+Dalsi krok: uzivatel znovu NAHRAJE29138B, overi Host z Default=1 a login.
+HW bod9 ma neuspesny pokus29129B a CEKA na retest29138B; ostatnich8 stale
+neovereno. Zadny commit/push. Pokud bude Host stale chybny, zjistit presny
+stav A a CIPSTATUS nebo nacist CFG z jeho BSDOS disku; G funguje.
+
+## 10. 11. 2026: HW hlaseni defaultni Host - na FTP byla stara TAP
+
+Uzivatel hlasil BSDOS pipnuti pri hledani CFG, vychozi Host a nepripojeni
+k profilu. VYSLOVNE potvrdil, ze Saru stahoval z lokalniho FTP.
+Na D:/zx byla jeste TAP z5.11, nikoli opraveny start z10.11 (jine SHA256).
+Ted aktualizovany oba FTP TAPy a SHA256 shoda s projektem overena:
+SARA_LOADER.tap29129B, SARA_ESX_LOADER.tap28131B. Predchozi kopie v TEMP/
+sara-before-startup-cfg-20261110-043412/. CFG na serveru ani disku nemenen.
+
+Navic rozsiren startup_cfg.test.js: skutecne BS-DOS file_exist/load_init/
+load_file/next_params a aktualni projektovy sara.cfg, simuluji se jen DOS
+sluzby, UART stav a UI. Test717 kontrol PASS; skutecny parser pouzil profil
+Default=1. Nejde o dukaz funkcnosti realneho diskoveho API na HW.
+V teto diagnostice ZADNA dalsi oprava produkcniho ASM; potvrzena stara
+distribuovana verze. Dalsi krok: uzivatel ZNOVU NAHRAJE novou TAP z FTP,
+nejen spusti puvodni obraz v RAM, a overi Host/A a profil z CFG.
+Pokud selze i aktualni sestaveni, proverit G a konkretni CFG na jeho BSDOS
+disku. Dosavadni HW testy stale neoznacovat PASS. Zadny commit/push.
+
+## 10. 11. 2026: start CFG podle zive FTP relace a volby A
+
+Uzivatel chce pri KAZDEM spusteni bez FTP prihlaseni nacist platny profil
+z CFG a automaticky pripojit podle A. Maximum nove logiky do banky6.
+Hotovo pro oba DOSy: nacitani CFG odlozeno az po BIOS/baud inicializaci
+a overeni get_status_ftp. Bez prihlasene relace startup_connection jednou
+nacte Default=1 pres bank6 load_cfg_startup a prekresli nastaveni. Parser
+validuje profil pred aplikaci, chybejici/neplatny CFG zachova ulozene hodnoty.
+IX je po parseru explicitne obnoven. Opakovany start v RAM cte CFG znovu.
+
+A=YES automaticky pripoji/prihlasi; A=NO zustane idle, neotevira rucni input,
+neposila USER/PASS a neceka na AP. Zdrava prihlasena relace zachova nastaveni
+i cache adresare. Obnova po chybe CFG nenacita, aby neprepsala zmeny z behu.
+Priprava CIPMUX presunuta beze zmeny velikosti do connect_to_ftp_server,
+aby pozdejsi explicitni L/SS+L po A=NO fungovalo i na modulu s CIPMUX=0.
+Start nema dalsi duplicitni status dotaz; cekani na AP pri A=YES omezeno8x.
+
+Proti predchozimu ROZPRACOVANEMU stavu s BIOS21 (nikoli HEAD s BIOS20):
++14 B podC000 a +15 B v bance6 pro oba DOSy. Volno doBFE0 BSD6169B,
+ESX6054B; banka6 BSD4354B/ESX3356B. BIOS21 a ostatni rozpracovane zmeny
+z 5.11 zachovany. Oba preklady0 chyb/varovani, TAPy v projektu aktualni.
+59 regresnich behu, 1162197 kontrol PASS; nove startup_cfg.test.js 703
+kontrol na kazdy DOS: statusy2/3/4/5/prihlaseno, A obe hodnoty, CFG platny/
+chybejici/neplatny/bezdefaultu, opakovany start a manualni spojeni po A=NO.
+Vysledky tests/startup-cfg-regression-results.json; modely nejsou HW testy.
+Historicka BIOS-only izolace proti HEAD v testu nyní volitelna --bios-only;
+bezne se stale kontroluje vlozeny BIOS21, struktura a checksumy TAPu.
+
+Dalsi HW bod9: ukoncit FTP spojeni a spustit Saru znovu (i bez reloadu),
+overit aktualni Default=1 z CFG, A=YES login/A=NO idle a nasledne L/SS+L;
+chybejici/neplatny CFG, existujici zdrava relace, navrat po chybe bez reloadu
+CFG. Puvodnich8 HW bodu stale CEKA, zadne vysledky uzivatel neoznamil.
+Zadny commit/push ani nova kopie FTP v tomto kroku. Posledni commit9c1af44.
+
+## 5. 11. 2026: BIOS 2.1 vlozen do Sary 128 a TAPy na lokalnim FTP
+
+Na vyslovnou zadost uzivatele nahrazen pouze aktivni INCBIN v
+sarah_ftp_client.asm: WifiBios20_MB_EL.cod -> WifiBios21_MB_EL.cod.
+Nova binarka ma 566 B (+22 B), verejne vstupy/ABI zustavaji stejne.
+Puvodni binarka 2.0 zustala zachovana. Zadna dalsi zmena aplikacniho ASM.
+
+Hotove a sestavene bez chyb/varovani:
+- BSDOS SARA_LOADER.tap 29114 B (bank6 4339 B), volno pred BFE0 6183 B.
+- ESXDOS SARA_ESX_LOADER.tap 28116 B (bank6 3341 B), volno 6068 B.
+- CODE-only SARAH12BSD.tap a SARAH12ESX.tap take aktualni.
+Celkovy rozmer TAPu se nemeni kvuli pevnemu rozsahu hlavniho CODE bloku.
+BIOS zabira v nem o22 B vice; bank6 i BASIC loader jsou beze zmeny.
+
+Overeni: 57 regresnich behu, 1160835 kontrol, vse PASS. Testy cteji
+novy BIOS21; z80-directory.js odvozuje vnitrni adresy RX/TX ze vstupni
+JR/JP tabulky misto pevnych offsetu 2.0. ESX fixture upload_response
+navic simuluje fClose (disk neni predmet UART testu). Test integrace
+porovnal vlozeny BIOS, TAP checksumy a shodu vseho mimo oblast BIOSu
+s HEAD 9c1af44; shodna je i bank6. Podrobnosti tests/bios21-integration-audit.md
+s vysledky v tests/bios21-regression-results.json.
+
+Uzivatel dodatecne schvalil vlozeni2.1 take do WiFi Setupu1.8 a kopii
+hotovych TAPu na lokalni FTP. Setup: flash15578B, standaloneTAP15614B,
+pod16384; 112 regresnich scenaru PASS, vlozeny BIOS a TAP payload overeny.
+Samostatny BIOS21 ma129 regresnich scenaru, viz Wifi Setup/ver18/bios21_MB_EL.
+
+FTP root D:/zx potvrzen z FileZilla konfigurace. Nahrany/zkopirovany
+SARA_LOADER.tap, SARA_ESX_LOADER.tap a wifi_setup_standalone18.tap,
+SHA256 shoda s projekty overena; viz tests/bios21-ftp-deployment.json.
+Predchozi FTP soubory jsou zalohovane v TEMP:
+sara-before-bios21-20261105-093523. Zadny commit ani push.
+
+HW stav: vsech predchozich8 cekajicich HW bodu nize zustava NEOVERENO.
+Uzivatel chce novy BIOS otestovat v Sare; zatim neoznamil vysledek.
+BIOS21 opravuje hrany (prazdne bloky, FF rychlost, TX status), nelze
+predpokladat, ze vyresi drivejsi chyby FTP toku nebo nestihani UARTu.
+Dalsi krok: uzivatel otestuje nove TAPy BSD/ESX na MB/eLeMeNtu,
+pripojeni/rychlost, adresar, download/upload a navrat po chybe.
+Next port zatim nebyl proveden; aktivni vetev je stale MB/eLeMeNt.
+
 ## 2. 11. 2026: commit/push cislovani a J na zadost uzivatele
 
 Uzivatel zadal commit a push soucasneho stavu na fix-ftp-directory.

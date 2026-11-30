@@ -201,5 +201,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  }
  const tap=fs.readFileSync(path.join(dir,process.argv[3]||'SARA_LOADER.tap')),blocks=[];
  for(let p=0;p<tap.length;){const n=tap.readUInt16LE(p);p+=2;blocks.push(tap.subarray(p,p+n));p+=n;}
- console.log(textViewerRegression(makeCpu,blocks[3].subarray(1,-1),blocks[5].subarray(1,-1),fs.readFileSync('WifiBios20_MB_EL.cod'),S));
+ console.log(textViewerRegression(makeCpu,blocks[3].subarray(1,-1),blocks[5].subarray(1,-1),fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

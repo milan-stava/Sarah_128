@@ -49,5 +49,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
   const m=line.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
  const image=esx?fs.readFileSync('SARAH12ESX.tap').subarray(24,-1):fs.readFileSync('SARAH12BSDhgfx');
- console.log(directoryPositionRegression(makeCpu,image,fs.readFileSync('WifiBios20_MB_EL.cod'),S));
+ console.log(directoryPositionRegression(makeCpu,image,fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }
