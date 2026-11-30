@@ -1,3 +1,206 @@
+## 30. 11. 2026: pripraven commit vylepseni speed managementu
+
+Uzivatel schvalil commit a push na fix-ftp-directory. Zahrnuty zdroje,
+inicializacni testy a oba aktualni DOS buildy vcetne loader TAPu/symbolu.
+Zmeny: CR/LF synchronizace pred jedinou AT sondou, preferovane poradi
+115200 -> 3456000 sestupne -> vyssi rychlosti, timeout 8192 -> 512 pollu.
+BIOS beze zmeny. Buildy bez chyb, 271 kontrol na DOS, zrychleni potvrzeno
+uzivatelem v LMN. Realny element/ESP jeste ceka na overeni.
+Pomocne tests/lmn-restart-20261130* zustavaji lokalni mimo commit.
+Dalsi krok: dokoncit commit/push a overit shodu HEAD se vzdalenou vetvi.
+
+## 30. 11. 2026: uzivatel potvrzuje rychlou detekci, ponechat tuto verzi
+
+Uzivatel v LMN potvrdil vyrazne zkraceni doby detekce a chce aktualni
+reseni ponechat. Jde o rychlost detekce, nikoli zmenu prenosove rychlosti.
+Limit 512 pollu zustava, BIOS se nemeni. Kod ani TAPy v tomto kroku
+nemenene; predchozi buildy a 271 kontrol pro kazdy DOS plati.
+Po navrhu testu pres volbu UART MB03+ via USB2 to PC uzivatel potvrdil
+rychlost, ale explicitne nepopsal pruchod vsemi indexy ani konecnou chybu;
+kompletni neuspesny scan proto nezapisujeme jako prokazany.
+Zbyva overeni s realnym ESP/elementem. Dalsi krok: pri testu na hardwaru
+proverit nalezeni rychlosti a opakovany start. Commit/push zatim neproveden
+ani nove vyzadan; aktualni zmeny zustavaji rozpracovane.
+
+## 30. 11. 2026: zkraceni timeoutu AT, BIOS beze zmeny
+
+Uzivatel hlasi pomalou detekci a vyslovne zakazuje menit BIOS.
+Nalezena prodleva v Sare: at_probe_byte cekal pri tichu 8192 BIOS pollu,
+stejne pri synchronizacnim CR/LF i pri vlastnim AT. Limit snizen na 512
+(16x kratsi tiche cekani), bez zmeny velikosti kodu. Jde o limit mezi
+bajty, nikoli pevne cekani po uspesne odpovedi ani celkovy cas scanu.
+Ponechana rezerva pro nizke baudy: samotne AT CR LF pri 2400 Bd trva
+asi 16,7 ms. Presny cas v LMN/na hardwaru zatim nezmeren.
+BIOS21 binarka nema diff. Poradi rychlosti a jedna AT sonda zachovany.
+Build BSD i ESX bez chyb/varovani; inicializacni testy 271 kontrol pro
+kazdy DOS, vcetne presneho limitu 512 pollu, zachovani BC a zpozdene
+odpovedi po 400 pollech. Opraven test runner: argument esx nyni opravdu
+pouziva ESX symboly a hlavni blok ESX TAPu (drive vzdy BSD).
+Oba SARA_*LOADER.tap prestaveny. Bez commitu/pushe.
+Dalsi krok: uzivatel otestuje SARA_ESX_LOADER.tap pretazenim pres bezici
+Saru bez Q, posoudi prodlevu a uspech. Kratsi timeout je nutne proverit
+s realnym ESP; model potvrzuje logiku, nikoli odezvu firmwaru.
+
+## 30. 11. 2026: nove poradi rychlosti, jedna AT sonda po synchronizaci
+
+Na zadost uzivatele ponechany i vysoke rychlosti pro budouci moduly.
+Poradi switch_speed: 7 (115200), 16..8, 6..0, 23..17. Kazdy index jen
+jednou, indexy nad maximem BIOSu preskoceny; odmitnute set_baud bez sondy.
+Smycka pouziva kratkou tabulku bez dalsiho stavoveho bufferu.
+Dalsi pozadavek uzivatele: odstranit druhy AT pokus. sws2 nyni nastavi
+jednu sondu na KAZDE rychlosti (i nizke, drive deset). Pred ni zustava
+CR/LF, zpracovani odpovedi a vyprazdneni RX. Vysvetleno, ze synchronizace
+pouze jednou pred celym scanem neni spolehliva pri neznamem baudu.
+Rychly prvotni test aktualniho UART a finalni potvrzeni zustavaji zachovane;
+"jedna sonda" se tyka jednotlivych kroku scanu, ne vsech AT za cely start.
+
+Celkovy prirustek proti commitnutemu HEAD +56 B pevne RAM (vcetne
+predchozich +24 B resync), banka6 beze zmen. Buildy BSD/ESX bez chyb
+ a varovani. Test wifi_initialization 268 kontrol pro kazdy DOS,
+vcetne poradi pro maxima 0/3/7/12/16/23, vyssich indexu 17/23,
+stareho ERROR/OK/ticha, jedine nove sondy, busy a omezeneho neuspechu.
+Startup CFG BSD 817/ESX 803 kontrol; diff --check cisty.
+Oba aktualni SARA_*LOADER.tap pripraveny, bez commitu/pushe.
+Dalsi krok: uzivatel pretahne novy SARA_ESX_LOADER.tap pres funkcni Saru
+bez Q, overi rychlost/uspech a asistent precte terminal. Tim se teprve
+proveri, zda CR/LF samo staci bez druheho AT. Presna pricina puvodniho
+selhani zustava hypotezou, ne dokazanym zbytkem prikazu v modulu.
+
+## 30. 11. 2026: resynchronizace uspela, scan je pomalejsi
+
+Uzivatel hlasi uspesne zachyceni rychlosti po pretazeni bez Q s novou
+verzi, ale delsi cekani. Terminal zachycen do
+ tests/lmn-restart-20261130-resync-success.json.
+Posledni DOKONCENY start: mezi PWD a ATE0 je 17 prikazu AT a 8 prazdnych
+CR/LF radku. Odpovida rychlemu testu, scanu 8 rychlosti a finalnimu AT;
+podle sestupneho scanu 23..16 jde o nalezeni 3456000 po vyssich indexech
+(inference z kodu, terminal neobsahuje rychlost u jednotlivych prikazu).
+V teto sekvenci neni AT+UART_CUR, po detekci ATE0/CWMODE/CIPSTATUS,
+NOOP/LIST/PWD uspesne. RX na prechodu obsahuje ERROR a nasledna OK.
+Novy kod tedy v tomto pokusu obnovil komunikaci. Nelze z oddelenych
+TX/RX bez casovych znacek dokazat, ke kteremu presnemu prikazu patril ERROR.
+Prodleva odpovida cekani synchronizace + dvojim sondam na spatnych
+rychlostech. Potencial zrychleni: po selhani rychleho testu nejdrive
+resynchronizovat na aktualni/preferovane 3456000, teprve pak plny scan.
+Zatim tato dalsi optimalizace NEIMPLEMENTOVANA.
+Pozor: konec capture jiz obsahuje ZACATEK dalsiho scanu (3 AT/2 CRLF),
+a UI ukazovalo 9216000; neplest tento prubezny stav s rychlosti uspesneho
+predchoziho startu. Bez commitu/pushe; dalsi krok dle reakce uzivatele.
+
+## 30. 11. 2026: odolnejsi detekce rychlosti pripravena k testu v LMN
+
+Uzivatel potvrdil i Q -> pretazeni TAP jako funkcni. Selhani tedy bylo
+pri pretazeni pres bezici Saru bez Q, nikoli samotnym pretazenim vzdy.
+Na jeho zadost upravena speed_management/switch_speed, s durazem na bajty.
+Novy send_at_resync pouze ve scanu: omezene vycisteni RX, odeslani CR/LF
+z existujiciho retezce at+2, omezene cekani na odpoved stareho radku,
+pak bezna AT sonda. OK ze synchronizace neni prijato jako dukaz rychlosti.
+Busy zachovava chybu 50, chyba TX chybu 28. Na indexech >=3 dva pokusy
+AT misto jednoho; nizke rychlosti nadale deset. Bezny rychly test pri
+startu a ostatni volani send_at_check_ok se nemeni.
+Prirustek +24 B pevne RAM, banka6 beze zmen, zadny novy buffer/stav.
+Pricina v emulatoru nebo Sare zatim NEPROKAZANA; toto je test odolnosti
+vuci rozpracovanemu AT radku nebo odmitnute prvni sonde, ne potvrzena oprava.
+
+Oba DOS buildy 0 chyb/varovani, git diff --check cisty.
+Testy wifi_initialization: 165 kontrol pro kazdy DOS; scenare stale line,
+prvni ERROR/ticho, druhy AT OK pri stejne rychlosti, stare OK neni uspech,
+busy, nepodporovane indexy a omezene ukonceni scanu.
+Startup CFG BSD 817/ESX 803 kontrol; startup_resume 12 pro kazdy DOS.
+Aktualni oba SARA_*LOADER.tap sestaveny. Bez commitu/pushe.
+Dalsi krok: z funkcni Sary pri 3456000 bez Q pretahnout novy
+SARA_ESX_LOADER.tap do LMN a ohlasit vysledek; precist TX/RX.
+Pokud je modul uz v chybovem stavu, nejdrive obnovit funkcni vychozi stav.
+Dosavadni diagnosticke logy i ulozene budouci namety zachovany.
+
+## 30. 11. 2026: Q + novy LOAD TAP funguje; Q meni baud na 115200
+
+Uzivatel potvrdil uspesny start, Q a nove nahrani TAP z BASICu, vse OK.
+Read-only terminal ulozen v tests/lmn-restart-20261130-basic-success.json.
+Aktualni UART 3456000 Bd; TX ukazuje AT+UART_CUR=115200 pri ukonceni,
+pak pri novem startu AT, AT+UART_CUR=3456000, AT, ATE0, CIPSTATUS,
+NOOP/LIST/PWD. RX konci STATUS:3, 200 NOOP a 257 PWD.
+DULEZITE: Q neni jen navrat do BASICu. quit -> set_def_wifi_speed
+explicitne sjednoti UART i ESP na 115200 Bd (overeno zdrojem i TX).
+Proto rozdil proti pretazeni behem behu NELZE pripsat jen drag-and-drop.
+Meni se i vychozi stav/baud modulu. Presna pricina zustava neprokazana.
+Predchozi retry po resetu: dalsich 52 AT, RX sum/echo AT/ERROR a sum,
+nikoli uplne bez odezvy. Tyto zaznamy jsou v retry.json.
+Dalsi izolacni test: funkcni Sara -> Q -> pretazeni stejneho TAPu.
+Tim otestovat drag-and-drop se stejnym vychozim 115200 jako uspesny LOAD.
+Prakticky funkcni postup zatim Q + LOAD. Kod ani nastaveni nemenit.
+
+## 30. 11. 2026: zachycen restart emulovaneho modulu
+
+Uzivatel provedl restart modulu v LMN 2.80. Read-only capture ulozen do
+ tests/lmn-restart-20261130-module-reset.json. Proti predchozimu after:
+TX beze zmen (77398 znaku, 61579 bajtu dle UI), zadne nove AT.
+RX citac vzrostl 1452171 -> 1452203 (+32 bajtu); textovy prirustek
+je necitelny: aQ.C / HX.aQ.C / HX. (tecky zastupuji znaky v UI).
+UART v obou terminalech zustava 2400 Bd po predchozim neuspesnem scanu.
+Z toho nelze prokazat chybu resetu: muze jit o vystup modulu prijimany
+pri nesladene rychlosti. Neni zatim zaznamenana nova detekce po resetu.
+Dalsi krok: znovu spustit Saru a zachytit, zda detekce po tomto restartu
+projde. Manualni LOAD test zatim uzivatel nepotvrdil jako provedeny.
+Kod/TAPy ani nastaveni emulatoru asistent nemenil.
+
+## 30. 11. 2026: LMN 2.80 - selhani baud detekce po pretazeni TAP
+
+Uzivatel provedl nove nahrani pretazenim TAP do emulatoru; detekce
+rychlosti selhala. Potvrdil emulovany ESP (ne skutecny COM modul).
+Q + RANDOMIZE USR 24576 podle uzivatele funguje. Jde o dulezity rozdil,
+ne jeste o dukaz chyby emulatoru: USR zachovava stav RAM, LOAD ho meni.
+Zachyceny after.json a sanitizovany report tests/lmn-restart-20261130.txt.
+Delta TX: NOOP a 52 AT. Delta RX: uspesny NOOP, pak jedine ERROR, zadne
+OK k detekci. RX zkratil historii, delta overena prekryvem 2000 znaku.
+Oba terminaly Pause Off; po selhani UART 2400 Bd, CPU 3.5 MHz.
+Zdrojaky ani TAPy nemenene. Presny pretazeny TAP zatim nepotvrzen.
+Dalsi krok: zjistit nazev TAP a porovnat manualni LOAD z BASICu stejneho
+TAPu s drag-and-drop; pripadne sledovat reset/baud/AT parser emulatoru.
+Pricina v emulatoru versus aplikaci zatim neni definitivne urcena.
+
+## 30. 11. 2026: pripraveno sledovani opakovaneho spusteni v LMN 2.80
+
+Uzivatel hlasi funkcni Saru a zaseknuti Wi-Fi pri opetovnem nahrani/
+spusteni; chce zachytit terminal a urcit pricinu. Bez zmen kodu/TAPu.
+Read-only UI Automation: elementemu PID 18456, okno eLeMeNtEmu 2.80.
+Oba terminaly dostupne (QPlainTextEdit). Vychozi TX/RX zachyceny do
+ tests/lmn-restart-20261130-before.json, hesla PASS/CWJAP maskovana.
+Delky sanitizovanych textu TX 76952, RX 956810 znaku. Posledni udalosti
+STATUS:3, uspesne NOOP 200 a PWD 257. V historii jsou starsi restarty/
+ERROR/ready, nelze je priradit k dosud neprovedenemu novemu pokusu.
+Aktualni LIST v historii 2.80 ponechal 2551 B po 1,CLOSED a nasledovalo
+cteni 2048+503 B; stary problem 2.79 se v tomto konkretnim prenosu neprojevil.
+Dalsi krok: uzivatel nahraje/spusti novou Saru obvyklym postupem a oznami
+provedeni. Pak znovu precist terminaly, porovnat s baseline a pripadne
+precist stav debuggeru. Neresetovat modul ani necistit terminal pred
+zachycenim. Zatim neni dolozena pricina ani vina emulatoru versus Sary.
+
+## 30. 11. 2026: namety na budouci funkce ulozeny na zadost uzivatele
+
+Uzivatel chce navrhy uchovat pro pozdejsi vyber. Zatim nejde o zadani
+implementace ani o schvalene poradi praci. Kopirovani celych adresaru
+zustava vyslovne odlozene. Aktualni optimalizovanou verzi chce vyzkouset doma.
+
+Namety:
+- Filtr adresare podle textu/pripony, napr. *.tap; zobrazit jen vyhovujici
+  polozky. Odlisit od existujiciho hledani I a cyklickeho SS+I.
+- Zalozky FTP cest: ulozit oblibene adresare a skakat do nich pres male
+  vyvolavane menu. Predbezne doporuceny dalsi kandidat, ne schvalena volba.
+- Po obnoveni adresare vratit kurzor na posledni polozku podle jmena,
+  i kdyz se poradi zmenilo pridanim nebo odebranim jinych polozek.
+- Soucet velikosti oznacenych souboru pred stahovanim; vyuzit dostupna
+  metadata LIST, pro NLST nejdrive upresnit dostupnost velikosti.
+- Strucny vysledek prenosu: pocet dokoncenych souboru, bajty, cas,
+  prumerna rychlost.
+
+Preference: usporny kod, logika/data pokud mozno v bance 6, nezahlcovat
+hlavni obrazovku dalsimi trvalymi udaji. Pametova narocnost a konkretni
+proveditelnost techto navrhu zatim nebyly overeny ve zdrojich.
+Dalsi krok: vyckat na uzivateluv vyber funkce nebo vysledky domaciho testu;
+bez dalsiho pokynu nic z tohoto seznamu neimplementovat. V tomto kroku
+zmenen pouze checkpoint, bez noveho commitu/pushe.
+
 ## 30. 11. 2026: optimalizace commitnuta a pushnuta
 
 Commit 077e9e5 (Speed up banked directory traversal and loading) obsahuje

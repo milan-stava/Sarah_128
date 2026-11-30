@@ -14,6 +14,16 @@ function wifiInitializationRegression(makeCpu,image,bios,S) {
   }});
   return Object.assign(u,{error:()=>caught});
  }
+ // Bound silence in the actual assembled polling loop, preserving caller BC.
+ {
+  const u=cpu(),r=u.call(S.at_probe_byte,{bc:0x1234});
+  assert(r.carry&&r.polls===512,'silent byte timeout is 512 BIOS polls');
+  assert(r.bc===0x1234,'byte timeout preserves BC');
+ }
+ {
+  const u=cpu();u.rx.push(...Array(400).fill(null),...bytes('OK\r\n'));
+  assert(u.call(S.at_probe_ok).z,'delayed response within shortened budget');
+ }
  for(const reply of ['OK\r\n','\r\nAT\r\nOK\r\n','ready\r\nOK\r\n']) {
   for(let split=0;split<=reply.length;split++) {
    const u=cpu(),input=bytes(reply+'NEXT');input.splice(split,0,...Array(30).fill(null));u.rx.push(...input);
@@ -99,12 +109,47 @@ function wifiInitializationRegression(makeCpu,image,bios,S) {
   let u,selected=-1,requested=[],probed=[];
   u=cpu({hook:(pc,r)=>{
    if(pc===S.set_print_speed){requested.push(r.a);if(r.a!==2)selected=r.a;return {ret:true,carry:r.a===2};}
-   if(pc===S.send_string){probed.push(selected);if(selected===1)u.rx.push(...bytes('OK\r\n'));return {ret:true,z:true};}
+   if(pc===S.send_string){const command=str(r.m,r.hl);if(command==='AT\r\n'){probed.push(selected);if(selected===1)u.rx.push(...bytes('OK\r\n'));}else{assert(command==='\r\n','scan synchronizes command boundary');u.rx.push(...bytes('ERROR\r\n'));}return {ret:true,z:true};}
   }});
   u.m[S.flag1+8]=3;
   const r=u.call(S.switch_speed);
   assert(r.z&&(r.de>>8)===1,'scan finds a responding supported speed');
-  assert(requested.join(',')==='3,2,1'&&probed.join(',')==='3,1','unsupported UART index is not probed');
+  assert(requested.join(',')==='3,2,1'&&probed.join(',')==='3,1','one probe per supported baud; skip unsupported index');
+ }
+ // Preferred order, old BIOS limits, optional high bauds and no duplicates.
+ for(const maximum of [0,3,7,12,16,23])for(const target of [-1,0,7,12,16,17,23]){
+  let requested=[],selected=-1;
+  const u=cpu({hook(pc,r){
+   if(pc===S.set_print_speed){requested.push(r.a);selected=r.a;return {ret:true,carry:false};}
+   if(pc===S.send_at_resync)return {ret:true,z:selected===target};
+  }});u.m[S.flag1+8]=maximum;
+  const order=[7,16,15,14,13,12,11,10,9,8,6,5,4,3,2,1,0,23,22,21,20,19,18,17].filter(n=>n<=maximum);
+  const found=order.indexOf(target),expected=found<0?order:order.slice(0,found+1),r=u.call(S.switch_speed);
+  assert(requested.join(',')===expected.join(','),'baud order respects BIOS '+maximum+' target '+target);
+  assert(r.z===(found>=0),'scan success only at matching baud');
+  if(found>=0)assert((r.de>>8)===target,'return detected index');
+ }
+ // Synchronization consumes a stale result; exactly one fresh AT decides.
+ for(const staleReply of ['ERROR\r\n','OK\r\n','']) {
+  let u,commands=[],requested=[],probes=0,partial='unfinished';
+  u=cpu({hook(pc,r){
+   if(pc===S.set_print_speed){requested.push(r.a);return {ret:true,carry:false};}
+   if(pc===S.send_string){const command=str(r.m,r.hl);commands.push(command);
+    if(command==='\r\n'){assert(partial==='unfinished','stale line exists');partial='';u.rx.push(...bytes(staleReply));}
+    else{assert(command==='AT\r\n'&&partial==='','probe after synchronization');probes++;u.rx.push(...bytes('OK\r\n'));}
+    return {ret:true,z:true};
+   }
+  }});u.m[S.flag1+8]=16;
+  const r=u.call(S.sws2,{a:16});
+  assert(r.z&&(r.de>>8)===16&&requested.join(',')==='16','synchronization succeeds at the correct baud');
+  assert(commands.join('|')==='\r\n|AT\r\n'&&probes===1,'one synchronization followed by exactly one fresh probe');
+ }
+ for(const reply of ['OK\r\n','busy p...\r\n']) {
+  let u,commands=[];
+  u=cpu({hook(pc,r){if(pc===S.send_string){const command=str(r.m,r.hl);commands.push(command);if(command==='\r\n')u.rx.push(...bytes(reply));return {ret:true,z:true};}}});
+  u.m[S.flag1+6]=1;
+  try{const r=u.call(S.send_at_resync);assert(!r.z,'old OK cannot prove new AT succeeded');}catch(e){if(e!==fail)throw e;}
+  assert(reply.startsWith('busy')?u.error()===50&&commands.length===1:u.error()===0&&commands.length===2,'synchronization respects busy and requires fresh response');
  }
  {
   let requested=[];
@@ -184,8 +229,11 @@ function wifiInitializationRegression(makeCpu,image,bios,S) {
 if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const fs=require('fs'),vm=require('vm');
  vm.runInThisContext(fs.readFileSync('tests/z80-directory.js','utf8'));
- const S={};for(const line of fs.readFileSync('directory-test.sym','utf8').split(/\r?\n/)) {
+ const esx=process.argv[2]==='esx';
+ const S={};for(const line of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').split(/\r?\n/)) {
   const m=line.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
- console.log(wifiInitializationRegression(makeCpu,fs.readFileSync('SARAH12BSDhgfx'),fs.readFileSync('WifiBios21_MB_EL.cod'),S));
+ const tap=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_LOADER.tap'),blocks=[];
+ for(let p=0;p<tap.length;){const n=tap.readUInt16LE(p);blocks.push(tap.subarray(p+3,p+1+n));p+=n+2;}
+ console.log(wifiInitializationRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

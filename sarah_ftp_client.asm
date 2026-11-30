@@ -1083,36 +1083,46 @@ find_out_speed
 ;		ret	z			;Z= speed <0,7> found
 
 ; --- DOKUMENTACE CZ: switch_speed ---
-; Ucel: Zkouší rychlosti UART sestupně od maximální až po nulu.
+; Ucel: Zkusi 115200, pak bezny rozsah od 3456000 dolu a nakonec vyssi rychlosti.
 ; Vstup: (IX+8) = nejvyšší zkoušený index rychlosti.
 ; Vystup: Z = modul odpověděl OK, D = nalezený index; NZ = nenalezeno.
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; Poznamka: Mění UART a (IX+6), vyprazdňuje příjem.
 ; --- KONEC DOKUMENTACE CZ ---
-switch_speed	ld	a,(ix+8)		;try out every speed if you find connection UART+Wifi
-						;start with max speed, end with 0
+; Nejdrive 115200, pak bezny rozsah od 3456000 dolu; vysoke rychlosti
+; zustavaji jako zaloha. Tabulka nema duplicity, limit BIOSu se respektuje.
+switch_speed   ld hl,sws_order
+sws_order_next ld a,(hl)
+        inc hl
+        cp #FF
+        jr z,sws_failed
+        cp (ix+8)
+        jr z,sws_order_try
+        jr nc,sws_order_next
+sws_order_try:
+        push hl
+        call sws2
+        pop hl
+        ret z
+        jr sws_order_next
+sws_failed:
+        or a                    ; A=#FF, NZ = no matching baud
+        ret
+sws_order db 7,16,15,14,13,12,11,10,9,8,6,5,4,3,2,1,0
+          db 23,22,21,20,19,18,17,#FF
 sws2		push	af
 		call	set_print_speed
 		jr c,sws_unsupported ;do not report a UART setting rejected by BIOS
 
-		pop	af			;we need to inrease timeout for speeds <3
-		push	af
-		cp	3
-		ld	(ix+6),1		;set timeout for 1 for speeds >3
-		jr	nc,sws1
-		ld	(ix+6),#A		;set tieout for #A for speeds <2
+        ld (ix+6),1             ; one fresh AT after CR/LF synchronization
 
-sws1		call	send_at_check_ok
+sws1		call	send_at_resync
 		pop	de
-		ret	z			;Z=answer found, D= speed set in HW
-sws_next ld	a,d
-		dec	a
-		cp	255			;test for 255, so that also speed 0 is tested
-		jr	nz,sws2
-		dec	a			;NZ=not successfull
-		ret
+        ret                     ; Z=found, D=the tested index
 sws_unsupported pop de
-        jr sws_next
+        ld a,1
+        or a
+        ret
 
 /*
 print_bauds	call	get_baud		;print speed in Bauds...solved in bios 1.8
@@ -6430,6 +6440,19 @@ lldec	=	eedec-zzdec
 ; Meni: AF, BC, DE, HL; u volaných BIOS/DOS a tiskových služeb viz jejich rozhraní.
 ; Poznamka: Mění RX_buf a (IX+6); chyba odeslání přechází do error_handler.
 ; --- KONEC DOKUMENTACE CZ ---
+; Jen pri hledani rychlosti: ukoncit pripadny rozpracovany radek.
+; Odpoved na CR/LF se nepovazuje za dukaz spravne rychlosti.
+; Pouziva konec existujiciho retezce AT, zadny novy buffer ani stav.
+send_at_resync
+        call at_probe_drain
+        jr c,send_at_check_ok
+        ld hl,at+2              ; existing CR, LF, NUL
+        call send_string
+        ld c,28
+        jp nz,error_handler
+        call at_probe_ok        ; bounded wait; discard OK/ERROR from old line
+        cp AT_BUSY
+        jp z,send_at_check_ok.busy
 send_at_check_ok
         call wifi_wait
         ld a,(ix+6)

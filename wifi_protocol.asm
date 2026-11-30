@@ -23,7 +23,9 @@ at_send_ok
 ; is accepted. Echo and boot notices are skipped; IPD is never searched as text.
 at_probe_byte
         push bc
-        ld bc,8192
+        ; Kratky neblokujici polling v Sare, BIOS zustava beze zmeny.
+        ; 16x kratsi cekani pri tichu; rezerva i pro AT na 2400 Bd.
+        ld bc,512
 .wait   scf
         call rece_byte
         jr nz,.ready
