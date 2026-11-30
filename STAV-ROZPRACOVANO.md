@@ -1,3 +1,60 @@
+## 30. 11. 2026: optimalizace schvalena k publikaci
+
+Uzivatel potvrdil nacitani skoro 65 KB za 4 s oproti predchozim 5 s
+(20 % kratsi cas) a vyslovne zadal commit + push s popisem novinek.
+Hotovo: aritmeticky item_add/sub, rychla cesta dr5_all/gfn_next,
+LDIR pro jmeno v jedne bance, bezpecne hranice a plna RAM. +92 B pevne
+RAM, banka6 beze zmen. Oba buildy a 59 regresnich behu prosly; benchmark
+pocita instrukce, nikoli cas celeho prenosu. Zachovany srovnavaci TAPy,
+symboly, benchmark a vysledky. Zadna dalsi optimalizace do tohoto kroku.
+Dalsi krok: commit a push na origin/fix-ftp-directory, overit shodu HEAD.
+Pripadnou dalsi optimalizaci nejdrive zmerit; organizace UI a kopirovani
+adresaru zustavaji odlozene.
+
+## 30. 11. 2026: uzivatelske mereni nacitani adresare S
+
+Uzivatel po vyzkouseni optimalizace hlasi zkraceni nacitani adresare S
+ze zhruba 5 s na 4 s (o 1 s / 20 % kratsi cas). Jde o cas nacitani,
+ne o porovnani vyhledavani pismene S. Stara verze hledani zmerena nebyla.
+CPU frekvence, LIST/NLST rezim a dalsi podminky tohoto mereni nejsou
+v teto zprave uvedeny; neodvozovat je jako potvrzene.
+Optimalizace zustava necommitnuta. Dalsi krok: podle dalsi domluvy
+uzivatele, pripadne commit/push po jeho pokynu. Organizaci UI ani dalsi
+optimalizace v tomto kroku nemenit.
+
+## 30. 11. 2026: optimalizace bankovaneho adresare pripravena k HW testu
+
+Implementovany oba schvalene pristupy: item_add/item_sub pocitaji posun
+pres DIR128_ADD_DE/SUB_DE bez pruchodu bajtu zaznamu, vcetne vice bank.
+Prijimaci smycka dr5_all pouziva INC HL/LD A,H/OR A a vola parser-safe
+helper jen pri prekroceni #FFFF. gfn_next ma obdobnou rychlou cestu.
+Kopirovani jmena v jedne bance pouziva LDIR, pres hranici zustava
+kontrolovany pruchod. Ostatni volani se nemenila plosne: parser jinde
+potrebuje zachovat AF a obecne helpery maji odlisne kontrakty.
+Rust kodu +92 B pevne RAM, banka6 beze zmen. Pevna RAM je nutna pro
+kod pristupujici do prepinanych bank adresare.
+
+Puvodni overene TAPy a symboly z HEAD 5586068 ulozeny pred upravou do
+tests/directory-speed-baseline/. Nove TAPy jsou v koreni projektu.
+Mereni tests/directory_speed.cjs pocita vykonane instrukce, NE takty
+ani cas celeho FTP prenosu. UI, fyzicke bankovani a sit jsou simulovane.
+Stejny vysledek BSD/ESX, 4 banky, asi 61 KB stejnych dat pred/po:
+FIND S NLST 718 polozek/239 shod: 1068796 -> 192810 instrukci (-81.96 %).
+FIND S LIST 587 polozek/195 shod: 1412724 -> 462339 (-67.27 %).
+Ukladani 62000 prijatych bajtu: 1488024 -> 682072 (-54.16 %).
+Vysledky/shody/data overeny; JSON v tests/directory-speed-results.json.
+Dalsi vlastni testy pro kazdy DOS: 480 aritmetickych hranicnych pripadu,
+112 kopirovani vcetne prechodu a 1 uplne zaplneni 64 KB (vsechny bajty).
+Kompletni regrese: 59 behu, 1191061 kontrol, 0 selhani. Oba buildy bez
+chyb/varovani, git diff --check cisty. Vysledek sady v
+ tests/directory-speed-regression-results.json. Bez noveho commitu/pushe.
+
+Dalsi krok: uzivatel zmeri starou a novou SARA_ESX_LOADER.tap na stejnem
+ZX, frekvenci CPU, serveru, adresari a LIST/NLST rezimu. Oddelit cas
+nacteni adresare od nasledneho I -> S -> Enter; overit stejny pocet shod,
+SS+I, sipky/J pres hranice bank a zacatek/konec seznamu. HW cas zatim
+nemeren, procenta instrukci nejsou prislibem stejneho zrychleni v sekundach.
+
 ## 30. 11. 2026: overena verze commitnuta a pushnuta
 
 Kod, testy a TAPy ulozeny commitem f7d345e (Add cyclic find-next navigation

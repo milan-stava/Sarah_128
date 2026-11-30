@@ -1,0 +1,96 @@
+[
+  {
+    "dos": "BSDOS",
+    "name": "FIND S NLST",
+    "before": {
+      "instructions": 1068796,
+      "bytes": 61039,
+      "items": 718,
+      "matches": 239
+    },
+    "after": {
+      "instructions": 192810,
+      "bytes": 61039,
+      "items": 718,
+      "matches": 239
+    },
+    "instructionReductionPercent": 81.96
+  },
+  {
+    "dos": "BSDOS",
+    "name": "FIND S LIST",
+    "before": {
+      "instructions": 1412724,
+      "bytes": 61057,
+      "items": 587,
+      "matches": 195
+    },
+    "after": {
+      "instructions": 462339,
+      "bytes": 61057,
+      "items": 587,
+      "matches": 195
+    },
+    "instructionReductionPercent": 67.27
+  },
+  {
+    "dos": "BSDOS",
+    "name": "store received bytes",
+    "before": {
+      "instructions": 1488024,
+      "bytes": 62000
+    },
+    "after": {
+      "instructions": 682072,
+      "bytes": 62000
+    },
+    "instructionReductionPercent": 54.16
+  },
+  {
+    "dos": "ESXDOS",
+    "name": "FIND S NLST",
+    "before": {
+      "instructions": 1068796,
+      "bytes": 61039,
+      "items": 718,
+      "matches": 239
+    },
+    "after": {
+      "instructions": 192810,
+      "bytes": 61039,
+      "items": 718,
+      "matches": 239
+    },
+    "instructionReductionPercent": 81.96
+  },
+  {
+    "dos": "ESXDOS",
+    "name": "FIND S LIST",
+    "before": {
+      "instructions": 1412724,
+      "bytes": 61057,
+      "items": 587,
+      "matches": 195
+    },
+    "after": {
+      "instructions": 462339,
+      "bytes": 61057,
+      "items": 587,
+      "matches": 195
+    },
+    "instructionReductionPercent": 67.27
+  },
+  {
+    "dos": "ESXDOS",
+    "name": "store received bytes",
+    "before": {
+      "instructions": 1488024,
+      "bytes": 62000
+    },
+    "after": {
+      "instructions": 682072,
+      "bytes": 62000
+    },
+    "instructionReductionPercent": 54.16
+  }
+]

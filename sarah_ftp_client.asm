@@ -2676,6 +2676,64 @@ DIR128_MAP_DE:
 ; OUT: DE points behind copied bytes, BC=0
 ; The source may cross any #FFFF -> #C000 directory-page boundary.
 ; -----------------------------------------------------------------------------
+; Posun HL o DE bajtu bez cteni obsahu. BC/DE zachovany, AF/HL meneny.
+; NC=platna adresa, C=za hranici adresarove RAM. Prepinani jen na hranici.
+DIR128_ADD_DE:
+        add hl,de
+        ret nc
+        push bc
+        push de
+        ld bc,#C000
+        ld de,(fdp_pointer)
+.page   inc de
+        ld a,(de)
+        cp #FF
+        jr z,.end
+        ld (fdp_pointer),de
+        call PAGE128
+        add hl,bc
+        jr c,.page
+        pop de
+        pop bc
+        or a
+        ret
+.end    ld hl,#FFFF
+        pop de
+        pop bc
+        scf
+        ret
+
+DIR128_SUB_DE:
+        or a
+        sbc hl,de
+        jr c,.start
+        ld a,h
+        cp #C0
+        ret nc
+        push bc
+        push de
+        ld bc,#4000
+        ld de,(fdp_pointer)
+.page   dec de
+        ld a,(de)
+        cp #FF
+        jr z,.end
+        ld (fdp_pointer),de
+        call PAGE128
+        add hl,bc
+        ld a,h
+        cp #C0
+        jr c,.page
+        pop de
+        pop bc
+        or a
+        ret
+.end    pop de
+        pop bc
+.start  ld hl,ftp_dir_start
+        scf
+        ret
+
 ; --- DOKUMENTACE CZ: DIR128_COPY_NAME_TO_DE ---
 ; Ucel: Zkopíruje jméno ze stránkovaného adresáře do pevné RAM.
 ; Vstup: HL = zdroj, BC = délka, DE = cíl; item_name_page = banka zdroje.
@@ -2688,6 +2746,19 @@ DIR128_COPY_NAME_TO_DE:
         ld      de,(item_name_page)
         call    DIR128_MAP_DE
         pop     de
+        ld a,b
+        or c
+        ret z
+        push hl
+        dec bc
+        add hl,bc               ; last byte, not address after the name
+        inc bc
+        pop hl
+        jr c,.dir128_copy_loop
+        ldir                    ; name fits this bank: no per-byte paging calls
+        dec hl                  ; same final HL as the checked path
+        xor a
+        ret
 .dir128_copy_loop:
         ld      a,b
         or      c
@@ -3396,14 +3467,17 @@ dr5_6		ld	bc,#5555		;BC= item counter
 
 dr5_all			ld	(hl),a			;save one byte of dir to buffer and continue
 		inc	bc			;increase item length counter
-		call	DIR128_INC_HL_PARSER		;bank-safe ++ (#FFFF -> next page:#C000)
-		push	af
-		ld	a,(dir128_parser_status)
-		or	a
-		jr	z,.dir128_parser_ok_9
-		pop	af
-		jp	dr_dir_full
-.dir128_parser_ok_9	pop	af
+        ; A/flags are dead here. Full parser helper only at the bank boundary.
+        inc hl
+        ld a,h
+        or a
+        jr nz,.dir128_parser_ok_9
+        dec hl
+        call DIR128_INC_HL_PARSER
+        ld a,(dir128_parser_status)
+        or a
+        jp nz,dr_dir_full
+.dir128_parser_ok_9
 		dec	de			;3x dec rest_chunk
 		ld	a,d
 		or	e
@@ -4194,13 +4268,8 @@ item_add_fixed
 		jr	nz,item_add_fixed
 
 item_add_lenloop
-		ld	a,d
-		or	e
-		jr	z,item_add_at_next
-		call	DIR128_INC_HL
+        call DIR128_ADD_DE
 		jr	c,item_add_end
-		dec	de
-		jr	item_add_lenloop
 
 item_add_at_next
 		;Save exact candidate next-item position and its bank before peeking
@@ -4282,13 +4351,8 @@ item_sub
 		;Now HL = previous tail LOW = previous_start + length + 2.
 		;Move back length bytes and then the two initial length bytes.
 item_sub_lenloop
-		ld	a,d
-		or	e
-		jr	z,item_sub_header
-		call	DIR128_DEC_HL
+        call DIR128_SUB_DE
 		jr	c,item_sub_start
-		dec	de
-		jr	item_sub_lenloop
 
 item_sub_header
 		call	DIR128_DEC_HL
@@ -9027,8 +9091,13 @@ gfn_next:
         jr      z,gfn_next_end
         ld      (gfn_remaining),de
         pop     de
-        call    DIR128_INC_HL
-        ret
+        ; Callers use carry, not A: avoid nested byte-step calls inside LIST.
+        inc hl
+        ld a,h
+        or a
+        ret nz
+        dec hl
+        jp DIR128_INC_HL
 gfn_next_end:
         pop     de
         scf

@@ -1,0 +1,524 @@
+[
+  {
+    "file": "action_guards.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 1698,
+    "stdout": "{ checks: 1698 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "action_guards.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 1698,
+    "stdout": "{ checks: 1698 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "bios21_integration.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 71,
+    "stdout": "SARA_LOADER.tap: 29497 B, BIOS 566 B, free before BFE0 6001 B\nSARA_ESX_LOADER.tap: 28499 B, BIOS 566 B, free before BFE0 5886 B\n{ checks: 71 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "cfg.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 676,
+    "stdout": "{ checks: 676 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "cfg_exit.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 168,
+    "stdout": "{ checks: 168 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "cfg_profiles.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 10218,
+    "stdout": "{ checks: 10218 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_checksum.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 12,
+    "stdout": "{ checks: 12 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_checksum.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 12,
+    "stdout": "{ checks: 12 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_cleanup.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 349,
+    "stdout": "{ checks: 349 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_display.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 21007,
+    "stdout": "{ checks: 21007, cases: 264 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_display.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 21007,
+    "stdout": "{ checks: 21007, cases: 264 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_position.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 16,
+    "stdout": "{ checks: 16 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_position.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 16,
+    "stdout": "{ checks: 16 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_protocol.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 1122,
+    "stdout": "{ checks: 1122 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_protocol.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 1122,
+    "stdout": "{ checks: 1122 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_roundtrip.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 140,
+    "stdout": "{ checks: 140 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "directory_roundtrip.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 140,
+    "stdout": "{ checks: 140 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "download_protocol.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 96,
+    "stdout": "{ checks: 96 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "download_return.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 26,
+    "stdout": "{ checks: 26 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "download_return.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 26,
+    "stdout": "{ checks: 26 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "esxdos_launch.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 1,
+    "stdout": "{ checks: 1, cases: 0 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "esxdos_launch.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 2482,
+    "stdout": "{ checks: 2482, cases: 42 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "esxdos_local_io.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 0,
+    "stdout": "{ checks: 0 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "esxdos_local_io.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 344383,
+    "stdout": "{ checks: 344383 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "extension.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 2474,
+    "stdout": "{ checks: 2474, cases: 408 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "find_input.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 1386,
+    "stdout": "{ checks: 1386 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "find_input.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 1386,
+    "stdout": "{ checks: 1386 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "ftp_recovery.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 149,
+    "stdout": "{ checks: 149 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "ftp_recovery.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 149,
+    "stdout": "{ checks: 149 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "input_editor.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 436,
+    "stdout": "{ checks: 436 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "item_position.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 48010,
+    "stdout": "{ checks: 48010, steps: 3580 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "item_position.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 48010,
+    "stdout": "{ checks: 48010, steps: 3580 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "local_help.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 45,
+    "stdout": "{ checks: 45 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "menu.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 138,
+    "stdout": "{ checks: 138 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "menu.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 138,
+    "stdout": "{ checks: 138 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "save_app.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 608,
+    "stdout": "{ checks: 608 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "save_app.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 1432,
+    "stdout": "{ checks: 1432 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "screen_download.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 222,
+    "stdout": "{ checks: 222 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "screen_download.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 222,
+    "stdout": "{ checks: 222 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "snapshot_entry.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "startup_cfg.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 817,
+    "stdout": "{ checks: 817 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "startup_cfg.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 803,
+    "stdout": "{ checks: 803 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "startup_resume.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 12,
+    "stdout": "{ checks: 12 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "startup_resume.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 12,
+    "stdout": "{ checks: 12 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "tap_handoff.test.js",
+    "args": [
+      "."
+    ],
+    "status": 0,
+    "checks": 1075,
+    "stdout": "{ checks: 1075, tapmasterBytes: 985, bank6Bytes: 4722 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "tap_options.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 277,
+    "stdout": "{ checks: 277 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "tap_options.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 1,
+    "stdout": "{ checks: 1 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "text_viewer.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 336684,
+    "stdout": "{\n  checks: 336684,\n  pageUpMaps: [ { fill: 65, maps: 520 }, { fill: 10, maps: 512 } ]\n}\n",
+    "stderr": ""
+  },
+  {
+    "file": "text_viewer.test.js",
+    "args": [
+      ".",
+      "SARA_ESX_LOADER.tap",
+      "directory-esx-test.sym"
+    ],
+    "status": 0,
+    "checks": 336684,
+    "stdout": "{\n  checks: 336684,\n  pageUpMaps: [ { fill: 65, maps: 520 }, { fill: 10, maps: 512 } ]\n}\n",
+    "stderr": ""
+  },
+  {
+    "file": "transfer_pause.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 76,
+    "stdout": "{ checks: 76 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "transfer_pause.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 76,
+    "stdout": "{ checks: 76 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "upload_baud.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 28,
+    "stdout": "{ checks: 28 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "upload_baud.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 28,
+    "stdout": "{ checks: 28 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "upload_response.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 55,
+    "stdout": "{ checks: 55 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "upload_response.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 55,
+    "stdout": "{ checks: 55 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "upload_wait.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 2597,
+    "stdout": "{ checks: 2597 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "upload_wait.test.js",
+    "args": [
+      "esx"
+    ],
+    "status": 0,
+    "checks": 200,
+    "stdout": "{ checks: 200 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "wifi_initialization.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 150,
+    "stdout": "{ checks: 150 }\n",
+    "stderr": ""
+  },
+  {
+    "file": "wifi_protocol.test.js",
+    "args": [],
+    "status": 0,
+    "checks": 140,
+    "stdout": "{ checks: 140 }\n",
+    "stderr": ""
+  }
+]
