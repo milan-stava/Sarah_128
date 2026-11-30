@@ -1,3 +1,13 @@
+## 30. 11. 2026: overena verze commitnuta a pushnuta
+
+Kod, testy a TAPy ulozeny commitem f7d345e (Add cyclic find-next navigation
+and search result position) na vetvi fix-ftp-directory. Push na
+origin https://github.com/milan-stava/Sarah_128.git uspesne dokoncen;
+vzdalena vetev posunuta z 9c1af44 na f7d345e.
+Uzivatel funkcnost potvrdil. Tento checkpoint pouze zaznamenava vysledek.
+Dalsi prace az podle dalsi domluvy: kandidat je zrychleni item_add;
+organizace obrazovky a kopirovani slozek zustavaji odlozene.
+
 ## 30. 11. 2026: uzivatel overil verzi a schvalil commit/push
 
 Uzivatel potvrdil funkcnost aktualni verze (SS+I od posledni shody,
