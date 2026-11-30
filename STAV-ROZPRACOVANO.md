@@ -1,3 +1,12 @@
+## 30. 11. 2026: optimalizace commitnuta a pushnuta
+
+Commit 077e9e5 (Speed up banked directory traversal and loading) obsahuje
+optimalizace, aktualni TAPy, srovnavaci baseline a testy. Push na
+origin/fix-ftp-directory uspesny, vetev posunuta z 5586068 na 077e9e5.
+Uzivatelske mereni nacitani skoro 65 KB: priblizne 5 -> 4 s.
+Zadne dalsi zasahy do kodu v tomto kroku. Dalsi prace podle nove domluvy;
+pripadne nejprve profilovat metadata LIST a redundantni prepinani bank.
+
 ## 30. 11. 2026: optimalizace schvalena k publikaci
 
 Uzivatel potvrdil nacitani skoro 65 KB za 4 s oproti predchozim 5 s
