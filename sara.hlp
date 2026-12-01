@@ -131,12 +131,25 @@ BREAK       Interrupt directory reception
 CFG PROFILE SELECTION
 -----------------------------
 G           Open the profile list
+S / A / D   Save settings / Add profile / Set default
+B           Open bookmarks of the selected profile
 Up / Down   Preview and select a profile
 ENTER       Keep the profile and perform SS+L login
 BREAK       Restore the previous profile; do not log in
 If connected elsewhere, SS+L can ask about reconnecting.
 Y           Reconnect when asked
 N / B       Decline reconnecting
+
+FTP BOOKMARKS (G, select profile, B)
+----------------------------------
+Up / Down   Select a path
+ENTER       Go there; reconnect if profile differs
+A           Save current PWD for the current connection
+            For another profile, type an absolute path
+DELETE      Remove selected bookmark
+BREAK       Return to profiles
+Stored as Bookmark=/path/ after Start= in sara.cfg.
+Changes save immediately; a full CFG is not written.
 
 UPLOAD CHOICES
 --------------

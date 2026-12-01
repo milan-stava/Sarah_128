@@ -233,7 +233,7 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const S={};for(const line of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').split(/\r?\n/)) {
   const m=line.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
- const tap=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_LOADER.tap'),blocks=[];
+ const tap=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_BSDOS_LOADER.tap'),blocks=[];
  for(let p=0;p<tap.length;){const n=tap.readUInt16LE(p);blocks.push(tap.subarray(p+3,p+1+n));p+=n+2;}
  console.log(wifiInitializationRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

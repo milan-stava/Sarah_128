@@ -1,4 +1,4 @@
-// node tests/tap_handoff.test.js <build directory containing bsd.sym and SARA_LOADER.tap>
+// node tests/tap_handoff.test.js <build directory containing bsd.sym and SARA_BSDOS_LOADER.tap>
 // Execute actual relocation copies; ROM, disk and physical paging are simulated.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 vm.runInThisContext(fs.readFileSync('tests/z80-directory.js', 'utf8'));
@@ -7,7 +7,7 @@ for (const line of fs.readFileSync(path.join(root, fs.existsSync(path.join(root,
  const m = line.match(/^v0\.(\S+): EQU 0x([0-9A-F]+)/i);
  if (m) S[m[1]] = parseInt(m[2], 16);
 }
-const tape = fs.readFileSync(path.join(root, 'SARA_LOADER.tap'));
+const tape = fs.readFileSync(path.join(root, 'SARA_BSDOS_LOADER.tap'));
 const blocks = [];
 for (let p = 0; p < tape.length;) {
  const n = tape.readUInt16LE(p); p += 2;

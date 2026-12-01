@@ -1,3 +1,95 @@
+## 1. 12. 2026: uzivatel overil zalozky, schvalen commit a push
+
+Uzivatel potvrzuje funkci na prvni pokus a zada publikovani celeho kroku.
+Zahrnout zalozky v CFG, G/B ovladani, standardni kurzor, vkladani primo za
+Start/posledni Bookmark, nápovedu, testy a dva kompletni loader TAPy.
+Finalni prirustek +1204 B banky6, +9 B pod #C000; BIOS beze zmeny.
+Overeni: oba buildy bez chyb/varovani; kompletni regrese 68 behu / 1194022
+kontrol pred poslednimi dvema malymi upravami; finalni bookmarks 103 na DOS,
+cfg_edit 122 na DOS, cfg_profiles 10218 po uprave kurzoru, diff check OK.
+Pomocne JSON/logy a externi CFG/zaloha se do commitu nezahrnuji.
+Dalsi krok: commit na fix-ftp-directory, push origin a kontrola shody hashu.
+
+## 1. 12. 2026: zalozky vkladat primo pod Start, pred komentare dalsiho profilu
+
+Uzivatel dolozil CFG v D:\zx_original\1zx\emul\LMNho emul\esxdos\SARA.CFG.
+Dve zalozky prvniho profilu byly az za komentarem ;profile 2, ackoli pred
+jeho Default/Name (parser je spravne povazoval za soucast prvniho profilu).
+Oprava bm_add: vlozeni na konec radku Start, pripadne posledni Bookmark;
+ne az na dalsi Default/Name. Bez dodatecnych prazdnych radku mezi zalozkami.
+Ostatni komentare a oddelovace se posunou beze zmeny. Poradi pridavani zustava.
+V uvedenem externim CFG dve existujici zalozky presunuty pod prvni Start,
+ostatni bajty zachovany; byte-preserving zaloha vedle souboru:
+SARA.CFG.before-bookmarks-92b2984e963046389c63d8a9acb89f6d.bak.
+Starsi chybne umistene radky v jinych CFG se automaticky nepreorganizovavaji.
+
+Oprava usetrila 6 B banky6. Nyni BSD 7176 B, ESX 6021 B; proti c3a4186
++1204 B banky6, +9 B pevne RAM. CFG kapacita BSD 7640 B, ESX 8795 B.
+Oba loader TAPy prestaveny bez chyb/varovani. Testy bookmarks 103 na DOS,
+cfg_edit 122 na DOS, diff check OK. Novy test dva po sobe pridane radky,
+komentar dalsiho profilu, LF/CRLF a presne zachovani nasledujiciho textu.
+Dalsi krok: uzivatelsky test A a obsahu CFG s novou TAPkou. Bez commit/push.
+
+## 1. 12. 2026: zalozky maji standardni celoradkovy kurzor
+
+Na zadost uzivatele nahrazena sipka > stejnym atributovym kurzorem jako
+v G. Sdilena cfg_cursor_position, bez zmeny pevne RAM a BIOSu. Prazdny
+seznam nema kurzor; poloha se pocita selected-top i po scrollu nahoru/dolu.
+Proti predchozi variante pouze +1 B banky6 v obou DOS (BSD 7182, ESX 6027).
+Celkem proti c3a4186 banka6 +1210 B, pevna RAM +9 B; CFG kapacita nyní
+BSD 7634 B, ESX 8789 B. Oba finalni TAPy prestaveny bez chyb/varovani.
+Overeno bookmarks 93 kontrol na DOS (vcetne radku/barvy kurzoru, scrollu
+obema smery a prazdneho seznamu), cfg_profiles 10218 kontrol; diff check OK.
+Dalsi krok: vizualni overeni kurzoru na elementu v G -> B. Bez commit/push.
+
+## 1. 12. 2026: zalozky v CFG hotove, dva uplne TAPy k overeni
+
+Schvaleno: jeden sara.cfg; opakovane Bookmark=/absolutni/cesta/ za Start=
+patri primo zaznamu profilu. Zadny externi soubor ani parovani jmen.
+G -> vyber profilu -> B: Up/Down, ENTER prejit, A pridat, DELETE smazat,
+BREAK zpet do G. A u odpovidajicich vstupnich nastaveni a zive session
+ulozi PWD; u jineho profilu zada uzivatel absolutni cestu (editor max63).
+Cesty ze souboru max127 znaku, relativni/prazdne/ridici znaky odmitnuty.
+Shodna nastaveni spojeni se porovnavaji se snapshotem pri vstupu do G;
+jina nastaveni vyvolaji odhlaseni/prihlaseni a CWD. Pri neuspesnem CWD
+zprava a nacteni skutecneho adresare cilove session. Nacteni adresare az
+z pevne RAM po navratu z banky6, bez dvojiteho vypisu.
+SAVE/DEFAULT zachovavaji zalozky; zmena jmena profilu je neodpoji.
+Zapis ihned pres existujici TMP/BAK transakci; plny CFG odmitne zapis.
+
+Prirustek proti publikovanemu c3a4186: pod #C000 +9 B; banka6 +1209 B
+v obou DOS. Banka6 celkem BSD 7181 B, ESX 6026 B; sdileny scratch beze
+zvetseni (544 B). Kapacita CFG BSD 7635 B, ESX 8790 B. BIOS nezmenen.
+Nove bookmarks_bank.asm a tests/bookmarks.test.js (87 kontrol na DOS).
+Testy pokryvaji hranice profilu, LF/CRLF, stejna jmena, pridani/smazani,
+duplicity, plny buffer, SAVE/DEFAULT, mezery/uvozovky, zmenu session,
+chybu CWD/disku, posun seznamu a navrat z banky6 pred ctenim adresare.
+Sit a disk jsou v novych UI testech simulovane, skutecny element cekame.
+
+Dle uzivatele generovat pouze SARA_BSDOS_LOADER.tap a SARA_ESX_LOADER.tap.
+SARA_LOADER.tap prejmenovan; neuplne SARAH12BSD.tap/SARAH12ESX.tap
+odstraneny vcetne generovani. Testy ESX cteji hlavni blok uplne TAPky
+pres tests/tap-main.cjs. Surovy BSD obraz zustava pomocnym testovacim
+artefaktem (neni TAP). sara.hlp doplnena o spravu CFG a zalozky.
+Oba finalni buildy bez chyb/varovani. Finalni regrese po prejmenovani:
+68 behu / 1194022 kontrol / 0 chyb.
+Dalsi krok: uzivatelsky test G/B na elementu:
+pridat PWD, odejit jinam, vratit se zalozkou, vyzkouset druhy profil,
+smazani a nove spusteni z CFG. Commit/push tohoto kroku zatim nepozadovan.
+Pomocne JSON logy ponechat lokalni. Starsi checkpointy nize jsou historie.
+
+## 1. 12. 2026: CFG publikovano, dalsi krok zalozky adresaru
+
+Hotovo: c3a4186 (Sprava CFG profilu v Sare: SAVE, ADD a DEFAULT) pushnut
+na origin/fix-ftp-directory. Vzdaleny hash overen shodny s lokalnim HEAD.
+Zdroj, testy a oba loader TAPy publikovany. Zmeny pouze v bance6.
+Dalsi krok dle uzivatele: zalozky FTP adresaru. Dosavadni navrh: cesty
+ulozene v externim souboru, vazba na FTP profil, nacitani do docasneho
+bufferu az pri otevreni menu, pridat aktualni cestu / smazat / prejit.
+Pred implementaci overit konkretni format, uloziste a vhodne volani CWD;
+velikost a vazba zalozek pri premenovani/zmenach profilu dosud neurceny.
+Tento zaznam po pushi a pomocne diagnosticke logy zustavaji lokalni.
+
 ## 1. 12. 2026: schvaleno publikovani CFG, dalsi budou zalozky
 
 Uzivatel zadal commit a push aktualniho rozsireni CFG. Zahrnout zdroje,

@@ -921,8 +921,14 @@ cfg_choose_profile:
         bit     0,(ix+1)
         call    nz,dir_move4
         pop     af
+        cp      2               ; bookmark already performed login/CWD in bank 6
+        jr      z,.bookmark
         or      a
         call    nz,auto_login   ; exactly the SS+L action, only after ENTER
+        xor     a
+        ret
+.bookmark:
+        call    directory_retrieve ; directory paging must return into fixed RAM
         xor     a
         ret
 

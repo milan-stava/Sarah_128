@@ -64,6 +64,6 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const S={};for(const line of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').split(/\r?\n/)){
   const m=line.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
- const image=esx?fs.readFileSync('SARAH12ESX.tap').subarray(24,-1):fs.readFileSync('SARAH12BSDhgfx');
+ const image=esx?require('./tap-main.cjs')('SARA_ESX_LOADER.tap'):fs.readFileSync('SARAH12BSDhgfx');
  console.log(uploadResponseRegression(makeCpu,image,fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

@@ -354,6 +354,18 @@ cfg_browser:
         call    cfg_draw_cursor
 .keys:
         call    KEYSCAN
+        cp      "b"
+        jr      nz,.cfg_keys
+        call    bookmarks_bank
+        jp      c,.cancel
+        cp      2
+        jr      nz,.bookmarks_back
+        ld      (cfg_accepted),a
+        jp      cfg_close
+.bookmarks_back:
+        call    cfg_draw_profiles
+        jp      .preview
+.cfg_keys:
         cp      "s"
         jr      z,.edit
         cp      "a"
@@ -405,7 +417,7 @@ cfg_browser:
         ld      hl,cfg_top
         sub     (hl)
         cp      8
-        jr      c,.preview             ; move only the cursor inside the window
+        jp      c,.preview             ; move only the cursor inside the window
         jr      nz,.above             ; row -1: reveal the preceding profile
         inc     (hl)
         ld      a,15                   ; row 8: reveal the next profile below
@@ -626,6 +638,7 @@ cfg_cursor:
         ld      a,(cfg_selected)
         ld      hl,cfg_top
         sub     (hl)
+cfg_cursor_position:           ; A=radek 0..7, barva AF ulozena na zasobniku
         rrca
         rrca
         rrca
@@ -688,12 +701,13 @@ cfg_selected:       db 0
 cfg_top:            db 0
 cfg_draw_row:       db 0
 cfg_valid:          db 0
-cfg_help_text:      db "S=Save A=Add D=Default Enter=Use Br=Back Port: ",0
+cfg_help_text:      db "S=Save A=Add D=Default B=Bookmarks Enter=Use Port: ",0
 cfg_missing_text:   db "CFG missing/invalid",0
 cfg_invalid_text:   db "Invalid CFG profile",0
 cfg_title:          db "Your profiles:",0
 
         INCLUDE "cfg_edit_bank.asm"
+        INCLUDE "bookmarks_bank.asm"
 
 
 ;2) prace s TAPkou
@@ -853,6 +867,7 @@ help_missing db "sara.hlp not found",0
 ; Docasna data pouze v pracovni oblasti banky 6, neukladaji se do TAPu.
 cfg_snapshot equ program_page_end
 cfg_record equ cfg_snapshot+256
+bm_path equ cfg_record+144      ; temporary 128 bytes inside existing scratch
 cfg_file_here equ cfg_record+288
 cfg_capacity equ #FC00-cfg_file_here ; rezerva na posledni 1KB sektor BS-DOS
         ASSERT cfg_capacity > 0

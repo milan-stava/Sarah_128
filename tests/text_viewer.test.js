@@ -199,7 +199,7 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const S={};for(const line of fs.readFileSync(path.join(dir,process.argv[4]||'directory-test.sym'),'utf8').split(/\r?\n/)){
   const m=line.match(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);
  }
- const tap=fs.readFileSync(path.join(dir,process.argv[3]||'SARA_LOADER.tap')),blocks=[];
+ const tap=fs.readFileSync(path.join(dir,process.argv[3]||'SARA_BSDOS_LOADER.tap')),blocks=[];
  for(let p=0;p<tap.length;){const n=tap.readUInt16LE(p);p+=2;blocks.push(tap.subarray(p,p+n));p+=n;}
  console.log(textViewerRegression(makeCpu,blocks[3].subarray(1,-1),blocks[5].subarray(1,-1),fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

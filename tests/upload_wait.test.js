@@ -115,7 +115,7 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const fs=require('fs'),vm=require('vm'),esx=process.argv[2]==='esx',S={};
  vm.runInThisContext(fs.readFileSync('tests/z80-directory.js','utf8'));
  for(const m of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').matchAll(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/gmi))S[m[1]]=parseInt(m[2],16);
- const tape=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_LOADER.tap'),blocks=[];
+ const tape=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_BSDOS_LOADER.tap'),blocks=[];
  for(let p=0;p<tape.length;){const n=tape[p]|tape[p+1]<<8;p+=2;blocks.push(tape.subarray(p+1,p+n-1));p+=n;}
  console.log(uploadWaitRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios21_MB_EL.cod'),S));
 }

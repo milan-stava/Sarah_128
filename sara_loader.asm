@@ -7,7 +7,7 @@
         ORG #5CCB
 
         IFNDEF SARA_TAP_FILE
-        DEFINE SARA_TAP_FILE "SARA_LOADER.tap"
+        DEFINE SARA_TAP_FILE "SARA_BSDOS_LOADER.tap"
         ENDIF
 
         INCLUDE "sara_loader_data.asm"

@@ -339,7 +339,11 @@ cfg_replace_record:
 .copy:  ld hl,cfg_record
         ld de,(cfg_range_start)
         ld bc,(cfg_record_len)
+        ld a,b
+        or c
+        jr z,.measure           ; deleting a bookmark must not LDIR with BC=0
         ldir
+.measure:
         jp cfg_measure_file
 .full:  scf
         ret

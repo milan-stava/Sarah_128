@@ -5,7 +5,7 @@ vm.runInThisContext(fs.readFileSync('tests/z80-directory.js','utf8'));
 const word=(m,p)=>m[p]|m[p+1]<<8,put=(m,p,n)=>{m[p]=n&255;m[p+1]=n>>8;};
 function load(dir,esx){
  const S={};for(const m of fs.readFileSync(dir+'/'+(esx?'directory-esx-test.sym':'directory-test.sym'),'utf8').matchAll(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/gmi))S[m[1]]=parseInt(m[2],16);
- const t=fs.readFileSync(dir+'/'+(esx?'SARA_ESX_LOADER.tap':'SARA_LOADER.tap')),blocks=[];
+ const t=fs.readFileSync(dir+'/'+(esx?'SARA_ESX_LOADER.tap':'SARA_BSDOS_LOADER.tap')),blocks=[];
  for(let p=0;p<t.length;){const n=t[p]|t[p+1]<<8;p+=2;blocks.push(t.subarray(p+1,p+n-1));p+=n;}
  return {S,image:blocks[3],bank6:blocks[5]};
 }
