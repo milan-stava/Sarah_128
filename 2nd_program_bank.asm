@@ -322,14 +322,15 @@ cfg_number:         dw 0
 cfg_apply:          db 0
 cfg_profile_name:   ds 32
 
-; G selector (first 32 profiles). Returns with IX=flag1. INPBUFF holds the original settings, so no extra backup buffer
-; is allocated. Every preview starts from that snapshot (empty File/Start
+; G selector/editor (first 32 profiles). Returns with IX=flag1. A temporary
+; bank-6 snapshot survives the name editor's INPBUFF. Every preview starts
+; from that snapshot (empty File/Start
 ; therefore keep the settings from entry, not those of another preview).
 cfg_browser:
         xor     a
         ld      (cfg_accepted),a
         ld      hl,var_name
-        ld      de,INPBUFF
+        ld      de,cfg_snapshot
         ld      bc,cfg_settings_len
         ldir
         ld      hl,ftp_port
@@ -339,13 +340,13 @@ cfg_browser:
         ld      bc,32
         ldir
         call    cfg_read_file
-        jr      c,.missing
+        jp      c,.missing
         xor     a
         ld      (cfg_selected),a
         ld      (cfg_top),a
         ld      b,a
         call    cfg_seek_profile
-        jr      c,.missing
+        jp      c,.missing
         ld      ix,flag1
         call    cfg_draw_profiles
 .preview:
@@ -353,6 +354,19 @@ cfg_browser:
         call    cfg_draw_cursor
 .keys:
         call    KEYSCAN
+        cp      "s"
+        jr      z,.edit
+        cp      "a"
+        jr      z,.edit
+        cp      "d"
+        jr      nz,.ordinary
+.edit:
+        call    cfg_edit_profile
+        jp      c,.cancel        ; failed reload: never edit an empty substitute
+        ld      ix,flag1
+        call    cfg_draw_profiles
+        jp      .preview
+.ordinary:
         cp      1
         jr      z,.cancel
         cp      13
@@ -406,7 +420,7 @@ cfg_browser:
         ld      b,a
         call    cfg_seek_profile
         call    cfg_draw_name
-        jr      .preview
+        jp      .preview
 .missing:
         ld      ix,flag1
         ld      de,cfg_missing_text
@@ -461,7 +475,8 @@ cfg_draw_profiles:
         ld      hl,txt_adr_mezera
         ld      de,cfg_title
         call    PRINTHL
-        ld      b,0
+        ld      a,(cfg_top)
+        ld      b,a
         call    cfg_seek_profile
         ret     c
         ld      a,8
@@ -650,7 +665,7 @@ cfg_preview:
         jp      PRINTHL
 
 cfg_restore_settings:
-        ld      hl,INPBUFF
+        ld      hl,cfg_snapshot
         ld      de,var_name
         ld      bc,cfg_settings_len
         ldir
@@ -673,10 +688,12 @@ cfg_selected:       db 0
 cfg_top:            db 0
 cfg_draw_row:       db 0
 cfg_valid:          db 0
-cfg_help_text:      db "Up/Down Enter=OK BREAK=cancel Port: ",0
+cfg_help_text:      db "S=Save A=Add D=Default Enter=Use Br=Back Port: ",0
 cfg_missing_text:   db "CFG missing/invalid",0
 cfg_invalid_text:   db "Invalid CFG profile",0
 cfg_title:          db "Your profiles:",0
+
+        INCLUDE "cfg_edit_bank.asm"
 
 
 ;2) prace s TAPkou
@@ -833,6 +850,9 @@ help_missing db "sara.hlp not found",0
 
         INCLUDE "text_viewer_bank.asm"
 
-cfg_file_here equ program_page_end
-cfg_capacity equ #FFFF-cfg_file_here  ; last byte reserved for zero terminator
+; Docasna data pouze v pracovni oblasti banky 6, neukladaji se do TAPu.
+cfg_snapshot equ program_page_end
+cfg_record equ cfg_snapshot+256
+cfg_file_here equ cfg_record+288
+cfg_capacity equ #FC00-cfg_file_here ; rezerva na posledni 1KB sektor BS-DOS
         ASSERT cfg_capacity > 0

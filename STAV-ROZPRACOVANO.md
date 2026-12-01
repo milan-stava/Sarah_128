@@ -1,3 +1,104 @@
+## 1. 12. 2026: schvaleno publikovani CFG, dalsi budou zalozky
+
+Uzivatel zadal commit a push aktualniho rozsireni CFG. Zahrnout zdroje,
+testy, Z80 model s INC IX a oba aktualni DOS buildy. Diagnosticke logy LMN
+a pomocny souhrn starsiho regresniho behu ponechat lokalni.
+Finalni prirustek proti cf6483c: pod #C000 0 B, banka6 BSD +1227 B,
+ESX +1070 B; navic 544 B docasneho workspace banky6 mimo TAP.
+S/A/D v G, transakcni zapis s BAK, dva prazdne radky pred pridanym profilem.
+Existujici platne FTP spojeni zustava prioritni pred DEFAULT. BIOS nezmenen.
+Overeni popsano nize: buildy bez chyb, posledni cfg_edit 122 kontrol na DOS;
+kompletni regrese prosla pred poslednimi lokalnimi upravami.
+Dalsi krok: dokoncit commit/push a overit vzdaleny HEAD; potom navazat na
+zalozky FTP adresaru. Zalozky v tomto kroku neimplementovany.
+
+## 1. 12. 2026: ADD oddelen dvema prazdnymi radky, spojeni zachovat
+
+Uzivatel souhlasi se zachovanim platneho stavajiciho FTP spojeni pri startu;
+DEFAULT ho nema rusit. Startup logika beze zmeny (vcetne USR/TAP cest).
+DEFAULT se nadale uplatni v dosavadni ceste bez autentizovane session.
+ADD nyni normalizuje koncove CR/LF souboru a pred novy profil vlozi presne
+dva prazdne radky, bez cislovani. SAVE/DEFAULT formatovani nemeneno.
+Oba loader TAPy prestaveny bez chyb/varovani, cfg_edit 122 kontrol na DOS
+vcetne LF/CRLF, bez EOL a s vice koncovymi prazdnymi radky. diff check OK.
+Dalsi krok: uzivatelsky test novych TAPu a ulozeneho CFG; bez commitu/pushe.
+
+## 1. 12. 2026: CFG SAVE / ADD / DEFAULT hotove k uzivatelskemu testu
+
+Uzivatel schvalil ovladani v G: S ulozi hodnoty aktualni pri vstupu do G
+(do zvyrazneneho profilu); A prida z techto hodnot profil s novym jmenem;
+D zvoli zvyrazneny profil jako vychozi. ENTER stale pouzije profil a pripoji,
+BREAK obnovi nastaveni pred G, uz ulozene diskove zmeny se tim nerusi.
+V-save nadale uklada celou aplikaci jako TAP, nebylo zmeneno na CFG.
+
+Implementace pouze ve strance 6: 2nd_program_bank.asm, cfg_edit_bank.asm,
+cfg_write_bank.asm. Pod #C000 +0 B, BIOS beze zmeny. Nove kody/data banky6
+proti cf6483c: BSD +1193 B (4745 -> 5938), ESX +1036 B (3747 -> 4783).
+Navic docasna pracovni RAM v bance6: 256 B snapshot +288 B serializace,
+celkem 544 B mimo TAP. Konec CFG omezen na #FC00 kvuli zaokrouhlenemu 1KB
+sektorovemu zapisu BS-DOS (az 1023 B rezervy za daty). Kapacita CFG:
+BSD 8878 B, ESX 10033 B. Existujici cfg musi byt citelny, jinak G hlasi
+missing/invalid; ADD pridava profil do existujiciho CFG, nevytvari jej od nuly.
+
+SAVE: zachova jmeno profilu a jeho Default, aktualizuje Host/Port/User/Pass/
+File/Start. ADD: nove jmeno max31 znaku, Default=0, nejvyse 32 profilu.
+DEFAULT: meni pouze Default priznak, ostatni data vcetne prazdneho File/Start
+zachovana; chybejici Default radek vlozi. Ostatni profily/komentare pri S/A
+zachovany po bajtech. Pred zmenou kontrola hodnot a kapacity stavajicim
+parserem. CFG snapshot presunut z INPBUFF do pracovni RAM banky6, aby ho
+editor nazvu profilu neprepsal. Zadna sitova operace pri S/A/D.
+
+Zapis: kompletne zapsat/zavrit sara.tmp, predchozi CFG prejmenovat na
+sara.bak, tmp -> sara.cfg. Pri selhani posledniho kroku pokus o rollback;
+puvodni CFG zustava v CFG nebo BAK. ESX kontroluje kratky zapis/close;
+BSD pouziva nativni savex a hlavicky. Po operaci reload CFG; pri selhani
+reloadu se menu zrusi, aby dalsi editace nepracovala nad prazdnou nahradou.
+ESX F_RENAME rozhrani overeno v nextzxos_api.pdf (esxDOS kompatibilni API,
+strana 46, IX zdroj, DE cil); BIOS/DOS stavajici spolecne rutiny nemenene.
+
+Overeni: oba buildy 0 chyb/varovani. Kompletni regrese 66 behu /1193845
+kontrol /0 selhani (pred posledni ochranou po selhani reloadu).
+Finalni cilene testy po teto ochrane: cfg_edit 116 na DOS; cfg_profiles
+10218 na DOS; cfg_write BSD66/ESX39 (injekce chyby v kazdem diskovem volani,
+kratky zapis, velikosti na hranicich sektoru a maximalni CFG). Pridan
+INC IX do testovaciho Z80 modelu. diff --check cisty. Modelove testy nejsou
+realny disk/hardware. Predchozi limit schvalovaci kontroly vyresen opakovanim.
+
+Oba SARA_*LOADER.tap prestaveny. Bez noveho commitu/pushe. Posledni push
+zustava cf6483c (LISTfull). Diagnosticke terminalove JSONy stale lokalni.
+Presny dalsi krok: uzivatel spusti novy loader, upravi Host/User/Pass/File/
+Start, otevre G; S do vybraneho profilu, A s novym nazvem, D vychozi;
+overit znovuotevrenim G a studenym startem bez existujici FTP session.
+Zkontrolovat obsah sara.cfg/sara.bak a funkcnost na BSD/ESX hardwaru.
+Odlozeno nadale: I v LISTfull, download na emulovanou SD, kopirovani adresaru.
+
+## 1. 12. 2026: TODO - rozsireni prace s CFG primo v Sare
+
+Na zadost uzivatele pridano do planovanych funkci, bez implementace.
+Predbezne pred zalozkami FTP adresaru:
+- Umoznit ulozit aktualni nastaveni Sary (Host, port, uzivatel, PASSWORD,
+  file a dalsi podporovane hodnoty) do zvoleneho CFG profilu: SAVE CFG.
+- MAKE MAIN PROFILE: zvoleny profil nastavit jako vychozi pro pristi start.
+  Zda tato akce zaroven ulozi zmenene hodnoty, jeste konkretne domluvit.
+- Pred implementaci proverit existujici V-save, G/vyber profilu, format CFG
+  a nacitani pri startu; maximalne vyuzit existujici kod.
+- Ukladat spravny profil a osetrit chybu zapisu, aby zustala pouzitelna CFG.
+- Obsluhu pokud mozno do stranky 6, setrit pevnou RAM pod #C000.
+Hotovo: pozadavek ulozen do TODO. Kod/buildy beze zmeny.
+Dalsi krok: vyckat na zadani realizace; pri zahajeni nejdrive audit CFG
+rutin a konkretni navrh ovladani/ulozeni. Zatim bez commitu/pushe dokumentu.
+
+## 1. 12. 2026: opravy publikovany, navrhy dalsich funkci
+
+Commit cf6483c: Oprava LISTfull pri zaplneni bufferu a dvojiteho prvniho
+vypisu. Push na origin/fix-ftp-directory uspesny; ls-remote potvrdil shodu
+s lokalnim HEAD. Oba loader TAPy publikovany. Hledani I v LISTfull odlozeno.
+Uzivateli znovu predlozeny ulozene namety: filtr, zalozky cest, navrat
+kurzoru podle jmena, soucet oznacenych velikosti, souhrn prenosu.
+Dalsi krok: vyckat na vyber, nic noveho zatim neimplementovat. Kopirovani
+adresaru a stahovani na emulovanou SD zustavaji odlozene.
+Tento zaznam po pushi a diagnosticke terminalove zaznamy jsou lokalni.
+
 ## 1. 12. 2026: schvalen commit a push oprav adresare
 
 Uzivatel zadal commit+push s poznamkou o opravene chybe LISTfull.
@@ -292,6 +393,9 @@ implementace ani o schvalene poradi praci. Kopirovani celych adresaru
 zustava vyslovne odlozene. Aktualni optimalizovanou verzi chce vyzkouset doma.
 
 Namety:
+- Rozsireni CFG primo v Sare: SAVE CFG aktualnich hodnot do vybraneho
+  profilu a MAKE MAIN PROFILE pro vychozi profil. Predbezne pred zalozkami;
+  podrobnosti v TODO checkpointu z 1. 12. 2026. Zatim neimplementovat.
 - Filtr adresare podle textu/pripony, napr. *.tap; zobrazit jen vyhovujici
   polozky. Odlisit od existujiciho hledani I a cyklickeho SS+I.
 - Zalozky FTP cest: ulozit oblibene adresare a skakat do nich pres male

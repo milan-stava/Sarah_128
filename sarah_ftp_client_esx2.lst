@@ -938,7 +938,7 @@
   931+6262 F5                   push    af
   932+6263 3E 06                ld      a,program_page
   933+6265 CD E0 BF             call    PAGE128
-  934+6268 CD CF CB             call    help_bank
+  934+6268 CD FD CF             call    help_bank
   935+626B F1                   pop     af
   936+626C CD E0 BF             call    PAGE128
   937+626F DD CB 01 46          bit     0,(ix+1)
@@ -4311,7 +4311,7 @@
    30+72BD CD D1 7B             call    save_dir_position_snapshot
    31+72C0 3E 06                ld      a,program_page
    32+72C2 CD E0 BF             call    PAGE128
-   33+72C5 CD 1E CC             call    text_viewer_control
+   33+72C5 CD 4C D0             call    text_viewer_control
    34+72C8 F1                   pop     af
    35+72C9 CD E0 BF             call    PAGE128
    36+72CC CD 4C 88             call    print_whole_screen
@@ -14150,7 +14150,7 @@
    31+C397 CD AA C3             call    save_app_header
    32+C39A 30 0C                jr      nc,.failed
    33+C39C DD 21 00 C0          ld      ix,#C000
-   34+C3A0 11 A3 0E             ld      de,program_page_len
+   34+C3A0 11 D1 12             ld      de,program_page_len
    35+C3A3 CD B1 C3             call    save_app_data
    36+C3A6 3F                   ccf                     ; ROM returns C=success; controller returns C=error
    37+C3A7 C9                   ret
@@ -14196,7 +14196,7 @@
    69+C3FA 03 53 41 52  save_bank_header db 3,"SARA2     "
    69+C3FE 41 32 20 20
    69+C402 20 20 20
-   70+C405 A3 0E 00 C0          dw program_page_len,#C000,#8000
+   70+C405 D1 12 00 C0          dw program_page_len,#C000,#8000
    70+C409 00 80
    71+C40B                      MODULE saved_loader
    72+C40B                      INCLUDE "sara_loader_data.asm"
@@ -14593,7 +14593,7 @@
    21+C72A 32 F0 BF             ld      (startup_cfg_pending),a ; consume once, also on missing/invalid CFG
    22+C72D CD 1D C7             call    load_cfg
    23+C730 DD 21 9D 8E          ld      ix,flag1
-   24+C734 C3 65 CB             jp      cfg_show_settings
+   24+C734 C3 86 CB             jp      cfg_show_settings
    25+C737
    26+C737              ; Reuse the existing BS-DOS loader, without applying Default=1 during browsing.
    27+C737              ; OUT: NC, HL=buffer, BC=length, zero-terminated; C=missing/oversized/empty CFG.
@@ -14614,7 +14614,7 @@
    42+C743 20 17                jr      nz,.bad
    43+C745 2A 61 9C             ld      hl,(flen)
    44+C748 2B                   dec     hl
-   45+C749 11 5C 31             ld      de,cfg_capacity
+   45+C749 11 0F 27             ld      de,cfg_capacity
    46+C74C B7                   or      a
    47+C74D ED 52                sbc     hl,de
    48+C74F 30 0B                jr      nc,.bad
@@ -14684,7 +14684,7 @@
    35+C798              ; Exact-byte read into the free bank-6 workspace; close on every return path.
    36+C798              cfg_esx_read:
    37+C798 3A D4 C7             ld      a,(cfg_esx_handle)
-   38+C79B DD 21 A3 CE          ld      ix,cfg_file_here
+   38+C79B DD 21 F1 D4          ld      ix,cfg_file_here
    39+C79F ED 4B 61 9C          ld      bc,(flen)
    40+C7A3 CF                   rst     8
    41+C7A4 9D                   db      F_READ
@@ -14695,7 +14695,7 @@
    46+C7AD 20 0D                jr      nz,.bad
    47+C7AF CD C1 C7             call    cfg_esx_close
    48+C7B2 D8                   ret     c
-   49+C7B3 21 A3 CE             ld      hl,cfg_file_here
+   49+C7B3 21 F1 D4             ld      hl,cfg_file_here
    50+C7B6 ED 4B 61 9C          ld      bc,(flen)
    51+C7BA B7                   or      a
    52+C7BB C9                   ret
@@ -14975,886 +14975,1528 @@
   322+C953 00           cfg_apply:          db 0
   323+C954 00 00 00...  cfg_profile_name:   ds 32
   324+C974
-  325+C974              ; G selector (first 32 profiles). Returns with IX=flag1. INPBUFF holds the original settings, so no extra backup buffer
-  326+C974              ; is allocated. Every preview starts from that snapshot (empty File/Start
-  327+C974              ; therefore keep the settings from entry, not those of another preview).
-  328+C974              cfg_browser:
-  329+C974 AF                   xor     a
-  330+C975 32 37 CA             ld      (cfg_accepted),a
-  331+C978 21 C3 88             ld      hl,var_name
-  332+C97B 11 C8 8F             ld      de,INPBUFF
-  333+C97E 01 BE 00             ld      bc,cfg_settings_len
-  334+C981 ED B0                ldir
-  335+C983 21 8A 8B             ld      hl,ftp_port
-  336+C986 01 06 00             ld      bc,6
-  337+C989 ED B0                ldir
-  338+C98B 21 54 C9             ld      hl,cfg_profile_name
-  339+C98E 01 20 00             ld      bc,32
-  340+C991 ED B0                ldir
-  341+C993 CD 37 C7             call    cfg_read_file
-  342+C996 38 7C                jr      c,.missing
-  343+C998 AF                   xor     a
-  344+C999 32 6F CB             ld      (cfg_selected),a
-  345+C99C 32 70 CB             ld      (cfg_top),a
-  346+C99F 47                   ld      b,a
-  347+C9A0 CD 4D CA             call    cfg_seek_profile
-  348+C9A3 38 6F                jr      c,.missing
-  349+C9A5 DD 21 9D 8E          ld      ix,flag1
-  350+C9A9 CD 5F CA             call    cfg_draw_profiles
-  351+C9AC              .preview:
-  352+C9AC CD 0D CB             call    cfg_preview
-  353+C9AF CD F5 CA             call    cfg_draw_cursor
-  354+C9B2              .keys:
-  355+C9B2 CD E9 90             call    KEYSCAN
-  356+C9B5 FE 01                cp      1
-  357+C9B7 28 68                jr      z,.cancel
-  358+C9B9 FE 0D                cp      13
-  359+C9BB 20 0B                jr      nz,.move
-  360+C9BD 3A 72 CB             ld      a,(cfg_valid)
-  361+C9C0 B7                   or      a
-  362+C9C1 28 EF                jr      z,.keys
-  363+C9C3 32 37 CA             ld      (cfg_accepted),a
-  364+C9C6 18 5F                jr      cfg_close
-  365+C9C8              .move:
-  366+C9C8 21 6F CB             ld      hl,cfg_selected
-  367+C9CB 46                   ld      b,(hl)
-  368+C9CC FE 0B                cp      11
-  369+C9CE 20 07                jr      nz,.down
-  370+C9D0 78                   ld      a,b
-  371+C9D1 B7                   or      a
-  372+C9D2 28 DE                jr      z,.keys
-  373+C9D4 05                   dec     b
-  374+C9D5 18 10                jr      .select
-  375+C9D7              .down:
-  376+C9D7 FE 0A                cp      10
-  377+C9D9 20 D7                jr      nz,.keys
-  378+C9DB 04                   inc     b
-  379+C9DC CB 68                bit     5,b
-  380+C9DE 20 D2                jr      nz,.keys
-  381+C9E0 C5                   push    bc
-  382+C9E1 CD 4D CA             call    cfg_seek_profile
-  383+C9E4 C1                   pop     bc
-  384+C9E5 38 CB                jr      c,.keys
-  385+C9E7              .select:
-  386+C9E7 C5                   push    bc
-  387+C9E8 CD F9 CA             call    cfg_hide_cursor
-  388+C9EB C1                   pop     bc
-  389+C9EC 78                   ld      a,b
-  390+C9ED 32 6F CB             ld      (cfg_selected),a
-  391+C9F0 21 70 CB             ld      hl,cfg_top
-  392+C9F3 96                   sub     (hl)
-  393+C9F4 FE 08                cp      8
-  394+C9F6 38 B4                jr      c,.preview             ; move only the cursor inside the window
-  395+C9F8 20 05                jr      nz,.above             ; row -1: reveal the preceding profile
-  396+C9FA 34                   inc     (hl)
-  397+C9FB 3E 0F                ld      a,15                   ; row 8: reveal the next profile below
-  398+C9FD 18 03                jr      .scroll
-  399+C9FF              .above:
-  400+C9FF 35                   dec     (hl)
-  401+CA00 3E 08                ld      a,8
-  402+CA02              .scroll:
-  403+CA02 32 71 CB             ld      (cfg_draw_row),a
-  404+CA05 CD AE CA             call    cfg_scroll
-  405+CA08 3A 6F CB             ld      a,(cfg_selected)
-  406+CA0B 47                   ld      b,a
-  407+CA0C CD 4D CA             call    cfg_seek_profile
-  408+CA0F CD 8A CA             call    cfg_draw_name
-  409+CA12 18 98                jr      .preview
-  410+CA14              .missing:
-  411+CA14 DD 21 9D 8E          ld      ix,flag1
-  412+CA18 11 98 CB             ld      de,cfg_missing_text
-  413+CA1B CD A3 7A             call    print_ez1
-  414+CA1E CD 16 7E             call    akey1
-  415+CA21              .cancel:
-  416+CA21 CD 49 CB             call    cfg_restore_settings
-  417+CA24 CD 65 CB             call    cfg_show_settings
-  418+CA27              cfg_close:
-  419+CA27 CD E4 CA             call    cfg_clear_window
-  420+CA2A 21 00 07             ld      hl,txt_adr_mezera
-  421+CA2D 11 CC 8B             ld      de,spaces
-  422+CA30 CD 75 91             call    PRINTHL
-  423+CA33 3A 37 CA             ld      a,(cfg_accepted) ; 1=ENTER confirmed, 0=cancel/missing
-  424+CA36 C9                   ret
-  425+CA37 00           cfg_accepted db 0
-  426+CA38
-  427+CA38              ; Find Name= lines directly in the CFG; no duplicate directory/index table.
-  428+CA38              ; OUT: HL=Name line, DE=name value, BC=value length, C=EOF.
-  429+CA38              cfg_find_name:
-  430+CA38              .next:
-  431+CA38 CD 97 C8             call    cfg_get_line
-  432+CA3B D8                   ret     c
-  433+CA3C E5                   push    hl
-  434+CA3D 11 05 C9             ld      de,cfg_fields           ; first descriptor starts with Name=
-  435+CA40 CD C7 C8             call    cfg_match_key
-  436+CA43 D1                   pop     de
-  437+CA44 30 05                jr      nc,.found
-  438+CA46 2A 4D C9             ld      hl,(cfg_next_line)
-  439+CA49 18 ED                jr      .next
-  440+CA4B              .found:
-  441+CA4B EB                   ex      de,hl
-  442+CA4C C9                   ret
-  443+CA4D
-  444+CA4D              ; B=zero-based profile index (0..31). Rescanning saves a pointer table.
-  445+CA4D              cfg_seek_profile:
-  446+CA4D 21 A3 CE             ld      hl,cfg_file_here
-  447+CA50              .next:
-  448+CA50 C5                   push    bc
-  449+CA51 CD 38 CA             call    cfg_find_name
-  450+CA54 C1                   pop     bc
-  451+CA55 D8                   ret     c
-  452+CA56 78                   ld      a,b
-  453+CA57 B7                   or      a
-  454+CA58 C8                   ret     z
-  455+CA59 05                   dec     b
-  456+CA5A 2A 4D C9             ld      hl,(cfg_next_line)
-  457+CA5D 18 F1                jr      .next
-  458+CA5F
-  459+CA5F              cfg_draw_profiles:
-  460+CA5F CD E4 CA             call    cfg_clear_window
-  461+CA62 21 00 07             ld      hl,txt_adr_mezera
-  462+CA65 11 C0 CB             ld      de,cfg_title
-  463+CA68 CD 75 91             call    PRINTHL
-  464+CA6B 06 00                ld      b,0
-  465+CA6D CD 4D CA             call    cfg_seek_profile
-  466+CA70 D8                   ret     c
-  467+CA71 3E 08                ld      a,8
-  468+CA73 32 71 CB             ld      (cfg_draw_row),a
-  469+CA76              .row:
-  470+CA76 CD 8A CA             call    cfg_draw_name
-  471+CA79 21 71 CB             ld      hl,cfg_draw_row
-  472+CA7C 34                   inc     (hl)
-  473+CA7D 7E                   ld      a,(hl)
-  474+CA7E FE 10                cp      16
-  475+CA80 C8                   ret     z
-  476+CA81 2A 4D C9             ld      hl,(cfg_next_line)
-  477+CA84 CD 38 CA             call    cfg_find_name
-  478+CA87 D8                   ret     c
-  479+CA88 18 EC                jr      .row
-  480+CA8A
-  481+CA8A              ; DE=name value, cfg_draw_row=text row. Used for initial fill and one new row.
-  482+CA8A              cfg_draw_name:
-  483+CA8A 21 54 C9             ld      hl,cfg_profile_name
-  484+CA8D 06 1F                ld      b,31
-  485+CA8F              .copy:
-  486+CA8F 1A                   ld      a,(de)
-  487+CA90 B7                   or      a
-  488+CA91 28 0D                jr      z,.end_name
-  489+CA93 FE 0D                cp      13
-  490+CA95 28 09                jr      z,.end_name
-  491+CA97 FE 0A                cp      10
-  492+CA99 28 05                jr      z,.end_name
-  493+CA9B 77                   ld      (hl),a
-  494+CA9C 23                   inc     hl
-  495+CA9D 13                   inc     de
-  496+CA9E 10 EF                djnz    .copy
-  497+CAA0              .end_name:
-  498+CAA0 36 00                ld      (hl),0
-  499+CAA2 3A 71 CB             ld      a,(cfg_draw_row)
-  500+CAA5 67                   ld      h,a
-  501+CAA6 2E 00                ld      l,0
-  502+CAA8 11 54 C9             ld      de,cfg_profile_name
-  503+CAAB C3 75 91             jp      PRINTHL
-  504+CAAE
-  505+CAAE              ; A=8 scrolls down, A=15 scrolls up. Copy overlapping pixels in the safe
-  506+CAAE              ; direction and clear only the newly exposed row. Cursor is already removed.
-  507+CAAE              cfg_scroll:
-  508+CAAE                      IFDEF hgfx64x24
-  509+CAAE ~                    push    af
-  510+CAAE ~                    ld      hl,0
-  511+CAAE ~                    ld      (VIDEO_REGS.OFFSET_X),hl
-  512+CAAE ~                    ld      (VIDEO_REGS.OFFSET_X_R),hl
-  513+CAAE ~                    ld      l,64
-  514+CAAE ~                    ld      (VIDEO_REGS.OFFSET_Y),hl
-  515+CAAE ~                    ld      (VIDEO_REGS.OFFSET_Y_R),hl
-  516+CAAE ~                    ld      a,#FF
-  517+CAAE ~                    ld      (VIDEO_REGS.MASK),a
-  518+CAAE ~                    ld      a,PLANAR_MODE_COPY
-  519+CAAE ~                    ld      (VIDEO_REGS.PLANAR_MODE),a
-  520+CAAE ~                    pop     af
-  521+CAAE                      ENDIF
-  522+CAAE FE 08                cp      8
-  523+CAB0                      IFDEF hgfx64x24
-  524+CAB0 ~                    ld      hl,SCR_ADDR+3583
-  525+CAB0 ~                    ld      de,SCR_ADDR+4095
-  526+CAB0                      ELSE
-  527+CAB0 21 DF 48             ld      hl,#48DF
-  528+CAB3 11 FF 48             ld      de,#48FF
-  529+CAB6                      ENDIF
-  530+CAB6 3E B8                ld      a,#B8                  ; LDDR when the content moves down
-  531+CAB8 28 08                jr      z,.copy
-  532+CABA                      IFDEF hgfx64x24
-  533+CABA ~                    ld      hl,SCR_ADDR+512
-  534+CABA ~                    ld      de,SCR_ADDR
-  535+CABA                      ELSE
-  536+CABA 21 20 48             ld      hl,#4820
-  537+CABD 11 00 48             ld      de,#4800
-  538+CAC0                      ENDIF
-  539+CAC0 3E B0                ld      a,#B0                  ; LDIR when the content moves up
-  540+CAC2              .copy:
-  541+CAC2 32 CB CA             ld      (.transfer+1),a        ; bank 6 is writable RAM
-  542+CAC5              .stripe:
-  543+CAC5                      IFDEF hgfx64x24
-  544+CAC5 ~                    ld      bc,3584                ; seven 512-byte HGFX character rows
-  545+CAC5                      ELSE
-  546+CAC5 E5                   push    hl
-  547+CAC6 D5                   push    de
-  548+CAC7 01 E0 00             ld      bc,224                 ; seven 32-byte ZX rows per pixel stripe
-  549+CACA                      ENDIF
-  550+CACA              .transfer:
-  551+CACA ED B0                ldir
-  552+CACC                      IFDEF hgfx64x24
-  553+CACC ~                    ld      a,PLANAR_MODE_ATTR
-  554+CACC ~                    ld      (VIDEO_REGS.PLANAR_MODE),a
-  555+CACC ~                    ld      a,(cfg_draw_row)
-  556+CACC ~                    ld      c,a
-  557+CACC ~                    ld      b,1
-  558+CACC ~                    call    cls_9_lines
-  559+CACC ~                    jp      set_hgfx_ink_planar
-  560+CACC                      ELSE
-  561+CACC D1                   pop     de
-  562+CACD E1                   pop     hl
-  563+CACE 24                   inc     h
-  564+CACF 14                   inc     d
-  565+CAD0 CB 5C                bit     3,h
-  566+CAD2 20 F1                jr      nz,.stripe             ; #48..#4F, stop on #50
-  567+CAD4 3A 71 CB             ld      a,(cfg_draw_row)
-  568+CAD7 D6 08                sub     8
-  569+CAD9 0F                   rrca
-  570+CADA 0F                   rrca
-  571+CADB 0F                   rrca
-  572+CADC 6F                   ld      l,a
-  573+CADD 26 48                ld      h,#48
-  574+CADF 06 08                ld      b,8
-  575+CAE1 C3 2F 7D             jp      cls_9_lines
-  576+CAE4                      ENDIF
-  577+CAE4
-  578+CAE4              cfg_clear_window:
-  579+CAE4                      IFDEF hgfx64x24
-  580+CAE4 ~                    ld      a,#FF                  ;clear text, markers and old cursor plane
-  581+CAE4 ~                    ld      (VIDEO_REGS.MASK),a
-  582+CAE4                      ENDIF
-  583+CAE4 CD 2A 7D             call    cls_9
-  584+CAE7                      IFDEF hgfx64x24
-  585+CAE7 ~                    jp      set_hgfx_ink_planar
-  586+CAE7                      ELSE
-  587+CAE7 21 00 59             ld      hl,#5900
-  588+CAEA 11 01 59             ld      de,#5901
-  589+CAED 01 FF 00             ld      bc,255
-  590+CAF0 36 07                ld      (hl),7
-  591+CAF2 ED B0                ldir
-  592+CAF4 C9                   ret
-  593+CAF5                      ENDIF
-  594+CAF5
-  595+CAF5              ; Use the directory's full-width renderer, skipping its bank-mapping prelude.
-  596+CAF5              cfg_draw_cursor:
-  597+CAF5                      IFDEF hgfx64x24
-  598+CAF5 ~                    ld      bc,unmark_cursor
-  599+CAF5                      ELSE
-  600+CAF5 3E 38                ld      a,unmark_cursor
-  601+CAF7                      ENDIF
-  602+CAF7 18 02                jr      cfg_cursor
-  603+CAF9              cfg_hide_cursor:
-  604+CAF9                      IFDEF hgfx64x24
-  605+CAF9 ~                    ld      bc,unmark_no_curs
-  606+CAF9                      ELSE
-  607+CAF9 3E 07                ld      a,unmark_no_curs
-  608+CAFB                      ENDIF
-  609+CAFB              cfg_cursor:
-  610+CAFB F5                   push    af
-  611+CAFC 3A 6F CB             ld      a,(cfg_selected)
-  612+CAFF 21 70 CB             ld      hl,cfg_top
-  613+CB02 96                   sub     (hl)
-  614+CB03 0F                   rrca
-  615+CB04 0F                   rrca
-  616+CB05 0F                   rrca
-  617+CB06 6F                   ld      l,a
-  618+CB07 26 59                ld      h,#59
-  619+CB09 F1                   pop     af
-  620+CB0A                      IFDEF hgfx64x24
-  621+CB0A ~                    ld      e,planar_kurzor
-  622+CB0A                      ENDIF
-  623+CB0A C3 F6 77             jp      draw_cursor_row
-  624+CB0D
-  625+CB0D              cfg_preview:
-  626+CB0D CD 49 CB             call    cfg_restore_settings
-  627+CB10 21 6F CB             ld      hl,cfg_selected
-  628+CB13 46                   ld      b,(hl)
-  629+CB14 CD 4D CA             call    cfg_seek_profile
-  630+CB17 22 4D C9             ld      (cfg_next_line),hl
-  631+CB1A 22 4F C9             ld      (cfg_profile_start),hl
-  632+CB1D AF                   xor     a
-  633+CB1E 32 53 C9             ld      (cfg_apply),a
-  634+CB21 CD 01 C8             call    cfg_profile
-  635+CB24 3E 01                ld      a,1
-  636+CB26 30 01                jr      nc,.valid
-  637+CB28 AF                   xor     a
-  638+CB29              .valid:
-  639+CB29 32 72 CB             ld      (cfg_valid),a
-  640+CB2C CD 65 CB             call    cfg_show_settings
-  641+CB2F 11 73 CB             ld      de,cfg_help_text
-  642+CB32 CD A3 7A             call    print_ez1
-  643+CB35 11 8A 8B             ld      de,ftp_port
-  644+CB38 CD 72 91             call    PRINT
-  645+CB3B 3A 72 CB             ld      a,(cfg_valid)
-  646+CB3E B7                   or      a
-  647+CB3F C0                   ret     nz
-  648+CB40 21 00 17             ld      hl,txt_adr_edit_zone2
-  649+CB43 11 AC CB             ld      de,cfg_invalid_text
-  650+CB46 C3 75 91             jp      PRINTHL
-  651+CB49
-  652+CB49              cfg_restore_settings:
-  653+CB49 21 C8 8F             ld      hl,INPBUFF
-  654+CB4C 11 C3 88             ld      de,var_name
-  655+CB4F 01 BE 00             ld      bc,cfg_settings_len
-  656+CB52 ED B0                ldir
-  657+CB54 11 8A 8B             ld      de,ftp_port
-  658+CB57 01 06 00             ld      bc,6
-  659+CB5A ED B0                ldir
-  660+CB5C 11 54 C9             ld      de,cfg_profile_name
-  661+CB5F 01 20 00             ld      bc,32
-  662+CB62 ED B0                ldir
-  663+CB64 C9                   ret
-  664+CB65
-  665+CB65              cfg_show_settings:
-  666+CB65 DD 21 9D 8E          ld      ix,flag1
-  667+CB69 CD CA 78             call    prn_file_start
-  668+CB6C C3 33 79             jp      prn_host_usr_psw
-  669+CB6F
-  670+CB6F              cfg_settings_len equ cfg_name-var_name
-  671+CB6F                      ASSERT cfg_settings_len+6+32 <= 256
-  672+CB6F 00           cfg_selected:       db 0
-  673+CB70 00           cfg_top:            db 0
-  674+CB71 00           cfg_draw_row:       db 0
-  675+CB72 00           cfg_valid:          db 0
-  676+CB73 55 70 2F 44  cfg_help_text:      db "Up/Down Enter=OK BREAK=cancel Port: ",0
-  676+CB77 6F 77 6E 20
-  676+CB7B 45 6E 74 65
-  676+CB7F 72 3D 4F 4B
-  676+CB83 20 42 52 45
-  676+CB87 41 4B 3D 63
-  676+CB8B 61 6E 63 65
-  676+CB8F 6C 20 50 6F
-  676+CB93 72 74 3A 20
-  676+CB97 00
-  677+CB98 43 46 47 20  cfg_missing_text:   db "CFG missing/invalid",0
-  677+CB9C 6D 69 73 73
-  677+CBA0 69 6E 67 2F
-  677+CBA4 69 6E 76 61
-  677+CBA8 6C 69 64 00
-  678+CBAC 49 6E 76 61  cfg_invalid_text:   db "Invalid CFG profile",0
-  678+CBB0 6C 69 64 20
-  678+CBB4 43 46 47 20
-  678+CBB8 70 72 6F 66
-  678+CBBC 69 6C 65 00
-  679+CBC0 59 6F 75 72  cfg_title:          db "Your profiles:",0
-  679+CBC4 20 70 72 6F
-  679+CBC8 66 69 6C 65
-  679+CBCC 73 3A 00
-  680+CBCF
-  681+CBCF
-  682+CBCF              ;2) prace s TAPkou
-  683+CBCF                      IFDEF bs_dos
-  684+CBCF ~            work_tap	di
-  685+CBCF ~                    bit     6,(ix+3)
-  686+CBCF ~                    jr      z,.relocate
-  687+CBCF ~                    ld      hl,(item_counter)
-  688+CBCF ~                    ld      (dir_restore_item),hl
-  689+CBCF ~                    ld      a,(wind_curs_item)
-  690+CBCF ~                    ld      (dir_restore_row),a
-  691+CBCF ~            .relocate:
-  692+CBCF ~            		ld	hl,tapmaster_start
-  693+CBCF ~            		ld	de,#4000
-  694+CBCF ~            		push	de
-  695+CBCF ~            		ld	bc,tapmaster_len
-  696+CBCF ~            		ldir
-  697+CBCF ~            		ret				;JP to TAPmaster
-  698+CBCF ~            tapmaster_start	DISP	#4000
-  699+CBCF ~            tapmaster
-  700+CBCF ~            		include	"tapmaster.asm"		;here hand over to TAPmaster completely
-  701+CBCF ~            tapmaster_len	equ	$-tapmaster
-  702+CBCF ~                    ENT                     ; resume physical bank-6 assembly address
-  703+CBCF ~                    ASSERT $ == tapmaster_start+tapmaster_len
-  704+CBCF ~                    ASSERT tapmaster_len > 0
-  705+CBCF ~                    ASSERT #4000+tapmaster_len <= SPCKO-64
-  706+CBCF ~            ;to je cele pro TAPku
-  707+CBCF ~
-  708+CBCF ~            ; Idle menu on row 22. That row belongs to prompts/progress during actions;
-  709+CBCF ~            ; clear it before dispatching a key and restore settings on the next idle scan.
-  710+CBCF ~            tap_options_keyboard_bank:
-  711+CBCF ~                    call    tap_options_show
-  712+CBCF ~                    call    KEYSCAN
-  713+CBCF ~                    or      a
-  714+CBCF ~                    ret     z
-  715+CBCF ~                    push    af
-  716+CBCF ~                    call    clear_edit_zone
-  717+CBCF ~                    xor     a
-  718+CBCF ~                    ld      (tap_options_visible),a
-  719+CBCF ~                    pop     af
-  720+CBCF ~                    cp      ">"             ; SS+T in the existing INKEY table
-  721+CBCF ~                    jr      z,.delete
-  722+CBCF ~                    cp      "T"             ; CS+T; plain T remains the start-address input
-  723+CBCF ~                    ret     nz
-  724+CBCF ~                    ld      a,#40
-  725+CBCF ~                    jr      .toggle
-  726+CBCF ~            .delete ld      a,#20
-  727+CBCF ~            .toggle xor     (ix+3)
-  728+CBCF ~                    ld      (ix+3),a
-  729+CBCF ~                    xor     a               ; consume the toggle; no other main-loop action
-  730+CBCF ~                    ret
-  731+CBCF ~
-  732+CBCF ~            tap_options_show:
-  733+CBCF ~                    ld      a,(tap_options_visible)
-  734+CBCF ~                    or      a
-  735+CBCF ~                    ret     nz
-  736+CBCF ~                    call    clear_edit_zone ; remove any prompt/progress left by the action
-  737+CBCF ~                    ld      a,"N"
-  738+CBCF ~                    bit     5,(ix+3)
-  739+CBCF ~                    jr      z,.delete
-  740+CBCF ~                    ld      a,"Y"
-  741+CBCF ~            .delete ld      (tap_options_delete),a
-  742+CBCF ~                    ld      a,"Y"
-  743+CBCF ~                    bit     6,(ix+3)
-  744+CBCF ~                    jr      z,.run
-  745+CBCF ~                    ld      a,"N"
-  746+CBCF ~            .run    ld      (tap_options_run),a
-  747+CBCF ~                    ld      hl,txt_adr_edit_zone1
-  748+CBCF ~                    ld      de,tap_options_text
-  749+CBCF ~                    call    PRINTHL
-  750+CBCF ~                    ld      a,1
-  751+CBCF ~                    ld      (tap_options_visible),a
-  752+CBCF ~                    ret
-  753+CBCF ~            tap_options_visible db 0
-  754+CBCF ~            tap_options_text db "TAP: SS+T Delete="
-  755+CBCF ~            tap_options_delete db "Y"
-  756+CBCF ~                    db "  CS+T Run="
-  757+CBCF ~            tap_options_run db "Y",0
-  758+CBCF ~                    ASSERT $-tap_options_text-1 <= line_length
-  759+CBCF ~
-  760+CBCF ~            ;3) spusteni snapu SNA a Z80
-  761+CBCF ~            work_snap       ld	a,#63			;now jump into bsdos nmi menu and run snap
-  762+CBCF ~            		out	(23),a
-  763+CBCF ~
-  764+CBCF ~                    ; VER contains ASCII minor-version digits; bit 7 marks inverse text.
-  765+CBCF ~                    ld      a,(#26D2)
-  766+CBCF ~                    and     #7F
-  767+CBCF ~                    sub     "0"
-  768+CBCF ~                    cp      10
-  769+CBCF ~                    jr      nc,slb
-  770+CBCF ~                    ld      b,a
-  771+CBCF ~                    add     a,a
-  772+CBCF ~                    add     a,a
-  773+CBCF ~                    add     a,b
-  774+CBCF ~                    add     a,a             ; tens * 10
-  775+CBCF ~                    ld      b,a
-  776+CBCF ~                    ld      a,(#26D3)
-  777+CBCF ~                    and     #7F
-  778+CBCF ~                    sub     "0"
-  779+CBCF ~                    cp      10
-  780+CBCF ~                    jr      nc,slb
-  781+CBCF ~                    add     a,b
-  782+CBCF ~                    cp      65
-  783+CBCF ~                    jr      c,slb           ; accept 1.65..1.99, including 1.67
-  784+CBCF ~
-  785+CBCF ~            		ld	hl,(fnum)
-  786+CBCF ~            		ld	(#5aa0),hl		;file number
-  787+CBCF ~            		ld	sp,#57e2
-  788+CBCF ~            ;		jp	#d13			;load snap and JP back to nmi menu
-  789+CBCF ~            		jp	#11DD			;start snap autoload, v kodu nmi navesti SA6
-  790+CBCF ~
-  791+CBCF ~
-  792+CBCF ~            slb		ld	hl,txt_adr_edit_zone2
-  793+CBCF ~            		ld	de,nmi_not_found_txt
-  794+CBCF ~                            call    pts
-  795+CBCF ~                            jp      snap_not_found
-  796+CBCF ~
-  797+CBCF ~            nmi_not_found_txt db "Unsupported NMI menu",0
-  798+CBCF                      ENDIF
-  799+CBCF
-  800+CBCF              ; Local help shares CFG's disk reader and free bank-6 workspace.
-  801+CBCF              ; The distributed sara.hlp is assumed to fit, as requested by the user.
-  802+CBCF              help_bank:
-  803+CBCF 21 02 CC             ld      hl,help_name
-  804+CBD2                      IFDEF bs_dos
-  805+CBD2 ~                    call    file_exist+3
-  806+CBD2 ~                    jr      nz,.missing
-  807+CBD2 ~                    call    load_init
-  808+CBD2                      ELSE
-  809+CBD2 CD 61 C7             call    cfg_esx_open
-  810+CBD5 38 15                jr      c,.missing
-  811+CBD7                      ENDIF
-  812+CBD7 CD 51 C7             call    cfg_read_file.load_body
-  813+CBDA 38 10                jr      c,.missing
-  814+CBDC DD 21 9D 8E          ld      ix,flag1
-  815+CBE0 22 A1 CE             ld      (text_local_base),hl
-  816+CBE3 ED 43 91 CE          ld      (text_length),bc
-  817+CBE7 CD BF CD             call    text_browse
-  818+CBEA 18 0D                jr      .restore_ui
-  819+CBEC DD 21 9D 8E  .missing ld     ix,flag1
-  820+CBF0 21 00 17             ld      hl,txt_adr_edit_zone2
-  821+CBF3 11 0B CC             ld      de,help_missing
-  822+CBF6 CD 58 82             call    pts
-  823+CBF9              .restore_ui
-  824+CBF9 CD 13 7D             call    cls_4000
-  825+CBFC CD 69 88             call    print_screen_layout
-  826+CBFF C3 52 7B             jp      print_title     ; directory is redrawn from fixed RAM after return
-  827+CC02                      IFDEF bs_dos
-  828+CC02 ~            help_name db "sara.hlp  "
-  829+CC02                      ELSE
-  830+CC02 73 61 72 61  help_name db "sara.hlp",0
-  830+CC06 2E 68 6C 70
-  830+CC0A 00
-  831+CC0B                      ENDIF
-  832+CC0B 73 61 72 61  help_missing db "sara.hlp not found",0
-  832+CC0F 2E 68 6C 70
-  832+CC13 20 6E 6F 74
-  832+CC17 20 66 6F 75
-  832+CC1B 6E 64 00
-  833+CC1E
-  834+CC1E                      INCLUDE "text_viewer_bank.asm"
+  325+C974              ; G selector/editor (first 32 profiles). Returns with IX=flag1. A temporary
+  326+C974              ; bank-6 snapshot survives the name editor's INPBUFF. Every preview starts
+  327+C974              ; from that snapshot (empty File/Start
+  328+C974              ; therefore keep the settings from entry, not those of another preview).
+  329+C974              cfg_browser:
+  330+C974 AF                   xor     a
+  331+C975 32 56 CA             ld      (cfg_accepted),a
+  332+C978 21 C3 88             ld      hl,var_name
+  333+C97B 11 D1 D2             ld      de,cfg_snapshot
+  334+C97E 01 BE 00             ld      bc,cfg_settings_len
+  335+C981 ED B0                ldir
+  336+C983 21 8A 8B             ld      hl,ftp_port
+  337+C986 01 06 00             ld      bc,6
+  338+C989 ED B0                ldir
+  339+C98B 21 54 C9             ld      hl,cfg_profile_name
+  340+C98E 01 20 00             ld      bc,32
+  341+C991 ED B0                ldir
+  342+C993 CD 37 C7             call    cfg_read_file
+  343+C996 DA 33 CA             jp      c,.missing
+  344+C999 AF                   xor     a
+  345+C99A 32 90 CB             ld      (cfg_selected),a
+  346+C99D 32 91 CB             ld      (cfg_top),a
+  347+C9A0 47                   ld      b,a
+  348+C9A1 CD 6C CA             call    cfg_seek_profile
+  349+C9A4 DA 33 CA             jp      c,.missing
+  350+C9A7 DD 21 9D 8E          ld      ix,flag1
+  351+C9AB CD 7E CA             call    cfg_draw_profiles
+  352+C9AE              .preview:
+  353+C9AE CD 2E CB             call    cfg_preview
+  354+C9B1 CD 16 CB             call    cfg_draw_cursor
+  355+C9B4              .keys:
+  356+C9B4 CD E9 90             call    KEYSCAN
+  357+C9B7 FE 73                cp      "s"
+  358+C9B9 28 08                jr      z,.edit
+  359+C9BB FE 61                cp      "a"
+  360+C9BD 28 04                jr      z,.edit
+  361+C9BF FE 64                cp      "d"
+  362+C9C1 20 10                jr      nz,.ordinary
+  363+C9C3              .edit:
+  364+C9C3 CD FB CB             call    cfg_edit_profile
+  365+C9C6 DA 40 CA             jp      c,.cancel        ; failed reload: never edit an empty substitute
+  366+C9C9 DD 21 9D 8E          ld      ix,flag1
+  367+C9CD CD 7E CA             call    cfg_draw_profiles
+  368+C9D0 C3 AE C9             jp      .preview
+  369+C9D3              .ordinary:
+  370+C9D3 FE 01                cp      1
+  371+C9D5 28 69                jr      z,.cancel
+  372+C9D7 FE 0D                cp      13
+  373+C9D9 20 0B                jr      nz,.move
+  374+C9DB 3A 93 CB             ld      a,(cfg_valid)
+  375+C9DE B7                   or      a
+  376+C9DF 28 D3                jr      z,.keys
+  377+C9E1 32 56 CA             ld      (cfg_accepted),a
+  378+C9E4 18 60                jr      cfg_close
+  379+C9E6              .move:
+  380+C9E6 21 90 CB             ld      hl,cfg_selected
+  381+C9E9 46                   ld      b,(hl)
+  382+C9EA FE 0B                cp      11
+  383+C9EC 20 07                jr      nz,.down
+  384+C9EE 78                   ld      a,b
+  385+C9EF B7                   or      a
+  386+C9F0 28 C2                jr      z,.keys
+  387+C9F2 05                   dec     b
+  388+C9F3 18 10                jr      .select
+  389+C9F5              .down:
+  390+C9F5 FE 0A                cp      10
+  391+C9F7 20 BB                jr      nz,.keys
+  392+C9F9 04                   inc     b
+  393+C9FA CB 68                bit     5,b
+  394+C9FC 20 B6                jr      nz,.keys
+  395+C9FE C5                   push    bc
+  396+C9FF CD 6C CA             call    cfg_seek_profile
+  397+CA02 C1                   pop     bc
+  398+CA03 38 AF                jr      c,.keys
+  399+CA05              .select:
+  400+CA05 C5                   push    bc
+  401+CA06 CD 1A CB             call    cfg_hide_cursor
+  402+CA09 C1                   pop     bc
+  403+CA0A 78                   ld      a,b
+  404+CA0B 32 90 CB             ld      (cfg_selected),a
+  405+CA0E 21 91 CB             ld      hl,cfg_top
+  406+CA11 96                   sub     (hl)
+  407+CA12 FE 08                cp      8
+  408+CA14 38 98                jr      c,.preview             ; move only the cursor inside the window
+  409+CA16 20 05                jr      nz,.above             ; row -1: reveal the preceding profile
+  410+CA18 34                   inc     (hl)
+  411+CA19 3E 0F                ld      a,15                   ; row 8: reveal the next profile below
+  412+CA1B 18 03                jr      .scroll
+  413+CA1D              .above:
+  414+CA1D 35                   dec     (hl)
+  415+CA1E 3E 08                ld      a,8
+  416+CA20              .scroll:
+  417+CA20 32 92 CB             ld      (cfg_draw_row),a
+  418+CA23 CD CF CA             call    cfg_scroll
+  419+CA26 3A 90 CB             ld      a,(cfg_selected)
+  420+CA29 47                   ld      b,a
+  421+CA2A CD 6C CA             call    cfg_seek_profile
+  422+CA2D CD AB CA             call    cfg_draw_name
+  423+CA30 C3 AE C9             jp      .preview
+  424+CA33              .missing:
+  425+CA33 DD 21 9D 8E          ld      ix,flag1
+  426+CA37 11 C4 CB             ld      de,cfg_missing_text
+  427+CA3A CD A3 7A             call    print_ez1
+  428+CA3D CD 16 7E             call    akey1
+  429+CA40              .cancel:
+  430+CA40 CD 6A CB             call    cfg_restore_settings
+  431+CA43 CD 86 CB             call    cfg_show_settings
+  432+CA46              cfg_close:
+  433+CA46 CD 05 CB             call    cfg_clear_window
+  434+CA49 21 00 07             ld      hl,txt_adr_mezera
+  435+CA4C 11 CC 8B             ld      de,spaces
+  436+CA4F CD 75 91             call    PRINTHL
+  437+CA52 3A 56 CA             ld      a,(cfg_accepted) ; 1=ENTER confirmed, 0=cancel/missing
+  438+CA55 C9                   ret
+  439+CA56 00           cfg_accepted db 0
+  440+CA57
+  441+CA57              ; Find Name= lines directly in the CFG; no duplicate directory/index table.
+  442+CA57              ; OUT: HL=Name line, DE=name value, BC=value length, C=EOF.
+  443+CA57              cfg_find_name:
+  444+CA57              .next:
+  445+CA57 CD 97 C8             call    cfg_get_line
+  446+CA5A D8                   ret     c
+  447+CA5B E5                   push    hl
+  448+CA5C 11 05 C9             ld      de,cfg_fields           ; first descriptor starts with Name=
+  449+CA5F CD C7 C8             call    cfg_match_key
+  450+CA62 D1                   pop     de
+  451+CA63 30 05                jr      nc,.found
+  452+CA65 2A 4D C9             ld      hl,(cfg_next_line)
+  453+CA68 18 ED                jr      .next
+  454+CA6A              .found:
+  455+CA6A EB                   ex      de,hl
+  456+CA6B C9                   ret
+  457+CA6C
+  458+CA6C              ; B=zero-based profile index (0..31). Rescanning saves a pointer table.
+  459+CA6C              cfg_seek_profile:
+  460+CA6C 21 F1 D4             ld      hl,cfg_file_here
+  461+CA6F              .next:
+  462+CA6F C5                   push    bc
+  463+CA70 CD 57 CA             call    cfg_find_name
+  464+CA73 C1                   pop     bc
+  465+CA74 D8                   ret     c
+  466+CA75 78                   ld      a,b
+  467+CA76 B7                   or      a
+  468+CA77 C8                   ret     z
+  469+CA78 05                   dec     b
+  470+CA79 2A 4D C9             ld      hl,(cfg_next_line)
+  471+CA7C 18 F1                jr      .next
+  472+CA7E
+  473+CA7E              cfg_draw_profiles:
+  474+CA7E CD 05 CB             call    cfg_clear_window
+  475+CA81 21 00 07             ld      hl,txt_adr_mezera
+  476+CA84 11 EC CB             ld      de,cfg_title
+  477+CA87 CD 75 91             call    PRINTHL
+  478+CA8A 3A 91 CB             ld      a,(cfg_top)
+  479+CA8D 47                   ld      b,a
+  480+CA8E CD 6C CA             call    cfg_seek_profile
+  481+CA91 D8                   ret     c
+  482+CA92 3E 08                ld      a,8
+  483+CA94 32 92 CB             ld      (cfg_draw_row),a
+  484+CA97              .row:
+  485+CA97 CD AB CA             call    cfg_draw_name
+  486+CA9A 21 92 CB             ld      hl,cfg_draw_row
+  487+CA9D 34                   inc     (hl)
+  488+CA9E 7E                   ld      a,(hl)
+  489+CA9F FE 10                cp      16
+  490+CAA1 C8                   ret     z
+  491+CAA2 2A 4D C9             ld      hl,(cfg_next_line)
+  492+CAA5 CD 57 CA             call    cfg_find_name
+  493+CAA8 D8                   ret     c
+  494+CAA9 18 EC                jr      .row
+  495+CAAB
+  496+CAAB              ; DE=name value, cfg_draw_row=text row. Used for initial fill and one new row.
+  497+CAAB              cfg_draw_name:
+  498+CAAB 21 54 C9             ld      hl,cfg_profile_name
+  499+CAAE 06 1F                ld      b,31
+  500+CAB0              .copy:
+  501+CAB0 1A                   ld      a,(de)
+  502+CAB1 B7                   or      a
+  503+CAB2 28 0D                jr      z,.end_name
+  504+CAB4 FE 0D                cp      13
+  505+CAB6 28 09                jr      z,.end_name
+  506+CAB8 FE 0A                cp      10
+  507+CABA 28 05                jr      z,.end_name
+  508+CABC 77                   ld      (hl),a
+  509+CABD 23                   inc     hl
+  510+CABE 13                   inc     de
+  511+CABF 10 EF                djnz    .copy
+  512+CAC1              .end_name:
+  513+CAC1 36 00                ld      (hl),0
+  514+CAC3 3A 92 CB             ld      a,(cfg_draw_row)
+  515+CAC6 67                   ld      h,a
+  516+CAC7 2E 00                ld      l,0
+  517+CAC9 11 54 C9             ld      de,cfg_profile_name
+  518+CACC C3 75 91             jp      PRINTHL
+  519+CACF
+  520+CACF              ; A=8 scrolls down, A=15 scrolls up. Copy overlapping pixels in the safe
+  521+CACF              ; direction and clear only the newly exposed row. Cursor is already removed.
+  522+CACF              cfg_scroll:
+  523+CACF                      IFDEF hgfx64x24
+  524+CACF ~                    push    af
+  525+CACF ~                    ld      hl,0
+  526+CACF ~                    ld      (VIDEO_REGS.OFFSET_X),hl
+  527+CACF ~                    ld      (VIDEO_REGS.OFFSET_X_R),hl
+  528+CACF ~                    ld      l,64
+  529+CACF ~                    ld      (VIDEO_REGS.OFFSET_Y),hl
+  530+CACF ~                    ld      (VIDEO_REGS.OFFSET_Y_R),hl
+  531+CACF ~                    ld      a,#FF
+  532+CACF ~                    ld      (VIDEO_REGS.MASK),a
+  533+CACF ~                    ld      a,PLANAR_MODE_COPY
+  534+CACF ~                    ld      (VIDEO_REGS.PLANAR_MODE),a
+  535+CACF ~                    pop     af
+  536+CACF                      ENDIF
+  537+CACF FE 08                cp      8
+  538+CAD1                      IFDEF hgfx64x24
+  539+CAD1 ~                    ld      hl,SCR_ADDR+3583
+  540+CAD1 ~                    ld      de,SCR_ADDR+4095
+  541+CAD1                      ELSE
+  542+CAD1 21 DF 48             ld      hl,#48DF
+  543+CAD4 11 FF 48             ld      de,#48FF
+  544+CAD7                      ENDIF
+  545+CAD7 3E B8                ld      a,#B8                  ; LDDR when the content moves down
+  546+CAD9 28 08                jr      z,.copy
+  547+CADB                      IFDEF hgfx64x24
+  548+CADB ~                    ld      hl,SCR_ADDR+512
+  549+CADB ~                    ld      de,SCR_ADDR
+  550+CADB                      ELSE
+  551+CADB 21 20 48             ld      hl,#4820
+  552+CADE 11 00 48             ld      de,#4800
+  553+CAE1                      ENDIF
+  554+CAE1 3E B0                ld      a,#B0                  ; LDIR when the content moves up
+  555+CAE3              .copy:
+  556+CAE3 32 EC CA             ld      (.transfer+1),a        ; bank 6 is writable RAM
+  557+CAE6              .stripe:
+  558+CAE6                      IFDEF hgfx64x24
+  559+CAE6 ~                    ld      bc,3584                ; seven 512-byte HGFX character rows
+  560+CAE6                      ELSE
+  561+CAE6 E5                   push    hl
+  562+CAE7 D5                   push    de
+  563+CAE8 01 E0 00             ld      bc,224                 ; seven 32-byte ZX rows per pixel stripe
+  564+CAEB                      ENDIF
+  565+CAEB              .transfer:
+  566+CAEB ED B0                ldir
+  567+CAED                      IFDEF hgfx64x24
+  568+CAED ~                    ld      a,PLANAR_MODE_ATTR
+  569+CAED ~                    ld      (VIDEO_REGS.PLANAR_MODE),a
+  570+CAED ~                    ld      a,(cfg_draw_row)
+  571+CAED ~                    ld      c,a
+  572+CAED ~                    ld      b,1
+  573+CAED ~                    call    cls_9_lines
+  574+CAED ~                    jp      set_hgfx_ink_planar
+  575+CAED                      ELSE
+  576+CAED D1                   pop     de
+  577+CAEE E1                   pop     hl
+  578+CAEF 24                   inc     h
+  579+CAF0 14                   inc     d
+  580+CAF1 CB 5C                bit     3,h
+  581+CAF3 20 F1                jr      nz,.stripe             ; #48..#4F, stop on #50
+  582+CAF5 3A 92 CB             ld      a,(cfg_draw_row)
+  583+CAF8 D6 08                sub     8
+  584+CAFA 0F                   rrca
+  585+CAFB 0F                   rrca
+  586+CAFC 0F                   rrca
+  587+CAFD 6F                   ld      l,a
+  588+CAFE 26 48                ld      h,#48
+  589+CB00 06 08                ld      b,8
+  590+CB02 C3 2F 7D             jp      cls_9_lines
+  591+CB05                      ENDIF
+  592+CB05
+  593+CB05              cfg_clear_window:
+  594+CB05                      IFDEF hgfx64x24
+  595+CB05 ~                    ld      a,#FF                  ;clear text, markers and old cursor plane
+  596+CB05 ~                    ld      (VIDEO_REGS.MASK),a
+  597+CB05                      ENDIF
+  598+CB05 CD 2A 7D             call    cls_9
+  599+CB08                      IFDEF hgfx64x24
+  600+CB08 ~                    jp      set_hgfx_ink_planar
+  601+CB08                      ELSE
+  602+CB08 21 00 59             ld      hl,#5900
+  603+CB0B 11 01 59             ld      de,#5901
+  604+CB0E 01 FF 00             ld      bc,255
+  605+CB11 36 07                ld      (hl),7
+  606+CB13 ED B0                ldir
+  607+CB15 C9                   ret
+  608+CB16                      ENDIF
+  609+CB16
+  610+CB16              ; Use the directory's full-width renderer, skipping its bank-mapping prelude.
+  611+CB16              cfg_draw_cursor:
+  612+CB16                      IFDEF hgfx64x24
+  613+CB16 ~                    ld      bc,unmark_cursor
+  614+CB16                      ELSE
+  615+CB16 3E 38                ld      a,unmark_cursor
+  616+CB18                      ENDIF
+  617+CB18 18 02                jr      cfg_cursor
+  618+CB1A              cfg_hide_cursor:
+  619+CB1A                      IFDEF hgfx64x24
+  620+CB1A ~                    ld      bc,unmark_no_curs
+  621+CB1A                      ELSE
+  622+CB1A 3E 07                ld      a,unmark_no_curs
+  623+CB1C                      ENDIF
+  624+CB1C              cfg_cursor:
+  625+CB1C F5                   push    af
+  626+CB1D 3A 90 CB             ld      a,(cfg_selected)
+  627+CB20 21 91 CB             ld      hl,cfg_top
+  628+CB23 96                   sub     (hl)
+  629+CB24 0F                   rrca
+  630+CB25 0F                   rrca
+  631+CB26 0F                   rrca
+  632+CB27 6F                   ld      l,a
+  633+CB28 26 59                ld      h,#59
+  634+CB2A F1                   pop     af
+  635+CB2B                      IFDEF hgfx64x24
+  636+CB2B ~                    ld      e,planar_kurzor
+  637+CB2B                      ENDIF
+  638+CB2B C3 F6 77             jp      draw_cursor_row
+  639+CB2E
+  640+CB2E              cfg_preview:
+  641+CB2E CD 6A CB             call    cfg_restore_settings
+  642+CB31 21 90 CB             ld      hl,cfg_selected
+  643+CB34 46                   ld      b,(hl)
+  644+CB35 CD 6C CA             call    cfg_seek_profile
+  645+CB38 22 4D C9             ld      (cfg_next_line),hl
+  646+CB3B 22 4F C9             ld      (cfg_profile_start),hl
+  647+CB3E AF                   xor     a
+  648+CB3F 32 53 C9             ld      (cfg_apply),a
+  649+CB42 CD 01 C8             call    cfg_profile
+  650+CB45 3E 01                ld      a,1
+  651+CB47 30 01                jr      nc,.valid
+  652+CB49 AF                   xor     a
+  653+CB4A              .valid:
+  654+CB4A 32 93 CB             ld      (cfg_valid),a
+  655+CB4D CD 86 CB             call    cfg_show_settings
+  656+CB50 11 94 CB             ld      de,cfg_help_text
+  657+CB53 CD A3 7A             call    print_ez1
+  658+CB56 11 8A 8B             ld      de,ftp_port
+  659+CB59 CD 72 91             call    PRINT
+  660+CB5C 3A 93 CB             ld      a,(cfg_valid)
+  661+CB5F B7                   or      a
+  662+CB60 C0                   ret     nz
+  663+CB61 21 00 17             ld      hl,txt_adr_edit_zone2
+  664+CB64 11 D8 CB             ld      de,cfg_invalid_text
+  665+CB67 C3 75 91             jp      PRINTHL
+  666+CB6A
+  667+CB6A              cfg_restore_settings:
+  668+CB6A 21 D1 D2             ld      hl,cfg_snapshot
+  669+CB6D 11 C3 88             ld      de,var_name
+  670+CB70 01 BE 00             ld      bc,cfg_settings_len
+  671+CB73 ED B0                ldir
+  672+CB75 11 8A 8B             ld      de,ftp_port
+  673+CB78 01 06 00             ld      bc,6
+  674+CB7B ED B0                ldir
+  675+CB7D 11 54 C9             ld      de,cfg_profile_name
+  676+CB80 01 20 00             ld      bc,32
+  677+CB83 ED B0                ldir
+  678+CB85 C9                   ret
+  679+CB86
+  680+CB86              cfg_show_settings:
+  681+CB86 DD 21 9D 8E          ld      ix,flag1
+  682+CB8A CD CA 78             call    prn_file_start
+  683+CB8D C3 33 79             jp      prn_host_usr_psw
+  684+CB90
+  685+CB90              cfg_settings_len equ cfg_name-var_name
+  686+CB90                      ASSERT cfg_settings_len+6+32 <= 256
+  687+CB90 00           cfg_selected:       db 0
+  688+CB91 00           cfg_top:            db 0
+  689+CB92 00           cfg_draw_row:       db 0
+  690+CB93 00           cfg_valid:          db 0
+  691+CB94 53 3D 53 61  cfg_help_text:      db "S=Save A=Add D=Default Enter=Use Br=Back Port: ",0
+  691+CB98 76 65 20 41
+  691+CB9C 3D 41 64 64
+  691+CBA0 20 44 3D 44
+  691+CBA4 65 66 61 75
+  691+CBA8 6C 74 20 45
+  691+CBAC 6E 74 65 72
+  691+CBB0 3D 55 73 65
+  691+CBB4 20 42 72 3D
+  691+CBB8 42 61 63 6B
+  691+CBBC 20 50 6F 72
+  691+CBC0 74 3A 20 00
+  692+CBC4 43 46 47 20  cfg_missing_text:   db "CFG missing/invalid",0
+  692+CBC8 6D 69 73 73
+  692+CBCC 69 6E 67 2F
+  692+CBD0 69 6E 76 61
+  692+CBD4 6C 69 64 00
+  693+CBD8 49 6E 76 61  cfg_invalid_text:   db "Invalid CFG profile",0
+  693+CBDC 6C 69 64 20
+  693+CBE0 43 46 47 20
+  693+CBE4 70 72 6F 66
+  693+CBE8 69 6C 65 00
+  694+CBEC 59 6F 75 72  cfg_title:          db "Your profiles:",0
+  694+CBF0 20 70 72 6F
+  694+CBF4 66 69 6C 65
+  694+CBF8 73 3A 00
+  695+CBFB
+  696+CBFB                      INCLUDE "cfg_edit_bank.asm"
+# file opened: cfg_edit_bank.asm
+    1+CBFB              ; G: S ulozi vstupni nastaveni, A prida profil, D nastavi vychozi profil.
+    2+CBFB              ; Vse v bance 6. Soubor se meni az po validaci/capacity checku.
+    3+CBFB              cfg_edit_profile:
+    4+CBFB 32 5C CF             ld (cfg_edit_action),a
+    5+CBFE FE 61                cp "a"
+    6+CC00 28 22                jr z,.add
+    7+CC02 3A 93 CB             ld a,(cfg_valid)
+    8+CC05 B7                   or a
+    9+CC06 CA C2 CC             jp z,.invalid
+   10+CC09 CD 16 CD             call cfg_edit_range
+   11+CC0C DA C2 CC             jp c,.invalid
+   12+CC0F 21 54 C9             ld hl,cfg_profile_name
+   13+CC12 11 3C CF             ld de,cfg_edit_name
+   14+CC15 01 20 00             ld bc,32
+   15+CC18 ED B0                ldir
+   16+CC1A 3A 5C CF             ld a,(cfg_edit_action)
+   17+CC1D FE 64                cp "d"
+   18+CC1F CA DB CC             jp z,.set_default
+   19+CC22 18 54                jr .settings
+   20+CC24              .add:
+   21+CC24 06 1F                ld b,31
+   22+CC26 CD 6C CA             call cfg_seek_profile
+   23+CC29 D2 C2 CC             jp nc,.invalid           ; browser supports at most 32 profiles
+   24+CC2C 21 F1 D4             ld hl,cfg_file_here
+   25+CC2F 06 00                ld b,0
+   26+CC31 C5           .count: push bc
+   27+CC32 CD 57 CA             call cfg_find_name
+   28+CC35 C1                   pop bc
+   29+CC36 38 06                jr c,.counted
+   30+CC38 04                   inc b
+   31+CC39 2A 4D C9             ld hl,(cfg_next_line)
+   32+CC3C 18 F3                jr .count
+   33+CC3E              .counted:
+   34+CC3E 78                   ld a,b
+   35+CC3F 32 5D CF             ld (cfg_new_index),a
+   36+CC42 AF                   xor a
+   37+CC43 32 3C CF             ld (cfg_edit_name),a
+   38+CC46 11 DB CE             ld de,cfg_name_prompt
+   39+CC49 CD A3 7A             call print_ez1
+   40+CC4C 11 3C CF             ld de,cfg_edit_name
+   41+CC4F 0E 1F                ld c,31
+   42+CC51 CD 14 81             call input_line_edit_limit
+   43+CC54 20 02                jr nz,.name_ok
+   44+CC56 B7                   or a
+   45+CC57 C9                   ret
+   46+CC58              .name_ok:
+   47+CC58 ED B0                ldir
+   48+CC5A AF                   xor a
+   49+CC5B 12                   ld (de),a
+   50+CC5C CD 8C CD             call cfg_edit_eof
+   51+CC5F              .trim_eol:
+   52+CC5F 2B                   dec hl
+   53+CC60 7E                   ld a,(hl)
+   54+CC61 FE 0D                cp 13
+   55+CC63 28 FA                jr z,.trim_eol
+   56+CC65 FE 0A                cp 10
+   57+CC67 28 F6                jr z,.trim_eol
+   58+CC69 23                   inc hl                  ; replace trailing EOLs with exactly two blank lines
+   59+CC6A 22 63 CF             ld (cfg_range_start),hl
+   60+CC6D CD 8C CD             call cfg_edit_eof
+   61+CC70 22 65 CF             ld (cfg_range_end),hl
+   62+CC73 3E 30                ld a,"0"
+   63+CC75 32 CE CE             ld (cfg_record_default),a
+   64+CC78              .settings:
+   65+CC78 CD 6A CB             call cfg_restore_settings
+   66+CC7B 21 3C CF             ld hl,cfg_edit_name
+   67+CC7E 11 54 C9             ld de,cfg_profile_name
+   68+CC81 01 20 00             ld bc,32
+   69+CC84 ED B0                ldir
+   70+CC86              .build:
+   71+CC86              .serialize:
+   72+CC86 CD 95 CD             call cfg_make_record
+   73+CC89 38 37                jr c,.invalid
+   74+CC8B                      ; Validate generated fields with the existing two-pass parser.
+   75+CC8B 2A 69 CF             ld hl,(cfg_record_fields) ; Name= follows the emitted header
+   76+CC8E 22 4D C9             ld (cfg_next_line),hl
+   77+CC91 22 4F C9             ld (cfg_profile_start),hl
+   78+CC94 AF                   xor a
+   79+CC95 32 53 C9             ld (cfg_apply),a
+   80+CC98 CD 01 C8             call cfg_profile
+   81+CC9B 38 25                jr c,.invalid
+   82+CC9D CD 23 CE             call cfg_replace_record
+   83+CCA0 38 20                jr c,.invalid
+   84+CCA2              .write:
+   85+CCA2 CD 73 CF             call cfg_write_file
+   86+CCA5 DD 21 9D 8E          ld ix,flag1
+   87+CCA9 38 12                jr c,.disk_error
+   88+CCAB 3A 5C CF             ld a,(cfg_edit_action)
+   89+CCAE FE 61                cp "a"
+   90+CCB0 20 06                jr nz,.saved
+   91+CCB2 3A 5D CF             ld a,(cfg_new_index)
+   92+CCB5 32 90 CB             ld (cfg_selected),a
+   93+CCB8              .saved:
+   94+CCB8 11 ED CE             ld de,cfg_saved_text
+   95+CCBB 18 08                jr .message
+   96+CCBD              .disk_error:
+   97+CCBD 11 F7 CE             ld de,cfg_write_error
+   98+CCC0 18 03                jr .message
+   99+CCC2              .invalid:
+  100+CCC2 11 19 CF             ld de,cfg_edit_error
+  101+CCC5              .message:
+  102+CCC5 DD 21 9D 8E          ld ix,flag1
+  103+CCC9 CD A3 7A             call print_ez1
+  104+CCCC CD 16 7E             call akey1
+  105+CCCF                      ; Reload disk after success/failure: no uncommitted in-memory edits.
+  106+CCCF CD 37 C7             call cfg_read_file
+  107+CCD2 D8                   ret c                   ; caller cancels menu; original settings restored
+  108+CCD3              .loaded:
+  109+CCD3 3A 90 CB             ld a,(cfg_selected)
+  110+CCD6 32 91 CB             ld (cfg_top),a
+  111+CCD9 B7                   or a
+  112+CCDA C9                   ret
+  113+CCDB              .set_default:
+  114+CCDB 2A 5F CF             ld hl,(cfg_default_ptr)
+  115+CCDE 7C                   ld a,h
+  116+CCDF B5                   or l
+  117+CCE0 28 0C                jr z,.insert_default
+  118+CCE2 11 08 00             ld de,8
+  119+CCE5 19                   add hl,de
+  120+CCE6 22 61 CF             ld (cfg_default_value),hl
+  121+CCE9 CD 94 CE             call cfg_measure_file
+  122+CCEC 18 22                jr .defaults
+  123+CCEE              .insert_default:
+  124+CCEE 2A 63 CF             ld hl,(cfg_range_start)
+  125+CCF1 22 65 CF             ld (cfg_range_end),hl   ; insert header only, preserve empty File/Start
+  126+CCF4 11 0A 00             ld de,10
+  127+CCF7 19                   add hl,de
+  128+CCF8 22 61 CF             ld (cfg_default_value),hl
+  129+CCFB 21 C4 CE             ld hl,cfg_record_header
+  130+CCFE 11 D1 D3             ld de,cfg_record
+  131+CD01 CD 1B CE             call cfg_emit_text
+  132+CD04 21 0D 00             ld hl,13
+  133+CD07 22 67 CF             ld (cfg_record_len),hl
+  134+CD0A CD 23 CE             call cfg_replace_record
+  135+CD0D DA C2 CC             jp c,.invalid
+  136+CD10              .defaults:
+  137+CD10 CD A1 CE             call cfg_clear_other_defaults
+  138+CD13 C3 A2 CC             jp .write
+  139+CD16
+  140+CD16              ; Find the selected Name and its preceding Default line, if present.
+  141+CD16              cfg_edit_range:
+  142+CD16 21 00 00             ld hl,0
+  143+CD19 22 5F CF             ld (cfg_default_ptr),hl
+  144+CD1C 3A 90 CB             ld a,(cfg_selected)
+  145+CD1F 32 5E CF             ld (cfg_range_index),a
+  146+CD22 21 F1 D4             ld hl,cfg_file_here
+  147+CD25 CD 97 C8     .next:  call cfg_get_line
+  148+CD28 D8                   ret c
+  149+CD29 E5                   push hl
+  150+CD2A C5                   push bc
+  151+CD2B 11 D2 CE             ld de,cfg_default_key
+  152+CD2E CD C7 C8             call cfg_match_key
+  153+CD31 C1                   pop bc
+  154+CD32 E1                   pop hl
+  155+CD33 38 03                jr c,.name
+  156+CD35 22 5F CF             ld (cfg_default_ptr),hl
+  157+CD38 E5           .name:  push hl
+  158+CD39 11 05 C9             ld de,cfg_fields
+  159+CD3C CD C7 C8             call cfg_match_key
+  160+CD3F E1                   pop hl
+  161+CD40 38 12                jr c,.advance
+  162+CD42 3A 5E CF             ld a,(cfg_range_index)
+  163+CD45 B7                   or a
+  164+CD46 28 11                jr z,.found
+  165+CD48 3D                   dec a
+  166+CD49 32 5E CF             ld (cfg_range_index),a
+  167+CD4C E5                   push hl
+  168+CD4D 21 00 00             ld hl,0
+  169+CD50 22 5F CF             ld (cfg_default_ptr),hl
+  170+CD53 E1                   pop hl
+  171+CD54              .advance:
+  172+CD54 2A 4D C9             ld hl,(cfg_next_line)
+  173+CD57 18 CC                jr .next
+  174+CD59              .found:
+  175+CD59 22 4F C9             ld (cfg_profile_start),hl
+  176+CD5C 22 4D C9             ld (cfg_next_line),hl
+  177+CD5F 22 63 CF             ld (cfg_range_start),hl
+  178+CD62 2A 5F CF             ld hl,(cfg_default_ptr)
+  179+CD65 7C                   ld a,h
+  180+CD66 B5                   or l
+  181+CD67 3E 30                ld a,"0"
+  182+CD69 28 0E                jr z,.default
+  183+CD6B 22 63 CF             ld (cfg_range_start),hl
+  184+CD6E 11 08 00             ld de,8
+  185+CD71 19                   add hl,de
+  186+CD72 7E                   ld a,(hl)
+  187+CD73 FE 31                cp "1"
+  188+CD75 28 02                jr z,.default
+  189+CD77 3E 30                ld a,"0"
+  190+CD79              .default:
+  191+CD79 32 CE CE             ld (cfg_record_default),a
+  192+CD7C AF                   xor a
+  193+CD7D 32 53 C9             ld (cfg_apply),a
+  194+CD80 CD 01 C8             call cfg_profile
+  195+CD83 D8                   ret c
+  196+CD84 2A 4D C9             ld hl,(cfg_next_line)
+  197+CD87 22 65 CF             ld (cfg_range_end),hl
+  198+CD8A B7                   or a
+  199+CD8B C9                   ret
+  200+CD8C
+  201+CD8C              cfg_edit_eof:
+  202+CD8C 21 F1 D4             ld hl,cfg_file_here
+  203+CD8F 7E           .loop:  ld a,(hl)
+  204+CD90 B7                   or a
+  205+CD91 C8                   ret z
+  206+CD92 23                   inc hl
+  207+CD93 18 FA                jr .loop
+  208+CD95
+  209+CD95              ; Serializace descriptoru, vcetne desitkoveho Start. Max. 267 B + NUL.
+  210+CD95              cfg_make_record:
+  211+CD95 11 D1 D3             ld de,cfg_record
+  212+CD98 21 C4 CE             ld hl,cfg_record_header
+  213+CD9B 3A 5C CF             ld a,(cfg_edit_action)
+  214+CD9E FE 61                cp "a"
+  215+CDA0 20 03                jr nz,.header
+  216+CDA2 21 C0 CE             ld hl,cfg_add_header
+  217+CDA5              .header:
+  218+CDA5 CD 1B CE             call cfg_emit_text
+  219+CDA8 ED 53 69 CF          ld (cfg_record_fields),de
+  220+CDAC DD 21 05 C9          ld ix,cfg_fields
+  221+CDB0 DD E5        .field: push ix
+  222+CDB2 E1                   pop hl
+  223+CDB3 7E                   ld a,(hl)
+  224+CDB4 B7                   or a
+  225+CDB5 28 56                jr z,.done
+  226+CDB7 CD 1B CE             call cfg_emit_text
+  227+CDBA 23                   inc hl                  ; destination word follows key's NUL
+  228+CDBB 4E                   ld c,(hl)
+  229+CDBC 23                   inc hl
+  230+CDBD 46                   ld b,(hl)
+  231+CDBE 23                   inc hl
+  232+CDBF 7E                   ld a,(hl)               ; maximum value length
+  233+CDC0 23                   inc hl
+  234+CDC1 E5                   push hl
+  235+CDC2 DD E1                pop ix                  ; policy byte
+  236+CDC4 C5                   push bc
+  237+CDC5 E1                   pop hl
+  238+CDC6 DD CB 00 5E          bit 3,(ix+0)
+  239+CDCA 28 1A                jr z,.text
+  240+CDCC D5                   push de
+  241+CDCD 2A 06 89             ld hl,(var_start)
+  242+CDD0 11 0B 78             ld de,block_asci
+  243+CDD3 DD E5                push ix
+  244+CDD5 DD 21 9D 8E          ld ix,flag1
+  245+CDD9 CD 17 7B             call HL2ASCII
+  246+CDDC DD E1                pop ix
+  247+CDDE AF                   xor a
+  248+CDDF 12                   ld (de),a
+  249+CDE0 D1                   pop de
+  250+CDE1 21 0B 78             ld hl,block_asci
+  251+CDE4 3E 05                ld a,5
+  252+CDE6 47           .text:  ld b,a
+  253+CDE7 7E           .value: ld a,(hl)
+  254+CDE8 B7                   or a
+  255+CDE9 28 16                jr z,.eol
+  256+CDEB FE 0D                cp 13
+  257+CDED 28 2A                jr z,.bad
+  258+CDEF FE 0A                cp 10
+  259+CDF1 28 26                jr z,.bad
+  260+CDF3 78                   ld a,b
+  261+CDF4 B7                   or a
+  262+CDF5 28 22                jr z,.bad
+  263+CDF7 7E                   ld a,(hl)
+  264+CDF8 12                   ld (de),a
+  265+CDF9 23                   inc hl
+  266+CDFA 13                   inc de
+  267+CDFB 10 EA                djnz .value
+  268+CDFD 7E                   ld a,(hl)
+  269+CDFE B7                   or a
+  270+CDFF 20 18                jr nz,.bad
+  271+CE01 3E 0D        .eol:   ld a,13
+  272+CE03 12                   ld (de),a
+  273+CE04 13                   inc de
+  274+CE05 3E 0A                ld a,10
+  275+CE07 12                   ld (de),a
+  276+CE08 13                   inc de
+  277+CE09 DD 23                inc ix
+  278+CE0B 18 A3                jr .field
+  279+CE0D 12           .done:  ld (de),a
+  280+CE0E EB                   ex de,hl
+  281+CE0F 11 D1 D3             ld de,cfg_record
+  282+CE12 B7                   or a
+  283+CE13 ED 52                sbc hl,de
+  284+CE15 22 67 CF             ld (cfg_record_len),hl
+  285+CE18 C9                   ret
+  286+CE19 37           .bad:   scf
+  287+CE1A C9                   ret
+  288+CE1B              cfg_emit_text:
+  289+CE1B 7E                   ld a,(hl)
+  290+CE1C B7                   or a
+  291+CE1D C8                   ret z
+  292+CE1E 12                   ld (de),a
+  293+CE1F 23                   inc hl
+  294+CE20 13                   inc de
+  295+CE21 18 F8                jr cfg_emit_text
+  296+CE23
+  297+CE23              ; Splice [range_start,range_end), preserving every other byte/comment.
+  298+CE23              cfg_replace_record:
+  299+CE23 CD 8C CD             call cfg_edit_eof
+  300+CE26 22 6B CF             ld (cfg_old_end),hl
+  301+CE29 ED 5B 65 CF          ld de,(cfg_range_end)
+  302+CE2D B7                   or a
+  303+CE2E ED 52                sbc hl,de
+  304+CE30 23                   inc hl                  ; tail includes sentinel
+  305+CE31 22 6D CF             ld (cfg_tail_len),hl
+  306+CE34 2A 63 CF             ld hl,(cfg_range_start)
+  307+CE37 ED 5B 67 CF          ld de,(cfg_record_len)
+  308+CE3B 19                   add hl,de
+  309+CE3C 22 6F CF             ld (cfg_new_tail),hl
+  310+CE3F ED 5B 6D CF          ld de,(cfg_tail_len)
+  311+CE43 19                   add hl,de
+  312+CE44 38 4C                jr c,.full
+  313+CE46 11 01 FC             ld de,cfg_file_here+cfg_capacity+1
+  314+CE49 B7                   or a
+  315+CE4A ED 52                sbc hl,de
+  316+CE4C 38 02                jr c,.fits
+  317+CE4E 20 42                jr nz,.full
+  318+CE50 2A 6F CF     .fits:  ld hl,(cfg_new_tail)
+  319+CE53 ED 5B 65 CF          ld de,(cfg_range_end)
+  320+CE57 B7                   or a
+  321+CE58 ED 52                sbc hl,de
+  322+CE5A 38 19                jr c,.left
+  323+CE5C 28 24                jr z,.copy
+  324+CE5E 2A 6B CF             ld hl,(cfg_old_end)
+  325+CE61 ED 5B 6D CF          ld de,(cfg_tail_len)
+  326+CE65 E5                   push hl
+  327+CE66 2A 6F CF             ld hl,(cfg_new_tail)
+  328+CE69 19                   add hl,de
+  329+CE6A 2B                   dec hl
+  330+CE6B EB                   ex de,hl
+  331+CE6C E1                   pop hl
+  332+CE6D ED 4B 6D CF          ld bc,(cfg_tail_len)
+  333+CE71 ED B8                lddr
+  334+CE73 18 0D                jr .copy
+  335+CE75 2A 65 CF     .left:  ld hl,(cfg_range_end)
+  336+CE78 ED 5B 6F CF          ld de,(cfg_new_tail)
+  337+CE7C ED 4B 6D CF          ld bc,(cfg_tail_len)
+  338+CE80 ED B0                ldir
+  339+CE82 21 D1 D3     .copy:  ld hl,cfg_record
+  340+CE85 ED 5B 63 CF          ld de,(cfg_range_start)
+  341+CE89 ED 4B 67 CF          ld bc,(cfg_record_len)
+  342+CE8D ED B0                ldir
+  343+CE8F C3 94 CE             jp cfg_measure_file
+  344+CE92 37           .full:  scf
+  345+CE93 C9                   ret
+  346+CE94              cfg_measure_file:
+  347+CE94 CD 8C CD             call cfg_edit_eof
+  348+CE97 11 F1 D4             ld de,cfg_file_here
+  349+CE9A B7                   or a
+  350+CE9B ED 52                sbc hl,de
+  351+CE9D 22 71 CF             ld (cfg_write_len),hl
+  352+CEA0 C9                   ret
+  353+CEA1
+  354+CEA1              cfg_clear_other_defaults:
+  355+CEA1 21 F1 D4             ld hl,cfg_file_here
+  356+CEA4 CD 97 C8     .next:  call cfg_get_line
+  357+CEA7 38 11                jr c,.done
+  358+CEA9 11 D2 CE             ld de,cfg_default_key
+  359+CEAC CD C7 C8             call cfg_match_key
+  360+CEAF 38 02                jr c,.advance
+  361+CEB1 36 30                ld (hl),"0"
+  362+CEB3              .advance:
+  363+CEB3 2A 4D C9             ld hl,(cfg_next_line)
+  364+CEB6 7E                   ld a,(hl)
+  365+CEB7 B7                   or a
+  366+CEB8 20 EA                jr nz,.next
+  367+CEBA              .done:
+  368+CEBA 2A 61 CF             ld hl,(cfg_default_value)
+  369+CEBD 36 31                ld (hl),"1"
+  370+CEBF C9                   ret
+  371+CEC0
+  372+CEC0 0D 0A 0D 0A  cfg_add_header db 13,10,13,10
+  373+CEC4 0D 0A 44 65  cfg_record_header db 13,10,"Default="
+  373+CEC8 66 61 75 6C
+  373+CECC 74 3D
+  374+CECE 30 0D 0A 00  cfg_record_default db "0",13,10,0
+  375+CED2 44 65 66 61  cfg_default_key db "Default=",0
+  375+CED6 75 6C 74 3D
+  375+CEDA 00
+  376+CEDB 4E 65 77 20  cfg_name_prompt db "New profile name:",0
+  376+CEDF 70 72 6F 66
+  376+CEE3 69 6C 65 20
+  376+CEE7 6E 61 6D 65
+  376+CEEB 3A 00
+  377+CEED 43 46 47 20  cfg_saved_text db "CFG saved",0
+  377+CEF1 73 61 76 65
+  377+CEF5 64 00
+  378+CEF7 43 46 47 20  cfg_write_error db "CFG write failed - check sara.bak",0
+  378+CEFB 77 72 69 74
+  378+CEFF 65 20 66 61
+  378+CF03 69 6C 65 64
+  378+CF07 20 2D 20 63
+  378+CF0B 68 65 63 6B
+  378+CF0F 20 73 61 72
+  378+CF13 61 2E 62 61
+  378+CF17 6B 00
+  379+CF19 49 6E 76 61  cfg_edit_error db "Invalid/full CFG (max 32 profiles)",0
+  379+CF1D 6C 69 64 2F
+  379+CF21 66 75 6C 6C
+  379+CF25 20 43 46 47
+  379+CF29 20 28 6D 61
+  379+CF2D 78 20 33 32
+  379+CF31 20 70 72 6F
+  379+CF35 66 69 6C 65
+  379+CF39 73 29 00
+  380+CF3C 00 00 00...  cfg_edit_name ds 32
+  381+CF5C 00           cfg_edit_action db 0
+  382+CF5D 00           cfg_new_index db 0
+  383+CF5E 00           cfg_range_index db 0
+  384+CF5F 00 00        cfg_default_ptr dw 0
+  385+CF61 00 00        cfg_default_value dw 0
+  386+CF63 00 00        cfg_range_start dw 0
+  387+CF65 00 00        cfg_range_end dw 0
+  388+CF67 00 00        cfg_record_len dw 0
+  389+CF69 00 00        cfg_record_fields dw 0
+  390+CF6B 00 00        cfg_old_end dw 0
+  391+CF6D 00 00        cfg_tail_len dw 0
+  392+CF6F 00 00        cfg_new_tail dw 0
+  393+CF71 00 00        cfg_write_len dw 0
+  394+CF73
+  395+CF73                      INCLUDE "cfg_write_bank.asm"
+# file opened: cfg_write_bank.asm
+    1+CF73              ; Local transaction: write/close sara.tmp first; old CFG -> BAK; TMP -> CFG.
+    2+CF73              ; NC=success, C=failure. Failed promotion attempts rollback; BAK survives.
+    3+CF73              cfg_write_file:
+    4+CF73 DD E5                push ix
+    5+CF75 FD E5                push iy
+    6+CF77 CD 7F CF             call cfg_write_transaction
+    7+CF7A FD E1                pop iy
+    8+CF7C DD E1                pop ix
+    9+CF7E C9                   ret
+   10+CF7F              cfg_write_transaction:
+   11+CF7F CD A9 CF             call cfg_disk_write_tmp
+   12+CF82 D8                   ret c
+   13+CF83 21 F4 CF             ld hl,cfg_backup_name
+   14+CF86 CD D4 CF             call cfg_disk_remove
+   15+CF89 D8                   ret c
+   16+CF8A 21 81 89             ld hl,cfg_name
+   17+CF8D 11 F4 CF             ld de,cfg_backup_name
+   18+CF90 CD E2 CF             call cfg_disk_rename
+   19+CF93 D8                   ret c
+   20+CF94 21 EB CF             ld hl,cfg_tmp_name
+   21+CF97 11 81 89             ld de,cfg_name
+   22+CF9A CD E2 CF             call cfg_disk_rename
+   23+CF9D D0                   ret nc
+   24+CF9E 21 F4 CF             ld hl,cfg_backup_name
+   25+CFA1 11 81 89             ld de,cfg_name
+   26+CFA4 CD E2 CF             call cfg_disk_rename
+   27+CFA7 37                   scf
+   28+CFA8 C9                   ret
+   29+CFA9
+   30+CFA9                      IFNDEF bs_dos
+   31+CFA9              cfg_disk_write_tmp:
+   32+CFA9 3A 42 9D             ld a,(DefaultDrive)
+   33+CFAC DD 21 EB CF          ld ix,cfg_tmp_name
+   34+CFB0 06 0E                ld b,FA_OVERWRITE
+   35+CFB2 CF                   rst 8
+   36+CFB3 9A                   db F_OPEN
+   37+CFB4 D8                   ret c
+   38+CFB5 32 D4 C7             ld (cfg_esx_handle),a
+   39+CFB8 DD 21 F1 D4          ld ix,cfg_file_here
+   40+CFBC ED 4B 71 CF          ld bc,(cfg_write_len)
+   41+CFC0 CF                   rst 8
+   42+CFC1 9E                   db F_WRITE
+   43+CFC2 38 0B                jr c,.failed
+   44+CFC4 2A 71 CF             ld hl,(cfg_write_len)
+   45+CFC7 B7                   or a
+   46+CFC8 ED 42                sbc hl,bc
+   47+CFCA 20 03                jr nz,.failed
+   48+CFCC C3 C1 C7             jp cfg_esx_close
+   49+CFCF              .failed:
+   50+CFCF CD C1 C7             call cfg_esx_close
+   51+CFD2 37                   scf
+   52+CFD3 C9                   ret
+   53+CFD4              cfg_disk_remove:
+   54+CFD4 E5                   push hl
+   55+CFD5 DD E1                pop ix
+   56+CFD7 3A 42 9D             ld a,(DefaultDrive)
+   57+CFDA CF                   rst 8
+   58+CFDB AD                   db F_UNLINK
+   59+CFDC D0                   ret nc
+   60+CFDD FE 05                cp 5                    ; ENOENT is the only tolerated failure
+   61+CFDF C8                   ret z                   ; CP clears carry when A=5
+   62+CFE0 37                   scf
+   63+CFE1 C9                   ret
+   64+CFE2              cfg_disk_rename:
+   65+CFE2 E5                   push hl
+   66+CFE3 DD E1                pop ix
+   67+CFE5 3A 42 9D             ld a,(DefaultDrive)
+   68+CFE8 CF                   rst 8
+   69+CFE9 B0                   db #B0                  ; F_RENAME: IX=old name, DE=new name
+   70+CFEA C9                   ret
+   71+CFEB 73 61 72 61  cfg_tmp_name db "sara.tmp",0
+   71+CFEF 2E 74 6D 70
+   71+CFF3 00
+   72+CFF4 73 61 72 61  cfg_backup_name db "sara.bak",0
+   72+CFF8 2E 62 61 6B
+   72+CFFC 00
+   73+CFFD                      ELSE
+   74+CFFD ~            cfg_disk_write_tmp:
+   75+CFFD ~                    ld hl,cfg_tmp_name
+   76+CFFD ~                    call cfg_disk_remove
+   77+CFFD ~                    ret c
+   78+CFFD ~                    ld hl,header
+   79+CFFD ~                    ld de,header+1
+   80+CFFD ~                    ld bc,31
+   81+CFFD ~                    ld (hl),0
+   82+CFFD ~                    ldir
+   83+CFFD ~                    ld a,#80
+   84+CFFD ~                    ld (ident),a
+   85+CFFD ~                    ld a,3
+   86+CFFD ~                    ld (ftyp),a
+   87+CFFD ~                    ld hl,(cfg_write_len)
+   88+CFFD ~                    ld (flen),hl
+   89+CFFD ~                    ld (blen),hl
+   90+CFFD ~                    ld hl,cfg_tmp_name
+   91+CFFD ~                    ld de,fname
+   92+CFFD ~                    ld bc,10
+   93+CFFD ~                    ldir
+   94+CFFD ~                    ld ix,header
+   95+CFFD ~                    ld a,creatx
+   96+CFFD ~                    call bsdos
+   97+CFFD ~                    ccf
+   98+CFFD ~                    ret c
+   99+CFFD ~                    ld (cfg_disk_number),hl
+  100+CFFD ~                    ld hl,(cfg_write_len)
+  101+CFFD ~                    ld de,1023
+  102+CFFD ~                    add hl,de
+  103+CFFD ~                    ld a,h
+  104+CFFD ~                    rrca
+  105+CFFD ~                    rrca
+  106+CFFD ~                    and #3F
+  107+CFFD ~                    ld e,a
+  108+CFFD ~                    ld hl,(cfg_disk_number)
+  109+CFFD ~                    ld bc,0
+  110+CFFD ~                    ld ix,cfg_file_here
+  111+CFFD ~                    ld a,savex
+  112+CFFD ~                    call bsdos
+  113+CFFD ~                    ccf
+  114+CFFD ~                    ret c
+  115+CFFD ~                    ld bc,(cfg_disk_number)
+  116+CFFD ~                    ld ix,header
+  117+CFFD ~                    ld a,getsub
+  118+CFFD ~                    call bsdos
+  119+CFFD ~                    ccf
+  120+CFFD ~                    ret c
+  121+CFFD ~                    ld a,#B0
+  122+CFFD ~                    ld (ident),a
+  123+CFFD ~                    ld hl,(cfg_disk_number)
+  124+CFFD ~                    ld ix,header
+  125+CFFD ~                    ld a,owsub
+  126+CFFD ~                    call bsdos
+  127+CFFD ~                    ccf
+  128+CFFD ~                    ret
+  129+CFFD ~            ; Existing BS-DOS lookup uses ten-character padded filenames.
+  130+CFFD ~            cfg_disk_find:
+  131+CFFD ~                    ld e,#FF
+  132+CFFD ~                    ld a,seasx
+  133+CFFD ~                    call bsdos
+  134+CFFD ~                    jr nc,.error
+  135+CFFD ~                    jr nz,.missing
+  136+CFFD ~                    ld a,getcst
+  137+CFFD ~                    call bsdos
+  138+CFFD ~                    jr nc,.error
+  139+CFFD ~                    ccf
+  140+CFFD ~                    ret
+  141+CFFD ~            .missing:
+  142+CFFD ~                    xor a
+  143+CFFD ~                    scf
+  144+CFFD ~                    ret
+  145+CFFD ~            .error: ld a,1
+  146+CFFD ~                    scf
+  147+CFFD ~                    ret
+  148+CFFD ~            cfg_disk_remove:
+  149+CFFD ~                    call cfg_disk_find
+  150+CFFD ~                    jr c,.absent
+  151+CFFD ~                    ld b,h
+  152+CFFD ~                    ld c,l
+  153+CFFD ~                    ld a,erasex
+  154+CFFD ~                    call bsdos
+  155+CFFD ~                    ccf
+  156+CFFD ~                    ret
+  157+CFFD ~            .absent:
+  158+CFFD ~                    or a
+  159+CFFD ~                    ret z
+  160+CFFD ~                    scf
+  161+CFFD ~                    ret
+  162+CFFD ~            cfg_disk_rename:
+  163+CFFD ~                    push de
+  164+CFFD ~                    call cfg_disk_find
+  165+CFFD ~                    pop de
+  166+CFFD ~                    ret c
+  167+CFFD ~                    ld (cfg_disk_number),hl
+  168+CFFD ~                    push de
+  169+CFFD ~                    ld b,h
+  170+CFFD ~                    ld c,l
+  171+CFFD ~                    ld ix,header
+  172+CFFD ~                    ld a,getsub
+  173+CFFD ~                    call bsdos
+  174+CFFD ~                    pop hl
+  175+CFFD ~                    ccf
+  176+CFFD ~                    ret c
+  177+CFFD ~                    ld de,fname
+  178+CFFD ~                    ld bc,10
+  179+CFFD ~                    ldir
+  180+CFFD ~                    ld hl,(cfg_disk_number)
+  181+CFFD ~                    ld ix,header
+  182+CFFD ~                    ld a,owsub
+  183+CFFD ~                    call bsdos
+  184+CFFD ~                    ccf
+  185+CFFD ~                    ret
+  186+CFFD ~            cfg_disk_number dw 0
+  187+CFFD ~            cfg_tmp_name db "sara.tmp  "
+  188+CFFD ~            cfg_backup_name db "sara.bak  "
+  189+CFFD                      ENDIF
+  190+CFFD
+# file closed: cfg_write_bank.asm
+  396+CFFD
+# file closed: cfg_edit_bank.asm
+  697+CFFD
+  698+CFFD
+  699+CFFD              ;2) prace s TAPkou
+  700+CFFD                      IFDEF bs_dos
+  701+CFFD ~            work_tap	di
+  702+CFFD ~                    bit     6,(ix+3)
+  703+CFFD ~                    jr      z,.relocate
+  704+CFFD ~                    ld      hl,(item_counter)
+  705+CFFD ~                    ld      (dir_restore_item),hl
+  706+CFFD ~                    ld      a,(wind_curs_item)
+  707+CFFD ~                    ld      (dir_restore_row),a
+  708+CFFD ~            .relocate:
+  709+CFFD ~            		ld	hl,tapmaster_start
+  710+CFFD ~            		ld	de,#4000
+  711+CFFD ~            		push	de
+  712+CFFD ~            		ld	bc,tapmaster_len
+  713+CFFD ~            		ldir
+  714+CFFD ~            		ret				;JP to TAPmaster
+  715+CFFD ~            tapmaster_start	DISP	#4000
+  716+CFFD ~            tapmaster
+  717+CFFD ~            		include	"tapmaster.asm"		;here hand over to TAPmaster completely
+  718+CFFD ~            tapmaster_len	equ	$-tapmaster
+  719+CFFD ~                    ENT                     ; resume physical bank-6 assembly address
+  720+CFFD ~                    ASSERT $ == tapmaster_start+tapmaster_len
+  721+CFFD ~                    ASSERT tapmaster_len > 0
+  722+CFFD ~                    ASSERT #4000+tapmaster_len <= SPCKO-64
+  723+CFFD ~            ;to je cele pro TAPku
+  724+CFFD ~
+  725+CFFD ~            ; Idle menu on row 22. That row belongs to prompts/progress during actions;
+  726+CFFD ~            ; clear it before dispatching a key and restore settings on the next idle scan.
+  727+CFFD ~            tap_options_keyboard_bank:
+  728+CFFD ~                    call    tap_options_show
+  729+CFFD ~                    call    KEYSCAN
+  730+CFFD ~                    or      a
+  731+CFFD ~                    ret     z
+  732+CFFD ~                    push    af
+  733+CFFD ~                    call    clear_edit_zone
+  734+CFFD ~                    xor     a
+  735+CFFD ~                    ld      (tap_options_visible),a
+  736+CFFD ~                    pop     af
+  737+CFFD ~                    cp      ">"             ; SS+T in the existing INKEY table
+  738+CFFD ~                    jr      z,.delete
+  739+CFFD ~                    cp      "T"             ; CS+T; plain T remains the start-address input
+  740+CFFD ~                    ret     nz
+  741+CFFD ~                    ld      a,#40
+  742+CFFD ~                    jr      .toggle
+  743+CFFD ~            .delete ld      a,#20
+  744+CFFD ~            .toggle xor     (ix+3)
+  745+CFFD ~                    ld      (ix+3),a
+  746+CFFD ~                    xor     a               ; consume the toggle; no other main-loop action
+  747+CFFD ~                    ret
+  748+CFFD ~
+  749+CFFD ~            tap_options_show:
+  750+CFFD ~                    ld      a,(tap_options_visible)
+  751+CFFD ~                    or      a
+  752+CFFD ~                    ret     nz
+  753+CFFD ~                    call    clear_edit_zone ; remove any prompt/progress left by the action
+  754+CFFD ~                    ld      a,"N"
+  755+CFFD ~                    bit     5,(ix+3)
+  756+CFFD ~                    jr      z,.delete
+  757+CFFD ~                    ld      a,"Y"
+  758+CFFD ~            .delete ld      (tap_options_delete),a
+  759+CFFD ~                    ld      a,"Y"
+  760+CFFD ~                    bit     6,(ix+3)
+  761+CFFD ~                    jr      z,.run
+  762+CFFD ~                    ld      a,"N"
+  763+CFFD ~            .run    ld      (tap_options_run),a
+  764+CFFD ~                    ld      hl,txt_adr_edit_zone1
+  765+CFFD ~                    ld      de,tap_options_text
+  766+CFFD ~                    call    PRINTHL
+  767+CFFD ~                    ld      a,1
+  768+CFFD ~                    ld      (tap_options_visible),a
+  769+CFFD ~                    ret
+  770+CFFD ~            tap_options_visible db 0
+  771+CFFD ~            tap_options_text db "TAP: SS+T Delete="
+  772+CFFD ~            tap_options_delete db "Y"
+  773+CFFD ~                    db "  CS+T Run="
+  774+CFFD ~            tap_options_run db "Y",0
+  775+CFFD ~                    ASSERT $-tap_options_text-1 <= line_length
+  776+CFFD ~
+  777+CFFD ~            ;3) spusteni snapu SNA a Z80
+  778+CFFD ~            work_snap       ld	a,#63			;now jump into bsdos nmi menu and run snap
+  779+CFFD ~            		out	(23),a
+  780+CFFD ~
+  781+CFFD ~                    ; VER contains ASCII minor-version digits; bit 7 marks inverse text.
+  782+CFFD ~                    ld      a,(#26D2)
+  783+CFFD ~                    and     #7F
+  784+CFFD ~                    sub     "0"
+  785+CFFD ~                    cp      10
+  786+CFFD ~                    jr      nc,slb
+  787+CFFD ~                    ld      b,a
+  788+CFFD ~                    add     a,a
+  789+CFFD ~                    add     a,a
+  790+CFFD ~                    add     a,b
+  791+CFFD ~                    add     a,a             ; tens * 10
+  792+CFFD ~                    ld      b,a
+  793+CFFD ~                    ld      a,(#26D3)
+  794+CFFD ~                    and     #7F
+  795+CFFD ~                    sub     "0"
+  796+CFFD ~                    cp      10
+  797+CFFD ~                    jr      nc,slb
+  798+CFFD ~                    add     a,b
+  799+CFFD ~                    cp      65
+  800+CFFD ~                    jr      c,slb           ; accept 1.65..1.99, including 1.67
+  801+CFFD ~
+  802+CFFD ~            		ld	hl,(fnum)
+  803+CFFD ~            		ld	(#5aa0),hl		;file number
+  804+CFFD ~            		ld	sp,#57e2
+  805+CFFD ~            ;		jp	#d13			;load snap and JP back to nmi menu
+  806+CFFD ~            		jp	#11DD			;start snap autoload, v kodu nmi navesti SA6
+  807+CFFD ~
+  808+CFFD ~
+  809+CFFD ~            slb		ld	hl,txt_adr_edit_zone2
+  810+CFFD ~            		ld	de,nmi_not_found_txt
+  811+CFFD ~                            call    pts
+  812+CFFD ~                            jp      snap_not_found
+  813+CFFD ~
+  814+CFFD ~            nmi_not_found_txt db "Unsupported NMI menu",0
+  815+CFFD                      ENDIF
+  816+CFFD
+  817+CFFD              ; Local help shares CFG's disk reader and free bank-6 workspace.
+  818+CFFD              ; The distributed sara.hlp is assumed to fit, as requested by the user.
+  819+CFFD              help_bank:
+  820+CFFD 21 30 D0             ld      hl,help_name
+  821+D000                      IFDEF bs_dos
+  822+D000 ~                    call    file_exist+3
+  823+D000 ~                    jr      nz,.missing
+  824+D000 ~                    call    load_init
+  825+D000                      ELSE
+  826+D000 CD 61 C7             call    cfg_esx_open
+  827+D003 38 15                jr      c,.missing
+  828+D005                      ENDIF
+  829+D005 CD 51 C7             call    cfg_read_file.load_body
+  830+D008 38 10                jr      c,.missing
+  831+D00A DD 21 9D 8E          ld      ix,flag1
+  832+D00E 22 CF D2             ld      (text_local_base),hl
+  833+D011 ED 43 BF D2          ld      (text_length),bc
+  834+D015 CD ED D1             call    text_browse
+  835+D018 18 0D                jr      .restore_ui
+  836+D01A DD 21 9D 8E  .missing ld     ix,flag1
+  837+D01E 21 00 17             ld      hl,txt_adr_edit_zone2
+  838+D021 11 39 D0             ld      de,help_missing
+  839+D024 CD 58 82             call    pts
+  840+D027              .restore_ui
+  841+D027 CD 13 7D             call    cls_4000
+  842+D02A CD 69 88             call    print_screen_layout
+  843+D02D C3 52 7B             jp      print_title     ; directory is redrawn from fixed RAM after return
+  844+D030                      IFDEF bs_dos
+  845+D030 ~            help_name db "sara.hlp  "
+  846+D030                      ELSE
+  847+D030 73 61 72 61  help_name db "sara.hlp",0
+  847+D034 2E 68 6C 70
+  847+D038 00
+  848+D039                      ENDIF
+  849+D039 73 61 72 61  help_missing db "sara.hlp not found",0
+  849+D03D 2E 68 6C 70
+  849+D041 20 6E 6F 74
+  849+D045 20 66 6F 75
+  849+D049 6E 64 00
+  850+D04C
+  851+D04C                      INCLUDE "text_viewer_bank.asm"
 # file opened: text_viewer_bank.asm
-    1+CC1E              ; RAM 6: memory-only transfer, bounded ASCII viewer and history-free pagination.
-    2+CC1E              ; text_fill/text_receive temporarily unmap us and restore RAM 6 before RET.
-    3+CC1E              text_viewer_bank_start:
-    4+CC1E              text_viewer_control:
-    5+CC1E 21 00 00             ld      hl,0
-    6+CC21 22 A1 CE             ld      (text_local_base),hl ; FTP uses the four remote data banks
-    7+CC24 3E 01                ld      a,1
-    8+CC26 21 B0 8A             ld      hl,ftp_size
-    9+CC29 11 D5 00             ld      de,213
-   10+CC2C CD DE 7E             call    send_ftp_command
-   11+CC2F DA 08 CD             jp      c,.bad_size
-   12+CC32 11 D5 00             ld      de,213
-   13+CC35 B7                   or      a
-   14+CC36 ED 52                sbc     hl,de
-   15+CC38 C2 08 CD             jp      nz,.bad_size
-   16+CC3B 01 CC 8E             ld      bc,RX_buf+4
-   17+CC3E CD F6 7B             call    ConvRStr32       ; HL=high, DE=low
-   18+CC41 7C                   ld      a,h
-   19+CC42 B5                   or      l
-   20+CC43 32 9E CE             ld      (text_truncated),a
-   21+CC46 28 03                jr      z,.length
-   22+CC48 11 FF FF             ld      de,#FFFF
-   23+CC4B ED 53 91 CE  .length ld      (text_length),de
-   24+CC4F B7                   or      a
-   25+CC50 28 09                jr      z,.start
-   26+CC52 21 00 17             ld      hl,txt_adr_edit_zone2
-   27+CC55 11 3E CE             ld      de,text_large
-   28+CC58 CD 58 82             call    pts
-   29+CC5B 21 00 00     .start  ld      hl,0
-   30+CC5E 22 93 CE             ld      (text_pos),hl
-   31+CC61 CD A6 83             call    set_20mhz
-   32+CC64 2A 91 CE             ld      hl,(text_length)
-   33+CC67 7C                   ld      a,h
-   34+CC68 B5                   or      l
-   35+CC69 CA F3 CC             jp      z,.view_empty
-   36+CC6C CD 6F 80             call    enter_passive_mode
-   37+CC6F CD 1E 85             call    passive_receive_on
-   38+CC72 21 BB 8A             ld      hl,ftp_retr
-   39+CC75 37                   scf
-   40+CC76 CD B6 83             call    send_ftp_command_in_passive_mode
-   41+CC79 CD E9 90     .read   call    KEYSCAN
-   42+CC7C FE 62                cp      "b"
-   43+CC7E CA 05 CD             jp      z,.abort
-   44+CC81 2A 91 CE             ld      hl,(text_length)
-   45+CC84 ED 5B 93 CE          ld      de,(text_pos)
-   46+CC88 B7                   or      a
-   47+CC89 ED 52                sbc     hl,de
-   48+CC8B 28 44                jr      z,.complete
-   49+CC8D E5                   push    hl              ; target bytes still missing
-   50+CC8E CD 73 84             call    data_available_in_module_file
-   51+CC91 D1                   pop     de
-   52+CC92 DA 05 CD             jp      c,.abort        ; user cancellation during a temporary data pause
-   53+CC95 28 62                jr      z,.read_error
-   54+CC97 B7                   or      a
-   55+CC98 ED 52                sbc     hl,de
-   56+CC9A 19                   add     hl,de
-   57+CC9B 38 01                jr      c,.remaining
-   58+CC9D EB                   ex      de,hl
-   59+CC9E              .remaining                       ; HL=min(available, missing)
-   60+CC9E ED 5B 93 CE          ld      de,(text_pos)
-   61+CCA2 E5                   push    hl
-   62+CCA3 62                   ld      h,d
-   63+CCA4 6B                   ld      l,e
-   64+CCA5 7C                   ld      a,h
-   65+CCA6 E6 3F                and     #3F
-   66+CCA8 67                   ld      h,a
-   67+CCA9 01 00 40             ld      bc,#4000
-   68+CCAC EB                   ex      de,hl
-   69+CCAD 60                   ld      h,b
-   70+CCAE 69                   ld      l,c
-   71+CCAF B7                   or      a
-   72+CCB0 ED 52                sbc     hl,de           ; bytes left in current bank
-   73+CCB2 D1                   pop     de
-   74+CCB3 B7                   or      a
-   75+CCB4 ED 52                sbc     hl,de
-   76+CCB6 19                   add     hl,de
-   77+CCB7 38 01                jr      c,.request
-   78+CCB9 EB                   ex      de,hl
-   79+CCBA 44           .request ld     b,h
-   80+CCBB 4D                   ld      c,l
-   81+CCBC 2A 93 CE             ld      hl,(text_pos)
-   82+CCBF CD 17 73             call    text_receive
-   83+CCC2 38 35                jr      c,.read_error
-   84+CCC4 2A 93 CE             ld      hl,(text_pos)
-   85+CCC7 ED 5B 7E 68          ld      de,(rest_chunk)
-   86+CCCB 19                   add     hl,de
-   87+CCCC 22 93 CE             ld      (text_pos),hl
-   88+CCCF 18 A8                jr      .read
-   89+CCD1 3A 9E CE     .complete ld    a,(text_truncated)
-   90+CCD4 B7                   or      a
-   91+CCD5 20 19                jr      nz,.cut
-   92+CCD7 3A B4 8E             ld      a,(transfer_flag)
-   93+CCDA B7                   or      a
-   94+CCDB 28 0B                jr      z,.close
-   95+CCDD CD 05 85             call    ask_for_reply_in_passive_mode
-   96+CCE0 11 E2 00             ld      de,226
-   97+CCE3 B7                   or      a
-   98+CCE4 ED 52                sbc     hl,de
-   99+CCE6 20 11                jr      nz,.read_error
-  100+CCE8 CD 09 9F     .close  call    ftp_close_data
-  101+CCEB CD 1A 85             call    passive_receive_off
-  102+CCEE 18 03                jr      .view_empty
-  103+CCF0 CD B3 9E     .cut    call    ftp_abort_transfer ; truncated source: drain ABOR through NOOP barrier
-  104+CCF3              .view_empty
-  105+CCF3 CD A3 83             call    set_3_5mhz
-  106+CCF6 C3 BF CD             jp      text_browse
-  107+CCF9              .read_error
-  108+CCF9 CD B3 9E             call    ftp_abort_transfer
-  109+CCFC 21 00 17             ld      hl,txt_adr_edit_zone2
-  110+CCFF 11 68 CE             ld      de,text_failed
-  111+CD02 C3 58 82             jp      pts
-  112+CD05 C3 B3 9E     .abort  jp      ftp_abort_transfer
-  113+CD08              .bad_size
-  114+CD08 21 00 17             ld      hl,txt_adr_edit_zone2
-  115+CD0B 11 7D CE             ld      de,text_no_file
-  116+CD0E C3 58 82             jp      pts
-  117+CD11
-  118+CD11              ; Both scan-only and drawing use this exact page walker.
-  119+CD11              text_page:
-  120+CD11 21 00 00             ld      hl,0
-  121+CD14 22 95 CE             ld      (text_coords),hl
-  122+CD17 CD 74 CD     .next   call    text_get
-  123+CD1A D8                   ret     c
-  124+CD1B FE 0D                cp      13
-  125+CD1D 28 3C                jr      z,.cr
-  126+CD1F FE 0A                cp      10
-  127+CD21 28 42                jr      z,.newline
-  128+CD23 FE 09                cp      9
-  129+CD25 20 02                jr      nz,.ascii
-  130+CD27 3E 20                ld      a,32            ; tab occupies one column
-  131+CD29 FE 20        .ascii  cp      32
-  132+CD2B 38 04                jr      c,.dot
-  133+CD2D FE 7F                cp      127
-  134+CD2F 38 02                jr      c,.char
-  135+CD31 3E 2E        .dot    ld      a,"."
-  136+CD33 4F           .char   ld      c,a
-  137+CD34 2A 95 CE             ld      hl,(text_coords)
-  138+CD37 7D                   ld      a,l
-  139+CD38 FE 40                cp      text_columns
-  140+CD3A 38 0C                jr      c,.emit
-  141+CD3C 2E 00                ld      l,0
-  142+CD3E 24                   inc     h
-  143+CD3F 22 95 CE             ld      (text_coords),hl
-  144+CD42 7C                   ld      a,h
-  145+CD43 FE 18                cp      text_rows
-  146+CD45 CA B7 CD             jp      z,text_unget    ; next char belongs to next page
-  147+CD48 3A 9D CE     .emit   ld      a,(text_draw)
-  148+CD4B B7                   or      a
-  149+CD4C 28 04                jr      z,.advance
-  150+CD4E 79                   ld      a,c
-  151+CD4F CD 9F 92             call    CHAR
-  152+CD52 2A 95 CE     .advance ld     hl,(text_coords)
-  153+CD55 2C                   inc     l
-  154+CD56 22 95 CE             ld      (text_coords),hl
-  155+CD59 18 BC                jr      .next
-  156+CD5B CD 74 CD     .cr     call    text_get         ; consume CRLF together, even across banks/pages
-  157+CD5E 38 05                jr      c,.newline
-  158+CD60 FE 0A                cp      10
-  159+CD62 C4 B7 CD             call    nz,text_unget
-  160+CD65 2A 95 CE     .newline ld     hl,(text_coords)
-  161+CD68 2E 00                ld      l,0
-  162+CD6A 24                   inc     h
-  163+CD6B 22 95 CE             ld      (text_coords),hl
-  164+CD6E 7C                   ld      a,h
-  165+CD6F FE 18                cp      text_rows
-  166+CD71 C8                   ret     z
-  167+CD72 18 A3                jr      .next
-  168+CD74
-  169+CD74              text_get:
-  170+CD74 2A 93 CE             ld      hl,(text_pos)
-  171+CD77 ED 5B 91 CE          ld      de,(text_length)
-  172+CD7B B7                   or      a
-  173+CD7C ED 52                sbc     hl,de
-  174+CD7E 30 35                jr      nc,.eof
-  175+CD80 19                   add     hl,de
-  176+CD81 ED 5B A1 CE          ld      de,(text_local_base)
-  177+CD85 7A                   ld      a,d
-  178+CD86 B3                   or      e
-  179+CD87 28 06                jr      z,.remote
-  180+CD89 E5                   push    hl
-  181+CD8A 19                   add     hl,de
-  182+CD8B 7E                   ld      a,(hl)          ; local help is already in this program bank
-  183+CD8C E1                   pop     hl
-  184+CD8D 18 20                jr      .advance
-  185+CD8F              .remote
-  186+CD8F ED 5B 9F CE          ld      de,(text_cache_page) ; D=logical high byte, E=0 if valid
-  187+CD93 7B                   ld      a,e
-  188+CD94 B7                   or      a
-  189+CD95 20 04                jr      nz,.fill
-  190+CD97 7A                   ld      a,d
-  191+CD98 BC                   cp      h
-  192+CD99 28 0A                jr      z,.cached
-  193+CD9B 54           .fill   ld      d,h
-  194+CD9C 1E 00                ld      e,0
-  195+CD9E ED 53 9F CE          ld      (text_cache_page),de
-  196+CDA2 CD 02 73             call    text_fill
-  197+CDA5 E5           .cached push    hl
-  198+CDA6 5D                   ld      e,l
-  199+CDA7 16 00                ld      d,0
-  200+CDA9 21 C8 8F             ld      hl,INPBUFF
-  201+CDAC 19                   add     hl,de
-  202+CDAD 7E                   ld      a,(hl)
-  203+CDAE E1                   pop     hl
-  204+CDAF              .advance
-  205+CDAF 23                   inc     hl
-  206+CDB0 22 93 CE             ld      (text_pos),hl
-  207+CDB3 B7                   or      a
-  208+CDB4 C9                   ret
-  209+CDB5 37           .eof    scf
-  210+CDB6 C9                   ret
-  211+CDB7              text_unget:
-  212+CDB7 2A 93 CE             ld      hl,(text_pos)
-  213+CDBA 2B                   dec     hl
-  214+CDBB 22 93 CE             ld      (text_pos),hl
-  215+CDBE C9                   ret
-  216+CDBF
-  217+CDBF              text_browse:
-  218+CDBF 21 FF FF             ld      hl,#FFFF
-  219+CDC2 22 9F CE             ld      (text_cache_page),hl ; previous file/name may still be in INPBUFF
-  220+CDC5 21 00 00             ld      hl,0
-  221+CDC8 22 97 CE             ld      (text_start),hl
-  222+CDCB CD A6 83     .draw   call    set_20mhz
-  223+CDCE 2A 97 CE             ld      hl,(text_start)
-  224+CDD1 22 93 CE             ld      (text_pos),hl
-  225+CDD4 CD 13 7D             call    cls_4000
-  226+CDD7 3E 01                ld      a,1
-  227+CDD9 32 9D CE             ld      (text_draw),a
-  228+CDDC CD 11 CD             call    text_page
-  229+CDDF 2A 93 CE             ld      hl,(text_pos)
-  230+CDE2 22 99 CE             ld      (text_next),hl
-  231+CDE5 CD A3 83             call    set_3_5mhz       ; keyboard debounce runs at the usual speed
-  232+CDE8 CD E9 90     .key    call    KEYSCAN
-  233+CDEB FE 01                cp      1               ; BREAK
-  234+CDED 28 48                jr      z,.exit
-  235+CDEF FE 09                cp      9               ; right: next screen
-  236+CDF1 28 32                jr      z,.down
-  237+CDF3 FE 08                cp      8               ; left: previous screen
-  238+CDF5 20 F1                jr      nz,.key
-  239+CDF7 2A 97 CE             ld      hl,(text_start)
-  240+CDFA 7C                   ld      a,h
-  241+CDFB B5                   or      l
-  242+CDFC 28 EA                jr      z,.key
-  243+CDFE CD A6 83             call    set_20mhz       ; accelerate history-free backward rescan
-  244+CE01 AF                   xor     a
-  245+CE02 32 9D CE             ld      (text_draw),a
-  246+CE05 21 00 00             ld      hl,0
-  247+CE08 22 93 CE             ld      (text_pos),hl
-  248+CE0B 2A 93 CE     .scan   ld      hl,(text_pos)
-  249+CE0E 22 9B CE             ld      (text_candidate),hl
-  250+CE11 CD 11 CD             call    text_page
-  251+CE14 2A 93 CE             ld      hl,(text_pos)
-  252+CE17 ED 5B 97 CE          ld      de,(text_start)
-  253+CE1B B7                   or      a
-  254+CE1C ED 52                sbc     hl,de
-  255+CE1E 38 EB                jr      c,.scan
-  256+CE20 2A 9B CE             ld      hl,(text_candidate)
-  257+CE23 18 0D                jr      .select
-  258+CE25 2A 99 CE     .down   ld      hl,(text_next)
-  259+CE28 ED 5B 91 CE          ld      de,(text_length)
-  260+CE2C B7                   or      a
-  261+CE2D ED 52                sbc     hl,de
-  262+CE2F 30 B7                jr      nc,.key
-  263+CE31 19                   add     hl,de
-  264+CE32 22 97 CE     .select ld      (text_start),hl
-  265+CE35 18 94                jr      .draw
-  266+CE37 CD 5C 94     .exit   call    inkey            ; do not let a held BREAK navigate to parent
-  267+CE3A B7                   or      a
-  268+CE3B 20 FA                jr      nz,.exit
-  269+CE3D C9                   ret
-  270+CE3E
-  271+CE3E                      IFDEF hgfx64x24
-  272+CE3E ~            text_columns equ max_chars
-  273+CE3E ~            text_rows equ max_lines
-  274+CE3E                      ELSE
-  275+CE3E              text_columns equ 64
-  276+CE3E              text_rows equ 24
-  277+CE3E                      ENDIF
-  278+CE3E 46 69 6C 65  text_large db "File >65535 B. Showing first 65535 bytes.",0
-  278+CE42 20 3E 36 35
-  278+CE46 35 33 35 20
-  278+CE4A 42 2E 20 53
-  278+CE4E 68 6F 77 69
-  278+CE52 6E 67 20 66
-  278+CE56 69 72 73 74
-  278+CE5A 20 36 35 35
-  278+CE5E 33 35 20 62
-  278+CE62 79 74 65 73
-  278+CE66 2E 00
-  279+CE68 54 65 78 74  text_failed db "Text download failed",0
-  279+CE6C 20 64 6F 77
-  279+CE70 6E 6C 6F 61
-  279+CE74 64 20 66 61
-  279+CE78 69 6C 65 64
-  279+CE7C 00
-  280+CE7D 4E 6F 74 20  text_no_file db "Not a readable file",0
-  280+CE81 61 20 72 65
-  280+CE85 61 64 61 62
-  280+CE89 6C 65 20 66
-  280+CE8D 69 6C 65 00
-  281+CE91 00 00        text_length dw 0
-  282+CE93 00 00        text_pos dw 0
-  283+CE95 00 00        text_coords dw 0
-  284+CE97 00 00        text_start dw 0
-  285+CE99 00 00        text_next dw 0
-  286+CE9B 00 00        text_candidate dw 0
-  287+CE9D 00           text_draw db 0
-  288+CE9E 00           text_truncated db 0
-  289+CE9F FF FF        text_cache_page dw #FFFF
-  290+CEA1 00 00        text_local_base dw 0
-  291+CEA3              text_viewer_bank_len equ $-text_viewer_bank_start
-  292+CEA3
+    1+D04C              ; RAM 6: memory-only transfer, bounded ASCII viewer and history-free pagination.
+    2+D04C              ; text_fill/text_receive temporarily unmap us and restore RAM 6 before RET.
+    3+D04C              text_viewer_bank_start:
+    4+D04C              text_viewer_control:
+    5+D04C 21 00 00             ld      hl,0
+    6+D04F 22 CF D2             ld      (text_local_base),hl ; FTP uses the four remote data banks
+    7+D052 3E 01                ld      a,1
+    8+D054 21 B0 8A             ld      hl,ftp_size
+    9+D057 11 D5 00             ld      de,213
+   10+D05A CD DE 7E             call    send_ftp_command
+   11+D05D DA 36 D1             jp      c,.bad_size
+   12+D060 11 D5 00             ld      de,213
+   13+D063 B7                   or      a
+   14+D064 ED 52                sbc     hl,de
+   15+D066 C2 36 D1             jp      nz,.bad_size
+   16+D069 01 CC 8E             ld      bc,RX_buf+4
+   17+D06C CD F6 7B             call    ConvRStr32       ; HL=high, DE=low
+   18+D06F 7C                   ld      a,h
+   19+D070 B5                   or      l
+   20+D071 32 CC D2             ld      (text_truncated),a
+   21+D074 28 03                jr      z,.length
+   22+D076 11 FF FF             ld      de,#FFFF
+   23+D079 ED 53 BF D2  .length ld      (text_length),de
+   24+D07D B7                   or      a
+   25+D07E 28 09                jr      z,.start
+   26+D080 21 00 17             ld      hl,txt_adr_edit_zone2
+   27+D083 11 6C D2             ld      de,text_large
+   28+D086 CD 58 82             call    pts
+   29+D089 21 00 00     .start  ld      hl,0
+   30+D08C 22 C1 D2             ld      (text_pos),hl
+   31+D08F CD A6 83             call    set_20mhz
+   32+D092 2A BF D2             ld      hl,(text_length)
+   33+D095 7C                   ld      a,h
+   34+D096 B5                   or      l
+   35+D097 CA 21 D1             jp      z,.view_empty
+   36+D09A CD 6F 80             call    enter_passive_mode
+   37+D09D CD 1E 85             call    passive_receive_on
+   38+D0A0 21 BB 8A             ld      hl,ftp_retr
+   39+D0A3 37                   scf
+   40+D0A4 CD B6 83             call    send_ftp_command_in_passive_mode
+   41+D0A7 CD E9 90     .read   call    KEYSCAN
+   42+D0AA FE 62                cp      "b"
+   43+D0AC CA 33 D1             jp      z,.abort
+   44+D0AF 2A BF D2             ld      hl,(text_length)
+   45+D0B2 ED 5B C1 D2          ld      de,(text_pos)
+   46+D0B6 B7                   or      a
+   47+D0B7 ED 52                sbc     hl,de
+   48+D0B9 28 44                jr      z,.complete
+   49+D0BB E5                   push    hl              ; target bytes still missing
+   50+D0BC CD 73 84             call    data_available_in_module_file
+   51+D0BF D1                   pop     de
+   52+D0C0 DA 33 D1             jp      c,.abort        ; user cancellation during a temporary data pause
+   53+D0C3 28 62                jr      z,.read_error
+   54+D0C5 B7                   or      a
+   55+D0C6 ED 52                sbc     hl,de
+   56+D0C8 19                   add     hl,de
+   57+D0C9 38 01                jr      c,.remaining
+   58+D0CB EB                   ex      de,hl
+   59+D0CC              .remaining                       ; HL=min(available, missing)
+   60+D0CC ED 5B C1 D2          ld      de,(text_pos)
+   61+D0D0 E5                   push    hl
+   62+D0D1 62                   ld      h,d
+   63+D0D2 6B                   ld      l,e
+   64+D0D3 7C                   ld      a,h
+   65+D0D4 E6 3F                and     #3F
+   66+D0D6 67                   ld      h,a
+   67+D0D7 01 00 40             ld      bc,#4000
+   68+D0DA EB                   ex      de,hl
+   69+D0DB 60                   ld      h,b
+   70+D0DC 69                   ld      l,c
+   71+D0DD B7                   or      a
+   72+D0DE ED 52                sbc     hl,de           ; bytes left in current bank
+   73+D0E0 D1                   pop     de
+   74+D0E1 B7                   or      a
+   75+D0E2 ED 52                sbc     hl,de
+   76+D0E4 19                   add     hl,de
+   77+D0E5 38 01                jr      c,.request
+   78+D0E7 EB                   ex      de,hl
+   79+D0E8 44           .request ld     b,h
+   80+D0E9 4D                   ld      c,l
+   81+D0EA 2A C1 D2             ld      hl,(text_pos)
+   82+D0ED CD 17 73             call    text_receive
+   83+D0F0 38 35                jr      c,.read_error
+   84+D0F2 2A C1 D2             ld      hl,(text_pos)
+   85+D0F5 ED 5B 7E 68          ld      de,(rest_chunk)
+   86+D0F9 19                   add     hl,de
+   87+D0FA 22 C1 D2             ld      (text_pos),hl
+   88+D0FD 18 A8                jr      .read
+   89+D0FF 3A CC D2     .complete ld    a,(text_truncated)
+   90+D102 B7                   or      a
+   91+D103 20 19                jr      nz,.cut
+   92+D105 3A B4 8E             ld      a,(transfer_flag)
+   93+D108 B7                   or      a
+   94+D109 28 0B                jr      z,.close
+   95+D10B CD 05 85             call    ask_for_reply_in_passive_mode
+   96+D10E 11 E2 00             ld      de,226
+   97+D111 B7                   or      a
+   98+D112 ED 52                sbc     hl,de
+   99+D114 20 11                jr      nz,.read_error
+  100+D116 CD 09 9F     .close  call    ftp_close_data
+  101+D119 CD 1A 85             call    passive_receive_off
+  102+D11C 18 03                jr      .view_empty
+  103+D11E CD B3 9E     .cut    call    ftp_abort_transfer ; truncated source: drain ABOR through NOOP barrier
+  104+D121              .view_empty
+  105+D121 CD A3 83             call    set_3_5mhz
+  106+D124 C3 ED D1             jp      text_browse
+  107+D127              .read_error
+  108+D127 CD B3 9E             call    ftp_abort_transfer
+  109+D12A 21 00 17             ld      hl,txt_adr_edit_zone2
+  110+D12D 11 96 D2             ld      de,text_failed
+  111+D130 C3 58 82             jp      pts
+  112+D133 C3 B3 9E     .abort  jp      ftp_abort_transfer
+  113+D136              .bad_size
+  114+D136 21 00 17             ld      hl,txt_adr_edit_zone2
+  115+D139 11 AB D2             ld      de,text_no_file
+  116+D13C C3 58 82             jp      pts
+  117+D13F
+  118+D13F              ; Both scan-only and drawing use this exact page walker.
+  119+D13F              text_page:
+  120+D13F 21 00 00             ld      hl,0
+  121+D142 22 C3 D2             ld      (text_coords),hl
+  122+D145 CD A2 D1     .next   call    text_get
+  123+D148 D8                   ret     c
+  124+D149 FE 0D                cp      13
+  125+D14B 28 3C                jr      z,.cr
+  126+D14D FE 0A                cp      10
+  127+D14F 28 42                jr      z,.newline
+  128+D151 FE 09                cp      9
+  129+D153 20 02                jr      nz,.ascii
+  130+D155 3E 20                ld      a,32            ; tab occupies one column
+  131+D157 FE 20        .ascii  cp      32
+  132+D159 38 04                jr      c,.dot
+  133+D15B FE 7F                cp      127
+  134+D15D 38 02                jr      c,.char
+  135+D15F 3E 2E        .dot    ld      a,"."
+  136+D161 4F           .char   ld      c,a
+  137+D162 2A C3 D2             ld      hl,(text_coords)
+  138+D165 7D                   ld      a,l
+  139+D166 FE 40                cp      text_columns
+  140+D168 38 0C                jr      c,.emit
+  141+D16A 2E 00                ld      l,0
+  142+D16C 24                   inc     h
+  143+D16D 22 C3 D2             ld      (text_coords),hl
+  144+D170 7C                   ld      a,h
+  145+D171 FE 18                cp      text_rows
+  146+D173 CA E5 D1             jp      z,text_unget    ; next char belongs to next page
+  147+D176 3A CB D2     .emit   ld      a,(text_draw)
+  148+D179 B7                   or      a
+  149+D17A 28 04                jr      z,.advance
+  150+D17C 79                   ld      a,c
+  151+D17D CD 9F 92             call    CHAR
+  152+D180 2A C3 D2     .advance ld     hl,(text_coords)
+  153+D183 2C                   inc     l
+  154+D184 22 C3 D2             ld      (text_coords),hl
+  155+D187 18 BC                jr      .next
+  156+D189 CD A2 D1     .cr     call    text_get         ; consume CRLF together, even across banks/pages
+  157+D18C 38 05                jr      c,.newline
+  158+D18E FE 0A                cp      10
+  159+D190 C4 E5 D1             call    nz,text_unget
+  160+D193 2A C3 D2     .newline ld     hl,(text_coords)
+  161+D196 2E 00                ld      l,0
+  162+D198 24                   inc     h
+  163+D199 22 C3 D2             ld      (text_coords),hl
+  164+D19C 7C                   ld      a,h
+  165+D19D FE 18                cp      text_rows
+  166+D19F C8                   ret     z
+  167+D1A0 18 A3                jr      .next
+  168+D1A2
+  169+D1A2              text_get:
+  170+D1A2 2A C1 D2             ld      hl,(text_pos)
+  171+D1A5 ED 5B BF D2          ld      de,(text_length)
+  172+D1A9 B7                   or      a
+  173+D1AA ED 52                sbc     hl,de
+  174+D1AC 30 35                jr      nc,.eof
+  175+D1AE 19                   add     hl,de
+  176+D1AF ED 5B CF D2          ld      de,(text_local_base)
+  177+D1B3 7A                   ld      a,d
+  178+D1B4 B3                   or      e
+  179+D1B5 28 06                jr      z,.remote
+  180+D1B7 E5                   push    hl
+  181+D1B8 19                   add     hl,de
+  182+D1B9 7E                   ld      a,(hl)          ; local help is already in this program bank
+  183+D1BA E1                   pop     hl
+  184+D1BB 18 20                jr      .advance
+  185+D1BD              .remote
+  186+D1BD ED 5B CD D2          ld      de,(text_cache_page) ; D=logical high byte, E=0 if valid
+  187+D1C1 7B                   ld      a,e
+  188+D1C2 B7                   or      a
+  189+D1C3 20 04                jr      nz,.fill
+  190+D1C5 7A                   ld      a,d
+  191+D1C6 BC                   cp      h
+  192+D1C7 28 0A                jr      z,.cached
+  193+D1C9 54           .fill   ld      d,h
+  194+D1CA 1E 00                ld      e,0
+  195+D1CC ED 53 CD D2          ld      (text_cache_page),de
+  196+D1D0 CD 02 73             call    text_fill
+  197+D1D3 E5           .cached push    hl
+  198+D1D4 5D                   ld      e,l
+  199+D1D5 16 00                ld      d,0
+  200+D1D7 21 C8 8F             ld      hl,INPBUFF
+  201+D1DA 19                   add     hl,de
+  202+D1DB 7E                   ld      a,(hl)
+  203+D1DC E1                   pop     hl
+  204+D1DD              .advance
+  205+D1DD 23                   inc     hl
+  206+D1DE 22 C1 D2             ld      (text_pos),hl
+  207+D1E1 B7                   or      a
+  208+D1E2 C9                   ret
+  209+D1E3 37           .eof    scf
+  210+D1E4 C9                   ret
+  211+D1E5              text_unget:
+  212+D1E5 2A C1 D2             ld      hl,(text_pos)
+  213+D1E8 2B                   dec     hl
+  214+D1E9 22 C1 D2             ld      (text_pos),hl
+  215+D1EC C9                   ret
+  216+D1ED
+  217+D1ED              text_browse:
+  218+D1ED 21 FF FF             ld      hl,#FFFF
+  219+D1F0 22 CD D2             ld      (text_cache_page),hl ; previous file/name may still be in INPBUFF
+  220+D1F3 21 00 00             ld      hl,0
+  221+D1F6 22 C5 D2             ld      (text_start),hl
+  222+D1F9 CD A6 83     .draw   call    set_20mhz
+  223+D1FC 2A C5 D2             ld      hl,(text_start)
+  224+D1FF 22 C1 D2             ld      (text_pos),hl
+  225+D202 CD 13 7D             call    cls_4000
+  226+D205 3E 01                ld      a,1
+  227+D207 32 CB D2             ld      (text_draw),a
+  228+D20A CD 3F D1             call    text_page
+  229+D20D 2A C1 D2             ld      hl,(text_pos)
+  230+D210 22 C7 D2             ld      (text_next),hl
+  231+D213 CD A3 83             call    set_3_5mhz       ; keyboard debounce runs at the usual speed
+  232+D216 CD E9 90     .key    call    KEYSCAN
+  233+D219 FE 01                cp      1               ; BREAK
+  234+D21B 28 48                jr      z,.exit
+  235+D21D FE 09                cp      9               ; right: next screen
+  236+D21F 28 32                jr      z,.down
+  237+D221 FE 08                cp      8               ; left: previous screen
+  238+D223 20 F1                jr      nz,.key
+  239+D225 2A C5 D2             ld      hl,(text_start)
+  240+D228 7C                   ld      a,h
+  241+D229 B5                   or      l
+  242+D22A 28 EA                jr      z,.key
+  243+D22C CD A6 83             call    set_20mhz       ; accelerate history-free backward rescan
+  244+D22F AF                   xor     a
+  245+D230 32 CB D2             ld      (text_draw),a
+  246+D233 21 00 00             ld      hl,0
+  247+D236 22 C1 D2             ld      (text_pos),hl
+  248+D239 2A C1 D2     .scan   ld      hl,(text_pos)
+  249+D23C 22 C9 D2             ld      (text_candidate),hl
+  250+D23F CD 3F D1             call    text_page
+  251+D242 2A C1 D2             ld      hl,(text_pos)
+  252+D245 ED 5B C5 D2          ld      de,(text_start)
+  253+D249 B7                   or      a
+  254+D24A ED 52                sbc     hl,de
+  255+D24C 38 EB                jr      c,.scan
+  256+D24E 2A C9 D2             ld      hl,(text_candidate)
+  257+D251 18 0D                jr      .select
+  258+D253 2A C7 D2     .down   ld      hl,(text_next)
+  259+D256 ED 5B BF D2          ld      de,(text_length)
+  260+D25A B7                   or      a
+  261+D25B ED 52                sbc     hl,de
+  262+D25D 30 B7                jr      nc,.key
+  263+D25F 19                   add     hl,de
+  264+D260 22 C5 D2     .select ld      (text_start),hl
+  265+D263 18 94                jr      .draw
+  266+D265 CD 5C 94     .exit   call    inkey            ; do not let a held BREAK navigate to parent
+  267+D268 B7                   or      a
+  268+D269 20 FA                jr      nz,.exit
+  269+D26B C9                   ret
+  270+D26C
+  271+D26C                      IFDEF hgfx64x24
+  272+D26C ~            text_columns equ max_chars
+  273+D26C ~            text_rows equ max_lines
+  274+D26C                      ELSE
+  275+D26C              text_columns equ 64
+  276+D26C              text_rows equ 24
+  277+D26C                      ENDIF
+  278+D26C 46 69 6C 65  text_large db "File >65535 B. Showing first 65535 bytes.",0
+  278+D270 20 3E 36 35
+  278+D274 35 33 35 20
+  278+D278 42 2E 20 53
+  278+D27C 68 6F 77 69
+  278+D280 6E 67 20 66
+  278+D284 69 72 73 74
+  278+D288 20 36 35 35
+  278+D28C 33 35 20 62
+  278+D290 79 74 65 73
+  278+D294 2E 00
+  279+D296 54 65 78 74  text_failed db "Text download failed",0
+  279+D29A 20 64 6F 77
+  279+D29E 6E 6C 6F 61
+  279+D2A2 64 20 66 61
+  279+D2A6 69 6C 65 64
+  279+D2AA 00
+  280+D2AB 4E 6F 74 20  text_no_file db "Not a readable file",0
+  280+D2AF 61 20 72 65
+  280+D2B3 61 64 61 62
+  280+D2B7 6C 65 20 66
+  280+D2BB 69 6C 65 00
+  281+D2BF 00 00        text_length dw 0
+  282+D2C1 00 00        text_pos dw 0
+  283+D2C3 00 00        text_coords dw 0
+  284+D2C5 00 00        text_start dw 0
+  285+D2C7 00 00        text_next dw 0
+  286+D2C9 00 00        text_candidate dw 0
+  287+D2CB 00           text_draw db 0
+  288+D2CC 00           text_truncated db 0
+  289+D2CD FF FF        text_cache_page dw #FFFF
+  290+D2CF 00 00        text_local_base dw 0
+  291+D2D1              text_viewer_bank_len equ $-text_viewer_bank_start
+  292+D2D1
 # file closed: text_viewer_bank.asm
-  835+CEA3
-  836+CEA3              cfg_file_here equ program_page_end
-  837+CEA3              cfg_capacity equ #FFFF-cfg_file_here  ; last byte reserved for zero terminator
-  838+CEA3                      ASSERT cfg_capacity > 0
-  839+CEA3
+  852+D2D1
+  853+D2D1              ; Docasna data pouze v pracovni oblasti banky 6, neukladaji se do TAPu.
+  854+D2D1              cfg_snapshot equ program_page_end
+  855+D2D1              cfg_record equ cfg_snapshot+256
+  856+D2D1              cfg_file_here equ cfg_record+288
+  857+D2D1              cfg_capacity equ #FC00-cfg_file_here ; rezerva na posledni 1KB sektor BS-DOS
+  858+D2D1                      ASSERT cfg_capacity > 0
+  859+D2D1
 # file closed: 2nd_program_bank.asm
-10004+CEA3              program_page_end:
-10005+CEA3              program_page_len equ program_page_end-program_page_start
-10006+CEA3                      PAGE 0
-10007+CEA3
+10004+D2D1              program_page_end:
+10005+D2D1              program_page_len equ program_page_end-program_page_start
+10006+D2D1                      PAGE 0
+10007+D2D1
 # file closed: sarah_ftp_client.asm
-    7 CEA3              	EMPTYTAP "SARAH12ESX.tap"
-    8 CEA3              	SAVETAP "SARAH12ESX.tap",CODE,"SAR12ESX",start_address,total_len
-    9 CEA3                      DEFINE SARA_TAP_FILE "SARA_ESX_LOADER.tap"
-   10 CEA3                      INCLUDE "sara_tap.asm"
+    7 D2D1              	EMPTYTAP "SARAH12ESX.tap"
+    8 D2D1              	SAVETAP "SARAH12ESX.tap",CODE,"SAR12ESX",start_address,total_len
+    9 D2D1                      DEFINE SARA_TAP_FILE "SARA_ESX_LOADER.tap"
+   10 D2D1                      INCLUDE "sara_tap.asm"
 # file opened: sara_tap.asm
-    1+CEA3              ; Combined Sarah 128 tape. Include after assembling the main code and bank 6.
-    2+CEA3              ; program_page_len must describe actual data assembled at #C000 in bank 6.
-    3+CEA3                      ASSERT program_page == 6
-    4+CEA3                      ASSERT program_page_len > 0
-    5+CEA3                      ASSERT program_page_len <= #4000
-    6+CEA3
-    7+CEA3                      INCLUDE "sara_loader.asm"
+    1+D2D1              ; Combined Sarah 128 tape. Include after assembling the main code and bank 6.
+    2+D2D1              ; program_page_len must describe actual data assembled at #C000 in bank 6.
+    3+D2D1                      ASSERT program_page == 6
+    4+D2D1                      ASSERT program_page_len > 0
+    5+D2D1                      ASSERT program_page_len <= #4000
+    6+D2D1
+    7+D2D1                      INCLUDE "sara_loader.asm"
 # file opened: sara_loader.asm
-    1+CEA3              ; Tokenized ZX Spectrum BASIC loader; standalone build contains BASIC only.
-    2+CEA3              ; sara_tap.asm includes this file and then appends the two CODE blocks.
-    3+CEA3              ; 10 CLEAR 24575: LOAD "SARA1" CODE 24576: OUT 32765,22: LOAD "SARA2" CODE 49152: OUT 32765,16: RANDOMIZE USR 24576
-    4+CEA3              ; Build: sjasmplus sara_loader.asm
-    5+CEA3
-    6+CEA3                      DEVICE ZXSPECTRUM128
-    7+CEA3                      ORG #5CCB
+    1+D2D1              ; Tokenized ZX Spectrum BASIC loader; standalone build contains BASIC only.
+    2+D2D1              ; sara_tap.asm includes this file and then appends the two CODE blocks.
+    3+D2D1              ; 10 CLEAR 24575: LOAD "SARA1" CODE 24576: OUT 32765,22: LOAD "SARA2" CODE 49152: OUT 32765,16: RANDOMIZE USR 24576
+    4+D2D1              ; Build: sjasmplus sara_loader.asm
+    5+D2D1
+    6+D2D1                      DEVICE ZXSPECTRUM128
+    7+D2D1                      ORG #5CCB
     8+5CCB
     9+5CCB                      IFNDEF SARA_TAP_FILE
    10+5CCB ~                    DEFINE SARA_TAP_FILE "SARA_LOADER.tap"
