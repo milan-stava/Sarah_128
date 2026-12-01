@@ -1,3 +1,112 @@
+## 1. 12. 2026: schvalen commit a push oprav adresare
+
+Uzivatel zadal commit+push s poznamkou o opravene chybe LISTfull.
+Zahrnuty obe overene opravy: jediny prvni vypis a korektni ukonceni plneho
+bufferu; zdroje, testy a oba DOS buildy. BIOS beze zmeny.
+Overeni popsano nize: testy prosly, uzivatel potvrdil provoz bez chyby
+v LMN i nasledny pohyb/R. Hledani I v LISTfull zustava zname odlozene
+omezeni. Diagnosticke terminalove zaznamy zustavaji pouze lokalni.
+Dalsi krok: dokoncit commit/push a overit vzdaleny HEAD; pak predlozit
+ulozene namety dalsich funkci, zatim zadne nove funkce neimplementovat.
+
+## 1. 12. 2026: nasledny test OK, hledani v LISTfull odlozeno
+
+Na vyzvu overit pohyb a R po plnem LISTfull uzivatel odpovida, ze je to OK.
+Soucasne hlasi, ze I nic nenaslo. Vyslovne chce LISTfull zatim ponechat
+stranou; parsovani/hledani tohoto malo pouzivaneho rezimu ted neupravovat
+kvuli velikosti kodu. Pricinu neuspesneho I jsme v tomto kroku nezkoumali;
+nelze ji oznacit za prokazanou chybu parsovani.
+Oprava korektniho ukonceni plneho bufferu zustava zachovana. Zadna dalsi
+zmena kodu ani buildu. Dalsi krok: vyckat na dalsi pozadavek; pripadny
+commit/push obou oprav (prvni vypis a plny buffer) zatim neni vyzadan.
+Stahovani na emulovanou SD take zustava odlozene.
+
+## 1. 12. 2026: uzivatel potvrzuje LISTfull bez chyby
+
+Po oprave plneho adresaroveho bufferu uzivatel hlasi: zadnou chybu uz
+nehlasi. Opravu ponechat beze zmeny; predchozi buildy a testy plati.
+V tomto potvrzeni nebyl explicitne popsany text Transfer incomplete ani
+nasledne R/navigace, proto je neoznacujeme jako zvlast overene.
+Dalsi krok: podle dalsi domluvy pripadne overit navigaci a opetovne R po
+plnem LISTfull; commit/push oprav zatim nebyl vyzadan ani proveden.
+Odlozene stahovani na emulovanou SD zatim neresit, na realnem stroji funguje.
+
+## 1. 12. 2026: LISTfull pri plne RAM opraven, pripraveno k overeni
+
+Pozadavek: polozku, ktera se nevejde, zahodit; zachovat kompletni predchozi
+polozky a zobrazit Transfer incomplete. Ukoncit pouze prenos, ne Saru.
+Hotovo: dr5_all odecita precteny bajt z DE pred testem konce banky.
+Stavajici marker 00 00 zrusi nepotvrzenou polozku. dr_dir_full pak pres
+menu_bank_call (C=9) vola dir_full_finish_bank ve strance 6: presne docte
+zbytek aktualniho CIPRECVDATA a jeho OK, zrusi dr_reply_pending a pouzije
+existujici ftp_abort_transfer (ABOR/NOOP barrier, close, pasivni rezim off).
+Vraci se pres pevnou RAM do puvodni banky a zobrazi seznam/status3 bez
+opakovaneho zavirani datoveho socketu. Bez zmeny BIOSu.
+Velikost: +5 B pevny kod, +23 B banka6 (BSD i ESX); padding hlavniho TAP
+beze zmeny. Oprava prvniho dvojiteho vypisu zachovana a uzivatelem overena.
+Overeni: oba buildy 0 chyb/varovani; directory_full 1032 kontrol na DOS
+(bankovani, full pri hlavicce/datech/paticce, zbytek 0/15/2047 B vcetne
+binarniho OK/ERROR, ABOR odpovedi 426+226 i 226+225 po 3B fragmentech,
+predchozi polozky beze zmeny, status3 a vycisteny protokol pred zobrazenim).
+Dalsi testy BSD: directory_cleanup 349, download_protocol 96,
+directory_roundtrip 140, startup_resume 17. diff --check cisty.
+Zbyva: realny test LMN a nasledne elementu, opakovane A v terminalu nebyly
+samostatne reprodukovany; test potvrzuje opravu chybneho ukonceni bloku.
+Presny dalsi krok: spustit novy SARA_ESX_LOADER.tap, LISTfull adresare S
+pres 64KB, overit Transfer incomplete, navigaci v nactene casti a dalsi
+R/prechod do adresare bez zbytkovych FTP odpovedi. Terminal pred testem
+uchovat/vyznacit novy pokus. Oba loader TAPy pripravene. Bez commitu/pushe.
+Odlozeno: stahovani na emulovanou SD vytvori 0B soubor; na realnem stroji
+podle uzivatele funguje. Ted na nem nepracovat. Tento checkpoint pro navazani.
+
+## 30. 11. 2026: LISTfull pri zaplneni RAM, diagnostika terminalu
+
+Uzivatel potvrdil opravu dvojiteho prvniho vypisu jako funkcni.
+Nove hlasi LISTfull pres kapacitu bufferu, konci errorem 1.
+Precten terminal LMN, sanitizovany capture tests/lmn-listfull-20261130.json
+(lokalni, necommitovat). TX po poslednim AT+CIPRECVDATA=1,2048 obsahuje
+65244 koncovych znaku A/bilych znaku, zadny normalni CIPCLOSE.
+RX konci blokem s polozkami Star Trek az Starion, OK a dalsimi +IPD.
+Kodova chyba nalezena: dr_dir_full jde pres dr_end primo do ftp_close_data,
+bez docteni zbytku prave beziciho CIPRECVDATA payloadu a jeho OK.
+Navic dr5_all pri zaplneni skoci pred DEC DE, cili DE jeste zahrnuje
+prave precteny/ulozeny bajt. Pri oprave drainu nutno tento rozdil odstranit.
+Samotny mechanismus opakovanych A zatim nebyl reprodukovan v modelu;
+nelze z oddelenych terminalu dokazat vsechny pricinne vazby ani vinu LMN.
+V tomto kroku pouze diagnostika, zadna dalsi zmena kodu/buildu.
+Dalsi krok: opravit ukonceni plneho LIST: presne docist aktualni binarni
+blok a OK, pak korektne ukoncit FTP prenos (existujici ABOR/NOOP barrier
+zvazit kvuli zbyvajicim FTP odpovedim), zachovat platne polozky/status3.
+Pridat test plne RAM uprostred bloku i na jeho konci, vcetne binarniho OK.
+BIOS nemenit. Oprava dvojiteho vykresleni dosud bez commitu/pushe.
+
+## 30. 11. 2026: oprava dvojiteho prvniho vypisu adresare
+
+Uzivatel hlasi dvojite vykresleni po prvnim LIST, pri R nikoli.
+Pricina: start_ldir ukladal jako spodni navrat error_handler_loop.
+Uvodni JP do auto_login/al_user_pass/directory_retrieve po vykresleni
+provedl RET do obnovy spojeni a ta pres resume_directory_screen vykreslila
+adresar znovu. Spodni navrat zmenen na key_loop, bez rustu kodu (0 B).
+R a vykreslovaci rutiny beze zmeny. Aktivni error_handler pouziva explicitni
+prechody do recovery/initsp_keyloop; historicka RET obsluha je zakomentovana.
+Oba loader TAPy prestaveny, BSD/ESX build bez chyb/varovani.
+Test startup_resume 17 kontrol pro kazdy DOS: navrat ze tri uvodnich cest
+jde po jednom vykresleni do klavesnice, ne recovery. Startup CFG 817/803.
+Dalsi krok: uzivatel spusti novy SARA_ESX_LOADER.tap s prvnim nactenim
+adresare a overi jediny vypis, potom R a navrat Q/USR s cache.
+Tato oprava zatim bez commitu/pushe. Predchozi speed management je na
+GitHubu v commitu 2ccb789. Lokalni terminalove zaznamy zachovany.
+
+## 30. 11. 2026: speed management commitnut a pushnut
+
+Hotovo: commit 2ccb789 (Vylepseni speed managementu: rychlejsi a odolnejsi
+ detekce) je na origin/fix-ftp-directory. Push uspesny; git ls-remote
+potvrdil shodu vzdalené vetve s lokalnim HEAD.
+Zdroj, testy a oba loader TAPy publikovany, BIOS beze zmeny.
+Overeni: oba buildy bez chyb, inicializace 271 kontrol na DOS, uzivatel
+potvrdil rychlou detekci v LMN. Dalsi krok: overit na realnem elementu/ESP.
+Tento zaznam po pushi a pomocne terminalove zaznamy zustavaji lokalni.
+
 ## 30. 11. 2026: pripraven commit vylepseni speed managementu
 
 Uzivatel schvalil commit a push na fix-ftp-directory. Zahrnuty zdroje,

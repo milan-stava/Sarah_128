@@ -1,6 +1,8 @@
 ; All main-screen shortcuts, including local G/K on both DOS variants.
 ; Dynamic A/W status offsets remain compatible with the existing printers.
 print_menu_bank:
+        cp      9
+        jp      z,dir_full_finish_bank
         cp      8
         jp      z,find_status_bank
         cp      7
@@ -39,3 +41,19 @@ menu3 db "ssP-show CS/ssD-file N/ssN-list CS/ssM-mark Arrows-nav J-jump",0
 menu_dir db "I-find Sp-M ZX-roll 6-Rn 7-MD Del Br-U Ent",0
 menu_dir_len equ $-menu_dir-1
         ASSERT menu_dir_len <= line_length-22
+
+; Plny adresar: DE = presny pocet NEPRECTENYCH bajtu aktualniho bloku.
+; Nez posleme dalsi AT, zahodime binarni zbytek a docteme jeho OK.
+; ABOR/NOOP odstrani take zbyvajici FTP odpovedi pred dalsim PWD/LIST.
+; Vstup az po zapisu markeru v adresarove bance, navrat pres pevnou RAM.
+; Meni AF, BC, DE, HL; IX/IY a transfer_flag=3 zachovany.
+dir_full_finish_bank:
+        ld a,(dr_reply_pending)
+        or a
+        jr z,.abort
+        ld b,d
+        ld c,e
+        call ftp_discard_payload
+        xor a
+        ld (dr_reply_pending),a
+.abort  jp ftp_abort_transfer

@@ -8,6 +8,24 @@ function startupResumeRegression(makeCpuBase,image,bios,S) {
  const assert=(v,s)=>{if(!v)throw Error(s);checks++;};
  const stop={},drawNames=['PRINTHL','print_menu','print_dir_menu','prn_w_onoff','prn_alogin','prn_lst_nlst_abbr_ful','prn_file_start','prn_host_usr_psw','print_title','print_working_directory','print_dir_files_items','print_page','prn_mark_items','draw_cursor'];
  const ptrs=['cur_item_addr','cur_item_addr_page','item_pg_start','item_pg_start_page','cursor_w_curad','dir_list_pointer'];
+ // Startup's bottom return must enter the keyboard loop, not recovery/redraw.
+ // Read the assembled LD HL after LD SP (DI, LD A, LD (nn), LD SP).
+ const returnOffset=S.start_ldir-0x6000+10;
+ const startupReturn=image[returnOffset]|image[returnOffset+1]<<8;
+ assert(image[returnOffset-1]===0x21,'startup return address instruction');
+ assert(startupReturn===S.key_loop,'initial listing returns directly to keyboard');
+ for(const entry of ['kl_connected','kl_alogin','kl3']) {
+  let draws=0,recovery=0,idle=false;
+  const u=makeCpu([],bios,S,{image,hook:(pc,r)=>{
+   if(pc===S[entry])r.stack[0]=startupReturn;
+   if(pc===S.directory_retrieve||pc===S.auto_login||pc===S.al_user_pass){draws++;return {ret:true};}
+   if(pc===S.error_handler_loop){recovery++;throw stop;}
+   if(pc===S.key_loop){idle=true;throw stop;}
+  }});
+  u.m[S.flag_dir]=0;
+  try{u.call(S[entry],{a:51});}catch(e){if(e!==stop)throw e;}
+  assert(draws===1&&idle&&recovery===0,'one initial draw without recovery: '+entry);
+ }
  for(const valid of [false,true,'corrupt']) {
   let events=[],u;
   u=makeCpu([],bios,S,{image,hook:(pc,r)=>{

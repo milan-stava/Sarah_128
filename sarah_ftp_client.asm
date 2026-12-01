@@ -568,7 +568,7 @@ start_ldir	di
         ld      (startup_cfg_pending),a ; survives a startup recovery stack unwind
 
 		ld	sp,basic_end
-		ld	hl,error_handler_loop	;HL= address, where error handler jumps after an error occurs
+		ld	hl,key_loop		;navrat po uvodnim LIST; chyby skacou do error_handler_loop primo
 		push	hl
 
 		xor	a
@@ -3477,6 +3477,7 @@ dr5_6		ld	bc,#5555		;BC= item counter
 
 dr5_all			ld	(hl),a			;save one byte of dir to buffer and continue
 		inc	bc			;increase item length counter
+        dec de                  ;zapocitat precteny bajt i pri zaplneni RAM
         ; A/flags are dead here. Full parser helper only at the bank boundary.
         inc hl
         ld a,h
@@ -3488,7 +3489,6 @@ dr5_all			ld	(hl),a			;save one byte of dir to buffer and continue
         or a
         jp nz,dr_dir_full
 .dir128_parser_ok_9
-		dec	de			;3x dec rest_chunk
 		ld	a,d
 		or	e
 		call	z,dr_get_data
@@ -3520,14 +3520,12 @@ dr_end_err
 		jp	dr_dir_full
 
 dr_dir_full_after_item
-		;The just completed item is valid, but there is no room for another
-		;two-byte end marker. Treat directory as full/incomplete.
+		;Ani hotovou polozku nepotvrdime bez mista na koncovy marker.
 dr_dir_full
 		ld	(ix+23),3		;3=directory transfer incomplete (64 KB full)
 
 		;Restore current open-item start and write 00 00 there safely.
-		;For a completed item next_item_addr already points to the provisional
-		;next item; for an unfinished item item_addr still points to its start.
+		;item_addr stale ukazuje na dosud nepotvrzenou polozku.
 		push	de
 		ld	de,(item_addr_page)
 		call	DIR128_MAP_DE
@@ -3539,11 +3537,14 @@ dr_dir_full
 		ld	(hl),a
 dr_dir_full_no_second_zero
 		pop	de
-		jr	dr_end
+        ld c,9
+        call menu_bank_call     ;docteni bloku a ukonceni prenosu ve strance 6
+        jr dr_end_display
 
 dr_end      call    set_3_5mhz
             call    ftp_close_data
 		call	passive_receive_off
+dr_end_display
 		push	iy
 		pop	hl
 		ld	(item_file_count),hl	;save number of items/files
