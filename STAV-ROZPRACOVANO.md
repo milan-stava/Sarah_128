@@ -1,3 +1,118 @@
+## 1. 12. 2026: filtr overen uzivatelem, publikace a pokracovani doma
+
+Uzivatel potvrdil funkcnost filtru i zluteho indikatoru a schvalil commit
+s popisem a push. Publikujeme filtr, indikator, opravu dna zasobniku po
+asynchronnim FTP 421, napovedu, testy a oba aktualni loader TAPy.
+Ovladani B=maska (*, ?), SS+B=adresare, CS+B=soubory, opakovani vypina typ;
+prazdny ENTER vypina masku. Pocitani/FIND/J/oznacovani jen viditelne polozky.
++727 B bank6 a +140 B pod #C000 proti a240b3d; BIOS nezmenen.
+Overeno oba buildy bez chyb/varovani; kompletni regrese 72 behu / 1198329
+kontrol / 0 chyb pred indikátorem; finalni filter 126 kontrol na kazdy DOS.
+
+Posledni LMN diagnostika: po necinnosti ENTER ani R nereaguji, G funguje.
+Terminal RX konci odpovedi 257 na PWD a 0,CLOSED. TX posledniho useku ma
+CIPCLOSE=1 (datovy kanal), ne CIPCLOSE=0/5 pro ridici spojeni. Cilovy host
+sarah.speccy.cz. NOOP i 200 NOOP ok. jsou ve starsim terminalu, po poslednim
+PWD pred CLOSED dalsi NOOP nevidime. at_notice pri CLOSED maze logged-in
+bit; ftp_ready pak zamerne odmitne Enter/R. Tento stav neni prokazany pad
+zasobniku. Puvod screenshotu rozpadu ani puvodce uzavreni nejsou potvrzeny.
+Uzivatel pozadal dalsi diagnostiku emulatoru odlozit a otestovat doma na HW.
+
+Dalsi krok doma: aktualni SARA_BSDOS_LOADER.tap / SARA_ESX_LOADER.tap,
+proverit filtr a delsi necinnost na skutecnem elementu. Zatim neměnit
+keepalive ani emulator podle neoverene priciny. Kopirovani adresaru odlozeno.
+Pomocne JSON/logy zustavaji lokalni, nejsou soucasti commitu.
+
+## 1. 12. 2026: zluty indikator filtru, uzivatel potvrzuje idle pad v LMN
+
+Filtr pri skutecnem pruchodu rozsviti atribut 23295 (#5AFF) na 55
+(zluty PAPER); po dokonceni vola wifi_unwait. Bez animace/prubeznych
+zapisu uvnitr smycky. +8 B jen bank6, nic navic pod #C000. Oba loader
+TAPy prestaveny bez chyb/varovani. Cilene filter testy 126 kontrol na DOS,
+vcetne zlute pri pruchodu a zhasnuti po nem. Bez commit/push.
+Celkem proti a240b3d +727 B bank6 a +140 B pevne RAM vcetne idle opravy.
+Uzivatel upresnil, ze rozpad pri necinnosti nastal v LMN emulatoru.
+Souvislost screenshotu s opravou 421 zatim nepotvrzena realnym odchycenim.
+Aktualni dotaz: zda lze nechat emulator bezet a precist stav pri padu;
+proverujeme dostupnost terminalu/debuggeru, pri padu neresetovat.
+
+## 1. 12. 2026: nalezena a opravena chyba zasobniku po idle FTP 421
+
+Uzivatel pri testovani filtru poslal obraz rozpadu screenu po dlouhe
+necinnosti a pozadal proverit zasobnik. Dosud neodpovedel, zda jde o LMN
+nebo HW, jak dlouho cekal a zda program reaguje. Pricina konkretniho
+screenshotu proto NENI potvrzena, ale v kodu nalezena reprodukovatelna chyba.
+
+Asynchronni kl8 parsuje 421, push HL/call print/pop HL nechava v RAM
+zasobniku hodnotu #01A5. Pri puvodnim SP=#6000 je to adresa #5FFE.
+JP error_handler_loop nastavoval SP=#5FFE bez zalozeni navratu. Nasledujici
+JP auto_login/al_user_pass/directory_retrieve mohl RET pouzit tento stary
+obsah, napr. #01A5 misto key_loop. Oprava: LD SP,#6000; LD HL,key_loop;
+PUSH HL. +4 B pevne RAM, banka6 beze zmeny, BIOS beze zmeny.
+Samotne NOOP nema zisteny unik zasobniku. Novy tests/idle.test.js:
+- skutecny AT/IPD/FTP parser pro nevyzadane 421 a obnova s A=YES/NO;
+- explicitni spodni navrat kontrolovan (pred opravou test selhal);
+- 2000 cyklu idle/NOOP s modelovanym odeslanim, stale stejna hloubka;
+- 50 skutecnych send_noop/send_ftp_command/parser pruchodu pres BIOS,
+  externi odpovedi modulu a tisk modelovany, zasobnik vyvazeny.
+Cilene testy 2063 kontrol na kazdy DOS. Model doplnen o RTC port #773B
+pro IN A,(C) a externi OUT (C),A. Finalni kompletni regrese: 72 behu / 1198329 kontrol / 0 chyb.
+
+Oba loader TAPy prestaveny bez chyb/varovani a obsahuji filtr i tuto opravu.
+Celkem proti a240b3d ted +719 B bank6 a +140 B pevne RAM. Zadny commit/push.
+Dalsi krok: potvrdit test uzivatelem (idealne timeout421
+ze serveru pri ponechane Sare), pripadne ziskat terminal/PC/SP pri padu.
+
+## 1. 12. 2026: filtr adresare hotovy k uzivatelskemu testu
+
+Schvaleno uzivatelem: maska jmena/pripony, jen adresare/soubory, viditelne
+pocty a indikator, co nejvice bank6. Implementace filter_bank.asm a
+filter_io.asm; bit0 atributu zustava oznaceni, bit1 je skryto filtrem.
+B = editor masky max31 znaku, * libovolne znaky, ? jeden znak, cele jmeno,
+ASCII case-insensitive. Prazdny ENTER masku vypne, BREAK ji zachova.
+SS+B (*) prepina jen adresare, CS+B (B) jen soubory; opakovani vypina typ.
+Maska a typ se kombinuji. '..' vzdy viditelne a nezapocitane. Pri zmene
+filtru se zrusi oznaceni skrytych polozek, prepocitaji pocty a invaliduje
+FIND/pozicni cache a historie poradi. Kurzor po zmene zacina na '..'.
+
+Spolecne item_add/item_sub preskakuji skryte zaznamy pred potvrzenim
+ukazatele (hranice zachovava puvodni ukazatel). FIND, SS+I, J, strankovani
+a hromadne oznacovani tak pracuji s viditelnymi polozkami. un_mark_all ma
+navic osetrenou prvni fyzickou polozku, ktera muze byt skryta. Nove jmeno
+se neporovnava pri pohybu, jen pri aplikaci filtru. Glob ma iterativni
+backtracking a sdilenou 64B cache dir_print_buf; bez kopie adresare.
+R/nove CWD/CDUP znovu aplikuji filtr pred vypisem. Vypnuty filtr bez
+predchozi aplikace nedela dalsi uplny pruchod. V pevne RAM je jen vstup,
+preskakovani a premosteni adresarovych bank. Pri aplikaci je skip vypnuty.
+
+FILTER *:/D:/F: maska se tiskne vedle aktualnich poctu pod adresarem,
+misto docasne klavesove napovedy. B-flt je trvale v hlavnim menu; zachovany
+puvodni zkratky. NLST ma neznamy typ: povolena maska, prepinac typu hlasi
+nedostupnost; zachovany typ z LIST se u NLST neuplatni. Full LIST nema
+parser nazvu: filtr pozastaven, indikator FILTER OFF, editor odmitnut.
+S naslednym LIST abbr se ulozena volba znovu uplatni. sara.hlp doplnena.
+
+Proti a240b3d: +719 B bank6 (BSD 7895 B, ESX 6740 B), +136 B pod #C000.
+BIOS beze zmeny. CFG kapacita BSD 6921 B, ESX 8076 B. Oba loader TAPy
+prestaveny bez chyb/varovani: SARA_BSDOS_LOADER.tap, SARA_ESX_LOADER.tap.
+Overeni: kompletni regrese 70 behu / 1194195 kontrol / 0 chyb; pote jeste
+cilene filter 73 kontrol na DOS (navic trvaly indikator). Realny Z80 kod
+s modelovanym pagingem/UI, ctyri banky, hlavicka/atribut pres hranici,
+glob oracle, hidden tail, oznaceni, FIND/SS+I/J a pocty. diff check OK.
+Uzivatelsky/hardwarovy test dosud neproveden. Commit ani push nezadany.
+Dalsi krok: vyzkouset B *.tap, SS+B/CS+B/opakovani, B prazdne ENTER,
+FIND/J/oznacovani, R a prechod do jineho adresare; potvrdit vzhled a vykon.
+Poznamka: historicke zaznamy nize popisuji predchozi uzavrene kroky.
+
+## 1. 12. 2026: zalozky publikovany
+
+Commit a240b3dc7910c4604d3124254fe75e7aafae3420 (Zalozky FTP adresaru
+v CFG a kompletni TAPy pro oba DOSy) pushnut na origin/fix-ftp-directory.
+Vzdaleny hash overen shodny s HEAD. Obsahuje zdroje, napovedu, testy a
+SARA_BSDOS_LOADER.tap / SARA_ESX_LOADER.tap. Uzivatel potvrdil funkci.
+Tento nasledny checkpoint a pomocne diagnosticke logy zustavaji lokalni.
+Zadny dalsi implementacni krok neni prave rozpracovany; cekame dalsi zadani.
+
 ## 1. 12. 2026: uzivatel overil zalozky, schvalen commit a push
 
 Uzivatel potvrzuje funkci na prvni pokus a zada publikovani celeho kroku.

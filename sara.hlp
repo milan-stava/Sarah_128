@@ -140,6 +140,22 @@ If connected elsewhere, SS+L can ask about reconnecting.
 Y           Reconnect when asked
 N / B       Decline reconnecting
 
+DIRECTORY FILTER
+----------------
+B           Edit name mask; empty ENTER turns mask off
+SS+B        Only directories; repeat to turn type off
+CS+B        Only files; repeat to turn type off
+*           Any number of characters in the mask
+?           One character in the mask
+Examples: *.tap, sara*, *demo*.tap (case insensitive)
+Mask matches the whole name. Type and mask combine.
+FILTER below the listing shows the active selection.
+Counts, FIND, J and marking use visible items only.
+Hidden items lose their marks. Parent .. stays visible.
+The filter survives R and directory changes.
+NLST supports name masks only (type is unknown).
+Full LIST pauses filtering; use LIST abbr for filters.
+
 FTP BOOKMARKS (G, select profile, B)
 ----------------------------------
 Up / Down   Select a path

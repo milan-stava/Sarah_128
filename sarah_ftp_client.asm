@@ -705,8 +705,10 @@ startup_connection:
         pop     af
         jr      kl10
 
-error_handler_loop				;this is starting point, where routine jumps after error occurs
-		ld	sp,basic_end-2
+error_handler_loop              ; nove dno zasobniku i po asynchronnim 421
+        ld sp,basic_end
+        ld hl,key_loop
+        push hl                 ; JP login/LIST se musi vratit sem, ne na stary obsah
 		set	4,(ix+0)		;print info in speed management= YES
 		ld	(ix+6),8		;timeout for module check
 kl5		call	get_status_ftp		;find out if already connected to ftp server
@@ -769,6 +771,12 @@ key_loop
         call    z,cfg_choose_profile
         cp      "k"
         call    z,help_show
+        cp      "b"
+        jp      z,filter_edit_key
+        cp      "*"
+        jp      z,filter_dirs_key
+        cp      "B"
+        jp      z,filter_files_key
 		cp	"u"
 		call	z,ftp_upload_file
 		cp	"o"
@@ -3640,7 +3648,9 @@ drgd1       ld b,128
 .done       pop bc
             pop hl                  ; odstranit navrat z dr_get_data
             jp dr_end_ok
-dr6		call	print_working_directory
+dr6     ld c,13
+        call menu_bank_call
+        call print_working_directory
 		call	print_dir_files_items	;prints number of items/dirs/files
 		call	print_dir_menu
 ;		ld	hl,ftp_path		;toto asi netøeba se piplat s pointerem
@@ -4265,6 +4275,7 @@ item_add
 		call	DIR128_MAP_DE
 
 		;Read item length LOW/HIGH. Header itself may cross #FFFF/#C000.
+item_add_scan:
 		ld	a,(hl)
 		ld	e,a			;E=length LOW
 		call	DIR128_INC_HL
@@ -4303,7 +4314,12 @@ item_add_at_next
 		or	e
 		jr	z,item_add_end		;next item begins 00 00 = end of directory
 
-		;Commit candidate address.
+		;Commit only visible candidates; failed search preserves original pointer.
+        call filter_candidate_hidden
+        jr z,item_add_commit
+        call filter_candidate_map
+        jp item_add_scan
+item_add_commit:
 		ld	hl,(dir_op_addr_var)
 		ld	de,(next_item_addr)
 		ld	(hl),e
@@ -4355,8 +4371,8 @@ item_sub
 		ld	d,(hl)
 		pop	hl
 		call	DIR128_MAP_DE
-
-		;Go to previous item's trailing length HIGH then LOW.
+item_sub_scan:
+        ;Go to previous item's trailing length HIGH then LOW.
 		;The #FF sentinel before page 0 makes this also our directory-start test.
 		call	DIR128_DEC_HL
 		jr	c,item_sub_start
@@ -4382,7 +4398,12 @@ item_sub_header
 		ld	de,(fdp_pointer)
 		ld	(next_item_page),de
 
-		;Commit physical address.
+		;Skip hidden candidates before committing the caller pointer.
+        call filter_candidate_hidden
+        jr z,item_sub_commit
+        call filter_candidate_map
+        jp item_sub_scan
+item_sub_commit:
 		ld	hl,(dir_op_addr_var)
 		ld	de,(next_item_addr)
 		ld	(hl),e
@@ -9396,6 +9417,8 @@ ua1		call	DIR128_CUR_LENGTH_DE
 
 		call	DIR128_CUR_ATTR_HL
 		res	0,(hl)			;default = unmarked
+        bit 1,(hl)
+        jr nz,ua_next
 
 		ex	af,af'
 		jr	c,ua2			;C requested unmark
@@ -9407,6 +9430,7 @@ ua1		call	DIR128_CUR_LENGTH_DE
 		exx
 
 ua2		ex	af,af'
+ua_next:
 		ld	bc,cur_item_addr
 		ld	de,cur_item_addr_page
 		call	item_add
@@ -9913,6 +9937,7 @@ buffers_len	equ $-RX_buf
 
 	include "ftp_directory_io.asm"
 	include "wifi_protocol.asm"
+        INCLUDE "filter_io.asm"
         INCLUDE "ftp_recovery.asm"
         INCLUDE "ftp_upload_baud.asm"
 
@@ -9998,6 +10023,7 @@ total_len	equ $-start_ldir
         PAGE program_page
         ORG #C000
 program_page_start:
+        INCLUDE "filter_bank.asm"
         INCLUDE "find_input_bank.asm"
         INCLUDE "directory_display_bank.asm"
         INCLUDE "save_app_bank.asm"

@@ -1,6 +1,10 @@
 ; All main-screen shortcuts, including local G/K on both DOS variants.
 ; Dynamic A/W status offsets remain compatible with the existing printers.
 print_menu_bank:
+        cp 13
+        jp z,filter_apply_bank
+        cp 10
+        jp nc,filter_edit_bank
         cp      9
         jp      z,dir_full_finish_bank
         cp      8
@@ -29,12 +33,14 @@ print_menu_bank:
         ld      de,menu3
         jp      PRINTHL
 .directory:
+        call filter_status_bank
+        ret nz
         ld      hl,txt_adr_dir_info+22
         ld      de,menu_dir
         jp      PRINTHL
 menu1 db "F-file T-start A-YES H-host E-usr P-pw U-up S-sz Q-q G-CFG K-Hlp",0
         ASSERT $-menu1-1 <= line_length
-menu2 db "W-wifi OFF L/ssL-login O-off V-save D-down C-cmd R-read Z-Txt",0
+menu2 db "W-wifi OFF L/ssL-in O-off V-save D-down C-cmd R-read Z-Txt B-flt",0
         ASSERT $-menu2-1 <= line_length
 menu3 db "ssP-show CS/ssD-file N/ssN-list CS/ssM-mark Arrows-nav J-jump",0
         ASSERT $-menu3-1 <= line_length
