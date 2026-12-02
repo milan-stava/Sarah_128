@@ -66,18 +66,11 @@ ftp_recovery_failed:
         jp      error_handler_exit
 
 ftp_mark_disconnected:
-        res     5,(ix+0)
-        res     0,(ix+1)        ; old cache is not a directory on the new connection
         ld      a,3
         ld      (at_closed),a
-        ld      a,"4"
-        ld      (status_byte),a
-        ld      hl,#2058        ; same disconnected markers as get_status_ftp
-        ld      (current_host),hl
-        ld      (current_login),hl
-        xor     a
-        ld      (current_host+2),a
-        ld      (current_login+2),a
-        call    cls_9           ; do not leave a stale directory visible with dead arrows
-        call    print_ftp_status
-        jp      print_title    ; local title only, never send PWD on a failed connection
+
+; UI v bance 6; obalka zachova mapovani volajiciho.
+; Meni AF, BC, DE, HL. Bez sitovych prikazu; zneplatni a smaze adresar.
+ftp_idle_disconnected:
+        ld      c,14
+        jp      menu_bank_call

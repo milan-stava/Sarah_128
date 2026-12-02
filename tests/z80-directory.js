@@ -96,7 +96,7 @@ function makeCpu(code, bios, S, options={}) {
  case 0xed:{
  const o=m[pc++];const port=bc();
  if(o===0x73){const addr=word(),sp=0xf000-2*stack.length;m[addr]=sp&255;m[addr+1]=sp>>8;}
- else if(o===0x78){if(options.onIn&&((port&255)===0xfe||port===0x773b))a=options.onIn(port)&255;else{if(port!==0x793b&&port!==0x133b)throw Error("Unexpected status port");a=port===0x793b?(options.speed||0):status();}z=a===0;}
+ else if(o===0x78){if(options.onIn&&((port&255)===0xfe||port===0x773b||port===0x0203))a=options.onIn(port)&255;else{if(port!==0x793b&&port!==0x133b)throw Error("Unexpected status port");a=port===0x793b?(options.speed||0):status();}z=a===0;}
  else if(o===0x58){if(port!==0x143b)throw Error("Unexpected RX port");e=rx.shift();if(e==null)throw Error("Read empty UART");rxReads++;z=e===0;}
  else if(o===0x59){if(port!==0x133b)throw Error("Unexpected TX port");if(options.checkTxReady&&(lastStatus&2))throw Error("Write while UART busy");sent.push(e);txBusy=options.txHoldPolls||0;if(options.onTx)options.onTx(sent.length,rx);}
  else if(o===0x79){if(port!==0x783b){if(options.onOut)options.onOut(port,a);else throw Error("Unexpected OUT "+port.toString(16)+" at "+at.toString(16));}}

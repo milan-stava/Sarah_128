@@ -1,3 +1,143 @@
+## 2. 12. 2026: publikace opravy NOOP a odpojeneho stavu
+
+Uzivatel schvalil commit a push do fix-ftp-directory. Publikovany obsah:
+minutovy NOOP pres RTC72421, oprava zastaraleho STATUS/prihlaseni,
+zneplatneni a smazani adresare pri odpojeni, uvodni napis SARAH 128,
+sdilena obsluha v bance6, testy a oba aktualni loader TAPy.
+Overeni a rozsah do vydani viz checkpointy nize. Diagnosticke logy/JSON
+nejsou soucasti commitu. Dalsi krok: reorganizace spodnich osmi radku,
+pote verze pro Next; dalsi funkce nepridavat.
+
+## 2. 12. 2026: rozsah do vydani a zpetna vazba uzivatele
+
+Uzivatel hlasi, ze oprava NOOP/odpojeni se zda v poradku. Take uz
+nezaznamenal zadne chyby pri prenosu. Jde o pozitivni uzivatelske overeni,
+ne o dukaz vsech okrajovych stavu nebo zmereni presneho intervalu NOOP.
+
+DOHODNUTY ROZSAH DO VYDANI:
+- Nepridavat dalsi funkce; pouze opravy chyb, na ktere narazime.
+- Dokoncit reorganizaci spodnich 8 radku podle drivejsi domluvy;
+  hornich 16 radku zachovat. HGFX nyni neresit.
+- Potom pripravit verzi pro ZX Spectrum Next a nasledne vydani.
+- Dalsi napady/rozsireni zustavaji odlozene.
+
+PRESNY DALSI KROK: navazat na navrh ze dne 1. 12. nize a predlozit
+konkretni rozlozeni tri 64znakovych radku klavesove napovedy a praveho
+stavoveho bloku predposledniho radku. Zachovat editacni zonu i progress.
+Podrobnosti portu pro Next jeste nejsou dohodnute, nepredpokladat je.
+Kod se v tomto kroku nemeni. Oprava NOOP/odpojeni stale neni commitnuta
+ani pushnuta; tato zprava neni pokynem k publikaci.
+
+## 2. 12. 2026: minutovy NOOP a viditelne odpojeni, pripravene TAPy
+
+Aktualni priorita misto uklidu obrazovky: uzivatel potvrdil i na realnem
+ eLeMeNtu odpojeni pri necinnosti a zastaraly STATUS 3. NOOP ma chodit
+cca kazdou minutu. Posledni upresneni: pri odpojeni zrusit prihlaseni
+I platnost adresare, smazat vypis a misto DIR obnovit uvodni SARAH 128.
+Tyto zmeny zatim NEJSOU commitnute/pushnute; HEAD stale a981098.
+
+HOTOVO:
+- Puvodni #703B/select1 + #773B je rozhrani DS3234 MB03. eLeMeNt ma
+  RTC72421. NOOP nyni cte jednotky minut na #0203 (podporuje i emulace
+  RTC72421 na MB03); horni nibble maskuje, hodnoty 10..15 odmita.
+- RTC se kontroluje kazdych 256, nikoliv 65536 pruchodu hlavni smyckou.
+  Pri zmene minuty se posle NOOP; prvni kontrola posle jeden ihned.
+  Jde o hranice kalendarni minuty, ne presnych 60 s od pripojeni.
+  RTC musi byt zapnute a bezet. Stale neni keepalive uvnitr blokujicich
+  editoru/menu; nic neposilame doprostred probihajiciho FTP prikazu.
+- Chybny NOOP nebo vymazany login po 0,CLOSED / WIFI DISCONNECT vede
+  v bezpecnem idle bode na sdilenou rutinu v bance6: STATUS 4, login X,
+  host X, zneplatneni adresare, cls_9 a print_title bez sitoveho PWD.
+  1,CLOSED jen datoveho kanalu to nedela. Obrazovka se maze jen jednou.
+- Recovery pouziva stejnou rutinu. Titulek prejmenovan ze SARAH 1.2 D1
+  na SARAH 128. BIOS se nemeni. Jen dva loader TAPy aktualizovany.
+- Velikost proti HEAD: pevna RAM o 29 B MENE, banka6 o 66 B VICE.
+  Banka6 BSD 7969 B, ESX 6814 B; CFG kapacita BSD 6847 B, ESX 8002 B.
+
+OVERENI:
+- Oba buildy bez chyb/varovani, git diff --check cisty.
+- Cela sada pred poslednim upresnenim mazani: 72 behu, 1199795 kontrol,
+  0 chyb (tests/noop-regression-results.json, lokalni diagnostika).
+- Po poslednim upresneni a sestaveni obou TAP: idle.test.js 2754 kontrol
+  na kazdy DOS; ftp_recovery.test.js 149 na kazdy DOS, vse proslo.
+  Testy overuji realny parser CLOSED/WIFI, minutovy prechod 9->0,
+  ruzne rychlosti smycky, neplatny RTC, failed NOOP, jednorazove mazani,
+  titulek, banku volajiciho a zachovani rizeni po zavreni datoveho kanalu.
+- Na skutecnem stroji nova oprava DOSUD NEOVERENA. Neslibovat, ze jsme
+  zmerili realne intervaly nebo potvrzene chovani konkretniho RTC/core.
+
+DALSI KROK:
+Uzivatel nahraje SARA_ESX_LOADER.tap nebo SARA_BSDOS_LOADER.tap, v Setupu
+necha RTC zapnute. Na hlavni obrazovce nechat bez klaves 3-5 minut,
+idealne v terminalu/server logu overit NOOP/200 priblizne kazdou minutu.
+Pak odpojit ridici FTP relaci ze serveru: ocekavat STATUS4, Logged in X,
+pryc adresar i DIR, misto nej uvodni napis SARAH128. Overit nove prihlaseni.
+Pokud NOOP stale nechodi, zjistit, zda se meni RTC na #0203; nevinit
+emulator ani server bez zaznamu. Commit/push az na dalsi pokyn.
+
+Podklady k HW (oficialni dokumentace, precteno vcetne TXT exportu):
+https://docs.google.com/document/d/13TADX_NDnTwVzgUwc03NiR2T0OVlg4SGwOctBSOVOWw/edit
+https://docs.google.com/document/d/1NJB_z3zVorTfmEj2JAS3QtAx_zbpkdCAAptHSnOOzkU/edit
+https://element.zxfiles.net/DOCS/ELZXMB/EZXRTC.TXT
+
+## 1. 12. 2026 vecer: domluva na uklidu spodnich 8 radku, pokracovat zitra
+
+Uzivatel odchazi spat; zatim promyslet rozlozeni, implementaci nezahajovat.
+Posledni publikovany kod zustava a981098 na origin/fix-ftp-directory.
+Zdroje/TAPy beze zmeny; pouze tento lokalni checkpoint a diagnosticke logy.
+Test na skutecnem elementu zatim neprobehl. HGFX nyni neresit.
+
+DOHODNUTO:
+- Hornich 16 radku zachovat. Resime spodnich 8 radku (64 znaku na radek).
+- Tri radky klavesove napovedy, pocinaje radkem F, maji mit plnych 3x64
+  znaku. Pod nimi zustava editacni zona, vcetne prubehu download/upload.
+- Klavesy tykajici se prace s adresarem NABIZET jen pokud je adresar
+  nacteny A soucasne je platne FTP spojeni. Jde o viditelnost napovedy;
+  zmenu dosavadni dostupnosti lokalnich operaci bez spojeni jsme neschvalili.
+- LIST/NLST, abbr/full a pocet oznacenych / poradi a pocet shod FIND
+  presunout do prave casti predposledniho radku, zarovnat doprava.
+- Pri prenosu bude tuto oblast pouzivat prubeh download/upload, pri
+  zadavani ji mohou pouzit vyzvy. Po navratu do klidu obnovit stavovy blok.
+- Stavove udaje uz nesmeji prepisovat treti radek klavesove napovedy.
+
+DOLOZENO Z KODU (radky nize jsou indexovane od 0):
+16 (#1000) dir_info: pocty + kontextove zkratky / aktivni FILTER.
+17 (#1100) File/Start a cislo aktualni polozky vpravo.
+18 (#1200) Host/User/Pass nastaveni.
+19 (#1300) menu1 (F-file...), 20 (#1400) menu2, 21 (#1500) menu3.
+find_status_bank tiskne od #1500+50 pole siroke14 znaku;
+prn_lst_nlst_abbr_ful od #1500+55: vzajemne se prekryvaji i s menu3.
+22 (#1600) edit_zone1, progress zacina ve sloupci40; BSD idle sem tiskne
+TAP SS+T Delete=Y CS+T Run=Y. 23 (#1700) edit_zone2, indikace wifi/filtr.
+
+NAVRH K DOPRACOVANI (dosud neni konkretni zneni schvaleno):
+- Tri sady kratke napovedy: offline / pripojeno bez adresare / plny adresar.
+  Zachovat misto pro vsechny potrebne klavesy a viditelny odkaz K-help.
+- Prava cast radku22: kratky blok napr. 'FIND 3/11 LIST abbr', maximalni
+  cisla az65535; spoctit skutecnou sirku a zajistit odstup od BSD TAP voleb.
+- Vymazat celou predchozi oblast pred kratsim novym udajem. Pri zmene
+  stavu aktualizovat tri menu radky bez zbytku stare napovedy, bez blikani
+  pri kazdem idle pollu. Zachovat pozice dynamickych A/W textu nebo zmenit
+  souvisejici tiskove rutiny soucasne; dosavadni offsety +17 a +7 nejsou volne.
+- Sjednotit obnovu radku22 po akci; tap_options_keyboard_bank jej dnes
+  maze/obnovuje v BSDOS, ESXDOS ma jiny idle vstup. Nepremazat aktivni
+  editor, prenos ani chybovou zpravu. Texty/rutiny pokud mozno do banky6.
+
+Dalsi presny krok: pripravit konkretni navrh TRI radku po nejvyse64 znacich
+pro jednotlive stavy a rozmery praveho stavoveho bloku; predlozit uzivateli.
+Teprve pote upravit renderovani a obnovu, otestovat oba DOS a zmerit bajty.
+Aktualni sara.hlp je uplna pro nove klavesy (filtr, CFG, zalozky, SS+I, J),
+externi soubor vedle CFG otevira K. Chybi v ni popis zluteho indikatoru.
+Samotne nahrani nove TAPky externi help neaktualizuje.
+
+## 1. 12. 2026: filtr a idle oprava publikovany, pokracovat doma
+
+Commit a981098867400e5f784941df090f71a7ee9c369d pushnut na
+origin/fix-ftp-directory; vzdaleny hash overen shodny s HEAD.
+Obsahuje filtr, zluty indikator, opravu navratu po FTP421, testy,
+napovedu a oba loader TAPy. Pokyny k testu doma a nejistoty LMN jsou nize.
+Tento nasledny checkpoint a diagnosticke logy zustavaji pouze lokalni.
+
 ## 1. 12. 2026: filtr overen uzivatelem, publikace a pokracovani doma
 
 Uzivatel potvrdil funkcnost filtru i zluteho indikatoru a schvalil commit

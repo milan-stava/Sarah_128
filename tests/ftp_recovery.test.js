@@ -1,5 +1,5 @@
 // Real recovery/error handler, CIPSTATUS parser and stored-credential login flow.
-function ftpRecoveryRegression(makeCpu,image,bios,S) {
+function ftpRecoveryRegression(makeCpu,image,bios,S,bank6) {
  let checks=0;
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);checks++;},stop={};
  const bytes=s=>Array.from(s,c=>c.charCodeAt(0)),text=(m,p)=>{let s='';while(m[p])s+=String.fromCharCode(m[p++]);return s;};
@@ -9,6 +9,7 @@ function ftpRecoveryRegression(makeCpu,image,bios,S) {
   let liveControl=control,liveData=data;
   const feed=s=>u.rx.push(...bytes(s).flatMap(v=>[null,null,v]));
   u=makeCpu([],bios,S,{image,hook(pc,r){
+   if(pc===S.PAGE128){r.m[S.PAGE128_STATE]=(r.a&7)|16;return {ret:true,a:(r.a&7)|16};}
    if(pc===S.KEYSCAN||pc===S.key_loop){idle=true;throw stop;}
    if(pc===S.quit_keep_directory){quit=true;throw stop;}
    if(pc===S.set_3_5mhz||pc===S.wifi_unwait||pc===S.PRINTHL||pc===S.print_ftp_status||pc===S.clear_edit_zone)return {ret:true};
@@ -56,6 +57,7 @@ function ftpRecoveryRegression(makeCpu,image,bios,S) {
    }
    if(pc===S.directory_retrieve){refreshes++;r.m[S.flag_dir]|=1;return {ret:true};}
   }});
+  u.m.set(bank6,0xc000);u.m[S.PAGE128_STATE]=16;
   u.m[S.flag1]=16|32|(known?64:0);u.m[S.flag_dir]=1;
   for(const [name,value]of [['host_url','127.0.0.1'],['var_user','test-user'],['var_pasw','test-pass']])u.m.set(bytes(value+'\0'),S[name]);
   put(u.m,S.dir_list_pointer,S.dir_list_start+6);
@@ -119,5 +121,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  for(const m of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').matchAll(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/gmi))S[m[1]]=parseInt(m[2],16);
  const tape=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_BSDOS_LOADER.tap'),blocks=[];
  for(let p=0;p<tape.length;){const n=tape[p]|tape[p+1]<<8;p+=2;blocks.push(tape.subarray(p+1,p+n-1));p+=n;}
- console.log(ftpRecoveryRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios21_MB_EL.cod'),S));
+ console.log(ftpRecoveryRegression(makeCpu,blocks[3],fs.readFileSync('WifiBios21_MB_EL.cod'),S,blocks[5]));
 }

@@ -1,6 +1,8 @@
 ; All main-screen shortcuts, including local G/K on both DOS variants.
 ; Dynamic A/W status offsets remain compatible with the existing printers.
 print_menu_bank:
+        cp 14
+        jp z,ftp_idle_disconnected_bank
         cp 13
         jp z,filter_apply_bank
         cp 10
@@ -63,3 +65,27 @@ dir_full_finish_bank:
         xor a
         ld (dr_reply_pending),a
 .abort  jp ftp_abort_transfer
+
+; Aktualizace odpojeni az z idle/recovery, nikdy z vnitrku AT parseru.
+ftp_idle_disconnected_bank:
+        res     5,(ix+0)
+        res     0,(ix+1)        ; odpojeny adresar uz nenabizet jako platny
+        ld      hl,at_closed
+        set     0,(hl)
+        ld      a,"4"
+        ld      (status_byte),a
+        ld      hl,#2058        ; same disconnected markers as get_status_ftp
+        ld      (current_host),hl
+        ld      (current_login),hl
+        xor     a
+        ld      (current_host+2),a
+        ld      (current_login+2),a
+        ld      (block_asci+1),a
+        ld      a,(status_byte)
+        ld      (block_asci),a
+        ld      de,block_asci
+        ld      hl,txt_adr_speed_login+35
+        call    PRINTHL         ; i cislo STATUS musi prestat ukazovat 3
+        call    cls_9           ; odstranit vypis, necekat na dalsi uzivatelovu akci
+        call    print_ftp_status
+        jp      print_title    ; uvodni napis misto neplatne cesty DIR; zadne PWD

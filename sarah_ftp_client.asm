@@ -868,32 +868,31 @@ kl11		cp	"c"
 		jr	z,kl6			;Z=not logged in, do not send NOOP command
 
 
-noop_timer	ld	hl,0			;send NOOP command every 1 minute, read it from MBC RTC chip
-nt_loop		dec	hl			;read RTC only every 65535th cycle
-		ld	(noop_timer+1),hl
-		ld	a,h
-		or	l
+noop_timer	ld	a,0			;RTC kontrolovat kazdych 256 pruchodu, ne 65536
+nt_loop		dec	a
+		ld	(noop_timer+1),a
 		jr	nz,kl6
 
-		ld a,1
-		ld bc,#703B			;ZXi_port0
-		out (c),a
-		ld bc,#773B			;ZXi_port7
+		ld bc,#0203			;RTC72421: jednotky minut, take emulace MB03
 		in a,(c)
-;		push af			
-;		and #0F
-;		or 48
+		and #0F				;horni pulbajt RTC neni cas
+		cp 10
+		jr nc,kl6			;neplatny/nepritomny RTC nesmi chrlit NOOP
 
 		cp	(ix+24)			//1min
 		jr	z,kl6
 		ld	(ix+24),a
 		call	send_noop
-		ld	hl,0
-		ld	(noop_timer+1),hl
+		call	c,ftp_idle_disconnected
 
 
 
-kl6		and	a			;check module, if it brings any data. Yes? Print them for the moment.
+kl6             bit     5,(ix+0)
+                jr      nz,kl6_rx
+                ld      a,(status_byte)
+                cp      "3"
+                call    z,ftp_idle_disconnected ; parser meni priznaky; UI az zde
+kl6_rx		and	a			;check module, if it brings any data. Yes? Print them for the moment.
 		call	rece_byte
 		jp	z,key_loop
 
@@ -9759,7 +9758,7 @@ uploading_file	db "Uploading file... ",0
 press_b		db "Press B to cancel",0
 progress	db "Progress: ",0
 file_exist_txt	db "File exists. Overwrite/Append/New/aBbort?",0
-title		db "SARAH 1.2 D1, ZX FTP client, Hood, 12/2021- 1/2026, "
+title		db "SARAH 128, ZX FTP client, Hood, 12/2021- 1/2026, "
 wifi_type	db #55	;here will be either "M" for MB wifi, or "E" for el wifi, final result will be eg. MBSD, or MESX or EESX.
 
 ;/*	IFDEF mb03
@@ -9903,7 +9902,7 @@ wind_curs_item	db #55		;IX+21;;;;current start cursor position of the window (0-
 
 status_byte	db #55		;IX+22= current status of ftp (TCP) connection, contains "2"-"5"
 transfer_flag	db #55		;IX+23=0=transfer OK, 1=transfer aborted, 2= transfer error (used for upload& download for now), 3=incomplete (in case there is no memory for directory)
-minutes		db #55		;IX+24, minutes read out from RTC chip
+minutes		db #55		;IX+24, posledni jednotky minut RTC72421 (0-9)
 
 cur_item_addr	dw #5555	;;;;;ix+25, current address/pointer to dir item
 cur_lin_prn_adr	dw #5555	;;;;;ix+27, current addres for line/item print
