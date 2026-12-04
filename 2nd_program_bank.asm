@@ -36,6 +36,7 @@ cfg_read_file:
         call    cfg_esx_open
         ret     c
         ENDIF
+.check_size:
         ld      hl,(blen+2)
         ld      a,h
         or      l
@@ -255,9 +256,8 @@ cfg_match_key:
 
 ; Checked decimal conversion. Rejects nondigits and >65535 (no wraparound).
 cfg_decimal:
-        ex      de,hl
-        ld      hl,0
-.digit:
+        call    cfg_decimal_prefix
+        ret     c
         ld      a,(de)
         or      a
         ret     z
@@ -265,9 +265,19 @@ cfg_decimal:
         ret     z
         cp      10
         ret     z
+        scf
+        ret
+
+; Sdileny prevod ciselneho prefixu pro CFG i update MAJOR.MINOR.
+; HL=vstup; NC/HL=0..65535, DE=prvni necislice; C=preteceni.
+cfg_decimal_prefix:
+        ex      de,hl
+        ld      hl,0
+.digit:
+        ld      a,(de)
         sub     "0"
         cp      10
-        jr      nc,.bad
+        ret     nc
         inc     de
         ld      b,h
         ld      c,l
@@ -829,7 +839,7 @@ nmi_not_found_txt db "Unsupported NMI menu",0
         ENDIF
 
 ; Local help shares CFG's disk reader and free bank-6 workspace.
-; The distributed sara.hlp is assumed to fit, as requested by the user.
+; Bank-6 code grows: use the same bounds check as CFG before any disk read.
 help_bank:
         ld      hl,help_name
         IFDEF bs_dos
@@ -840,7 +850,7 @@ help_bank:
         call    cfg_esx_open
         jr      c,.missing
         ENDIF
-        call    cfg_read_file.load_body
+        call    cfg_read_file.check_size
         jr      c,.missing
         ld      ix,flag1
         ld      (text_local_base),hl
@@ -860,7 +870,7 @@ help_name db "sara.hlp  "
         ELSE
 help_name db "sara.hlp",0
         ENDIF
-help_missing db "sara.hlp not found",0
+help_missing db "sara.hlp missing/too large",0
 
         INCLUDE "text_viewer_bank.asm"
 
@@ -869,5 +879,7 @@ cfg_snapshot equ program_page_end
 cfg_record equ cfg_snapshot+256
 bm_path equ cfg_record+144      ; temporary 128 bytes inside existing scratch
 cfg_file_here equ cfg_record+288
+update_buffer equ cfg_file_here
 cfg_capacity equ #FC00-cfg_file_here ; rezerva na posledni 1KB sektor BS-DOS
         ASSERT cfg_capacity > 0
+        ASSERT cfg_capacity >= 513

@@ -1,5 +1,8 @@
 function makeCpu(code, bios, S, options={}) {
- const m=new Uint8Array(65536);if(options.image)m.set(options.image,0x6000);m.set(bios,0xe000);
+ // The program bank may now extend beyond #E000. Keep the BIOS in fixed RAM,
+ // as on hardware, rather than silently overlapping bank-6 code/workspace.
+ const biosBase=S.bios_start||0xe000;
+ const m=new Uint8Array(65536);if(options.image)m.set(options.image,0x6000);m.set(bios,biosBase);
   // Resolve byte-service bodies from the public JR/JP table, not fixed 2.0 offsets.
  function biosBody(vector) {
   let p=0,steps=0;
@@ -9,7 +12,7 @@ function makeCpu(code, bios, S, options={}) {
   if(bios[j]!==0xc3)throw Error('Unknown BIOS byte-service vector');
   const offset=((bios[j+1]|bios[j+2]<<8)+origin)&65535;
   if(offset>=bios.length)throw Error('BIOS service outside binary');
-  return 0xe000+offset;
+  return biosBase+offset;
  }
  const biosRx=bios.length?biosBody(16):0,biosTx=bios.length?biosBody(18):0;
  let a=0,b=0,c=0,d=0,e=0,h=0,l=0,ix=S.flag1,z=false,cf=false,pv=false,pc=0,stack=[],steps=0;
@@ -31,6 +34,7 @@ function makeCpu(code, bios, S, options={}) {
  case 0xe7:stack.push(pc);pc=0x20;break; // RST #20 (BS-DOS service)
  case 0xcf:stack.push(pc);pc=0x08;break; // RST #08 (ESXDOS service byte)
  case 0x00:break;
+ case 0x0a:a=m[bc()];break; // LD A,(BC), used by decimal SIZE conversion
  case 0xf3:case 0xfb:break; // DI/EI: interrupt delivery is outside this model
  case 0x2f:a^=255;break;
  case 0x07:cf=!!(a&128);a=((a<<1)|(a>>7))&255;break; // RLCA keeps Z
@@ -95,7 +99,8 @@ function makeCpu(code, bios, S, options={}) {
  case 0xdd:{const op2=m[pc++];if(op2===0x21){ix=word();break;}if(op2===0x23){ix=(ix+1)&65535;break;}if(op2===0xe5){stack.push(ix);break;}if(op2===0xe1){ix=stack.pop();break;}if(op2===0x61){ix=(ix&255)|(c<<8);break;}if(op2===0x44){b=ix>>8;break;}if(op2===0xbc){cp(ix>>8);break;}if(op2===0x19){const n=ix+de();cf=n>65535;ix=n&65535;break;}const disp=m[pc++];const addr=(ix+(disp<128?disp:disp-256))&65535;if([0x46,0x4e,0x56,0x5e,0x66,0x6e,0x7e].includes(op2)){put((op2>>3)&7,m[addr]);break;}if(op2===0xae){a^=m[addr];logic();break;}if(op2===0x77){m[addr]=a;break;}if(op2===0x36){m[addr]=m[pc++];break;}if(op2===0x34||op2===0x35){m[addr]=(m[addr]+(op2===0x34?1:-1))&255;z=m[addr]===0;break;}if(op2===0xbe){cp(m[addr]);break;}if(op2!==0xcb)throw Error('DD '+op2);const bitop=m[pc++],mask=1<<((bitop>>3)&7);if(bitop<0x80){z=!(m[addr]&mask);}else if(bitop<0xc0){m[addr]&=255^mask;}else{m[addr]|=mask;}break;}
  case 0xed:{
  const o=m[pc++];const port=bc();
- if(o===0x73){const addr=word(),sp=0xf000-2*stack.length;m[addr]=sp&255;m[addr+1]=sp>>8;}
+   if(o===0x4a||o===0x5a||o===0x6a){let n=hl()+(o===0x4a?bc():o===0x5a?de():hl())+(cf?1:0);cf=n>65535;n&=65535;h=n>>8;l=n&255;z=n===0;}
+   else if(o===0x73){const addr=word(),sp=0xf000-2*stack.length;m[addr]=sp&255;m[addr+1]=sp>>8;}
  else if(o===0x78){if(options.onIn&&((port&255)===0xfe||port===0x773b||port===0x0203))a=options.onIn(port)&255;else{if(port!==0x793b&&port!==0x133b)throw Error("Unexpected status port");a=port===0x793b?(options.speed||0):status();}z=a===0;}
  else if(o===0x58){if(port!==0x143b)throw Error("Unexpected RX port");e=rx.shift();if(e==null)throw Error("Read empty UART");rxReads++;z=e===0;}
  else if(o===0x59){if(port!==0x133b)throw Error("Unexpected TX port");if(options.checkTxReady&&(lastStatus&2))throw Error("Write while UART busy");sent.push(e);txBusy=options.txHoldPolls||0;if(options.onTx)options.onTx(sent.length,rx);}

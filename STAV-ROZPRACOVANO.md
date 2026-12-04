@@ -1,3 +1,269 @@
+## 4. 12. 2026: uzavreni rucniho updatu v2.0 pro commit a push
+
+Uzivatel schvalil commit a push na fix-ftp-directory s popisem zmen.
+Finalni obsah: CS+U, VERSION.TXT, sdilene prihlaseni/prenos, ciselne verze,
+vlastni nazev pro BSDOS/ESXDOS, cekani na klavesu a automaticky reread.
+Zaverecna regrese:74 behu,1200453 kontrol,0 chyb.
+Log tests/update-final-regression-results.json zustava lokalni, stejne
+jako ostatni diagnosticke JSON/LMN logy. Oba platne TAP loadery zahrnuty.
+Predchozi poznamky "bez commitu/pushe" popisuji historicke kroky.
+Dalsi krok po publikovani: realny test stazeni, velikosti a obsahu TAP.
+Nulova delka souboru v LMN je stale nevyresena, odlozena dle uzivatele;
+netvrdit, ze uspesne ulozeni na realnem stroji uz bylo overeno.
+Next zustava budouci port, treti radek manifestu jen rezervovan.
+
+## 4. 12. 2026: mistni nazev updatu z VERSION.TXT
+
+Dohoda: SARA20ES.TAP / SARA20BS.TAP / SARA20NX.TAP. Next zatim neni
+podporovan, treti radek je jen rezerva. Serverove TXT/TAP prejmenuje uzivatel.
+HOTOVO: prvni radek souboru po verzi vybira ESXDOS, druhy BSDOS jako drive.
+ESXDOS mistni exp_name prevezme cele jmeno s nulou; BSDOS zaklad bez
+posledni .TAP, doplneny mezerami na10B. Vzdalena cesta zustane cela.
+Jmeno overene nejvyse12 znaku kvuli 13B ESXDOS bufferu; koncova .TAP
+povinna. Odstranene pevne SARAUPD nazvy. Next sestaveni nevytvoreno.
+Aktualizovan mistni vzor manifestu, README a help; server nemenim.
+Oba loadery sestaveny bez chyby/varovani; update301 kontrol na DOS proslo,
+vcetne spravneho radku, nazvu, vnitrni tecky, limitu bufferu a remote cesty.
+RAM6 proti predchozimu kroku BSD +13B / ESX -2B. Pevna RAM beze zmeny.
+Celkovy update proti HEAD1951357: RAM6 +802/788B BSD/ESX, pevna RAM +62B.
+Uzivatel zaznamenal v emulu nulovy SARAUPD.TAP; vyslovne odlozeno na
+realny test, pricina neni potvrzena a tento krok ji neresi.
+Dalsi krok: realne stazeni prejmenovane TAP a overeni jmena/velikosti.
+Bez commitu/pushe.
+
+## 4. 12. 2026: vysledek updatu ceka na klavesu
+
+Uzivatel overil automaticky reread. Po vlozeni VERSION.TXT se ale
+NO NEWER VERSION jen mihlo, protoze ho reread prepsal.
+Opraveno: vysledkove hlasky updatu (vcetne chyby a ulozeni) po vypisu
+pouziji existujici pts1 -> akey -> clear_edit_zone. akey nejprve ceka
+na pusteni predchozi klavesy, pak na novy stisk. Az potom navrat a reread.
+Potvrzeni downloadu Y/N zustava beze zmeny; N/B zrusi bez dalsiho cekani.
+Prirustek +5B pouze RAM6, zadna nova promenna, pevna RAM nezmenena.
+Celkovy update proti HEAD1951357: RAM6 +789/790B BSD/ESX, pevna RAM +62B.
+Oba TAP loadery sestaveny bez chyby/varovani. Test update298 kontrol
+na kazdy DOS prosel, vcetne cekani po stejne/starsi verzi a ulozeni.
+Dalsi krok: realne CS+U s manifestem2.0; hlaska musi zustat do noveho
+stisku, teprve pak se muze nacist chybejici adresar. Bez commitu/pushe.
+
+## 3. 12. 2026: automaticky reread po update
+
+Uzivatel overil chybejici update na serveru: UPDATE FAILED, rucni R funguje.
+Pozaduje automaticky reread. HOTOVO: pevny update_check po navratu z RAM6
+obnovi puvodni banku, a pokud neni platny adresar (flag_dir bit0), zavola
+puvodni directory_retrieve jako klavesa R. Ta sama kontroluje ftp_ready,
+takze po selhani pripojeni se LIST neposila. Platny vypis se nenacita znovu.
+Plati pro vsechny normalni navraty updatu, vcetne UPDATE FAILED po loginu.
+Bez nove promenne; +7B pevne RAM, banka6 beze zmeny.
+Celkovy update proti HEAD1951357: RAM6 +784/785B BSD/ESX, pevna RAM +62B.
+Oba loadery znovu sestavene bez chyb/varovani. Test update291 kontrol
+na kazdy DOS prosel: invalidni/platny adresar, offline a mapovani pred R.
+Cela regrese pro tuto drobnou zmenu neopakovana; predchozi74 behu proslo.
+Dalsi krok: znovu realne CS+U bez manifestu; po hlasce se ma nacist adresar
+bez stisku R. Bez commitu/pushe, server nezmenen.
+
+## 3. 12. 2026: CS+U znovu umi prepojeni, sdilene prihlasovaci rutiny
+
+AKTUALNI DOHODA nahrazuje omezeni na existujici spojeni nize:
+CS+U musi fungovat i s jinym serverem v CFG. Pevny verejny ucet pro
+sarah.speccy.cz:21; zadna druha implementace pripojovani ani downloadu.
+Po kontrole zustane update spojeni, puvodni server lze vybrat pres G.
+Host/User/Pass/Port profilu se nemeni ani docasne, CFG se neuklada.
+
+HOTOVO:
+- connect_to_ftp_host: parametricky vstup puvodniho pripojeni (+2B).
+- ftp_auth_values: sdileny USER/PASS s HL=jmeno, DE=heslo; pouziva jej
+  puvodni auto_login i update (+6B). Puvodni reakce na chyby zachovana.
+- RAM6 update_connect jen uzavre stare sockety, pouzije oba spolecne
+  vstupy a overi stav. ERROR pri zavreni toleruje jen po CIPSTATUS bez
+  otevrenych datovych/ridicich socketu. Selhani necte manifest.
+- Stejny prihlaseny server vyuzije bez prepojovani. Bez Wi-Fi jen hlaska.
+- Nápoveda a serverovy README upraveny. BIOS nezmenen.
+
+VELIKOST proti publikovanemu1951357:
+RAM6 BSD +784B / ESX +785B; pevna RAM +55B.
+Proti predchozi variante s vlastnim prihlasovanim854/855B je RAM6 mensi
+ o70B, pevna RAM vetsi o6B; cista uspora64B. Proti prvni variante
+1101/1102B je RAM6 mensi o317B. Cil500B NENI dosazen.
+Celkem RAM6 BSD8753B / ESX7599B; CFG kapacita6063B /7217B.
+Oba loadery sestaveny bez chyby/varovani. Testy updatu overuji i skutecne
+sdilene sestaveni CIPSTART, USER/PASS, chyby a zachovani ciziho profilu.
+Zaverecna plna regrese:74 behu,1200417 kontrol,0 chyb.
+Log tests/update-shared-login-regression-results.json (lokalni, necommitovat).
+
+Dalsi krok: realny test CS+U ze spojeni k jinemu serveru a z odpojeneho
+stavu, se zpristupnenym /~update/VERSION.TXT. Server nebyl upraven.
+BSDOS stale uklada TAP pro TAPmaster. Jen dva root loadery ESXDOS/BSDOS.
+Bez commitu/pushe.
+
+## 3. 12. 2026: update vyuziva jen existujici spojeni, dalsi zestihleni
+
+AKTUALNI DOHODA nahrazuje starsi popis automatickeho prepojovani nize:
+- Uzivatel chce prirustek kolem500B. Odstraneno vlastni pripojovani,
+  prihlasovani a duplicitni prihlasovaci udaje updatu.
+- Vychozi sarah.speccy.cz a puvodni verejne User/Pass uz jsou v tele
+  Sary, zustavaji zachovane. CFG je muze nahradit vlastnim profilem.
+- Uzivatel potvrdil, ze skutecny radek Host ukazuje sarah.speccy.cz,
+  nikoli IP. CS+U proto kontroluje current_host a platne spojeni.
+  Pri odpojeni/jinem serveru jen vypise Connect sarah.speccy.cz first.
+  Prihlaseni beznym L/SS+L, update nic sam neprepojuje ani nemeni CFG.
+- Zachovano potvrzeni downloadu Y/N, ciselne verze0..65535.0..65535,
+  prefix512B, kontroly jmena TAP a dokonceni prenosu. BIOS nezmenen.
+- Zobecneni connect_to_ftp_host vraceno na puvodni connect_to_ftp_server.
+- Nápoveda sara.hlp a update-server/README.txt odpovidaji tomuto chovani.
+
+BAJTY proti publikovanemu1951357:
+Banka6 BSD +693B / ESX +694B; pevna RAM +47B.
+Proti predchozi variante usetreno161B banky a2B pevne RAM.
+Proti prvni variante1101/1102 usetreno408B banky6.
+Cil500B zatim NENI dosazen; neodstranovat kontroly jen kvuli tomuto cislu.
+Banka6 celkem BSD8662B / ESX7508B, CFG kapacita6154B /7308B.
+Oba buildy bez chyb/varovani; update test243 kontrol na DOS prosel,
+vcetne zakazu prenosu pri offline/closed/cizim hostu.
+Cela regrese:74 behu,1200340 kontrol,0 chyb (update-manual-regression-results.json).
+
+Dalsi krok: realny test CS+U s prihlasenim
+k sarah.speccy.cz a zpristupnenym /~update/VERSION.TXT.
+Server zatim nebyl upraven, BSDOS uklada TAP pro TAPmaster jako drive.
+Bez commitu/pushe. V koreni pouze dva platne loadery BSDOS a ESXDOS.
+
+## 3. 12. 2026: zestihleni updatu sdilenim existujicich rutin
+
+Uzivatel povazuje 1KB za moc a vyslovne chce vyuzivat existujici rutiny.
+Provedeno bez odebrani potvrzeni, zmeny formatu nebo kontrol prenosu:
+- Samostatna prijimaci smycka update odstranena. text_load je spolecny
+  RAM downloader pro prohlizec (limit65535) a update (limit512). Prefix
+  lezi v RAM4, existujici text_fill ho prenese pres INPBUFF do RAM6.
+  Spravne dokonceni/ABOR zustava ve spolecnem kodu. C hlasi chybu/cancel.
+- connect_to_ftp_host prijima HL=host[:port]. Je to spolecny vstup pro
+  bezne connect_to_ftp_server i update: sdilene CIPMUX, sestaveni AT
+  prikazu a serverovy pozdrav. Profilove promenne se nemeni.
+- cfg_decimal_prefix sdili kontrolovany prevod0..65535 mezi CFG a
+  verzi updatu. cfg_decimal stale odmita netisknutelne/neciselne zbytky
+  mimo puvodni ukonceni0/CR/LF; update_number overuje povinnou cislici.
+- Kratsi texty, sdilene SIZE/parametr prikazu a prefix /~update/.
+- Downloader samotne TAP zustava puvodni, bez dalsi smycky updatu.
+
+BAJTY proti publikovanemu HEAD1951357:
+Banka6 BSD +854B / ESX +855B (drive1101/1102): uspora247B, cca22%.
+Pevna RAM +49B (drive47; +2B zobecneni FTP connect). Celkova uspora245B.
+Banka6 celkem BSD8823B / ESX7669B. CFG kapacita BSD5993B / ESX7147B.
+Aktualni dva loadery znovu sestavene, BIOS nezmenen.
+
+OVERENI:
+Oba buildy bez chyb/varovani. Update251 kontrol na DOS, CFG658,
+text_viewer336684, transfer_pause76 na DOS prosly. Testy updatu nyni
+modeluji skutecne mapovani RAM4/6 pri sdilenem prenosu i kopirovani.
+Cela zaverecna regrese:74 behu,1200353 kontrol,0 chyb; lokalni log
+ tests/update-slim-regression-results.json. Dva predchozi neuspechy
+byly stare navesti text_viewer_control.read v testu preruseni; nyni
+text_load.read a test overuje i vraceni C pri cancel.
+
+Dalsi krok: realny test CS+U po zpristupneni
+/~update/ na serveru. Posledni pokus stale vratil CWD denied, neni novy
+zaznam o serverovem nahrani. BSDOS stale uklada TAP pro TAPmaster,
+automaticke spusteni neni pridano. Bez commitu/pushe.
+
+## 3. 12. 2026: Sarah 128 v2.0, rucni kontrola aktualizaci implementovana
+
+Uzivatel schvalil implementaci, radu 2.0 a cislo v nadpisu. Serverovy
+adresar /~update/, stejny verejny login jako puvodni Sara. Vyslovne
+schvalil mistni cil: aktualni adresar se SARA.CFG, nikoli neznama cesta
+k TAPce (loader ji nepredava). Bez CRC/delky v manifestu, bez prepisu
+beziciho programu. Zadne nove commit/push zatim nebyly pozadovany.
+HEAD zustava 1951357, nove zdroje, testy a serverove podklady jsou
+rozpracovane/necommitnute (vcetne dosud untracked souboru).
+
+HOTOVO:
+- Nadpis SARAH 128 v2.0. CS+U rucne spusti update; pri startu se nekontroluje.
+- /~update/VERSION.TXT: prvni radek MAJOR.MINOR + volitelny popis (napr.
+  2.0 (release on 3.12.2026)); dalsi tri radky ESX/BSDOS/NEXT jmena TAP.
+  Obe ciselne casti 0..65535, porovnani ciselne, pouze novejsi stahovat.
+  Povolena take tecka za verzi pred mezerou. Stejne/starsi = zadny update.
+- Nejvyse 63 tisknutelnych ASCII znaku na radek, 4 uplne neprazdne radky;
+  CR/LF/CRLF, bez BOM. Historie starsich bloku zustava pod prvnim blokem.
+  Stahuje max512B; zbytek dlouheho manifestu ukonci spolecny ABOR/NOOP.
+- Pri shodnem current_host a platnem spojeni vyuzije relaci bez CWD;
+  jinak nabidne Y/N pred prepojenim. Login pouziva pevny verejny ucet
+  pro sarah.speccy.cz a nikdy nemeni Host/User/Pass/Port ani CFG profilu.
+  Po prepojeni zustane spojeni s update serverem (neobnovuje puvodni).
+  Pokud ESP v CIPSTATUS vraci IP misto domeny, muze znovu nabidnout
+  prepojeni i na stejnem serveru; neni prokazano na realnem modulu.
+- Pred downloadem ukaze release popis a potvrzeni Y/N. Basename TAP
+  kontrolovan proti cestam, wildcardum a jinym priponam. Download pouziva
+  stavajici prenos/diskove rutiny pres pevny most, navrat do banky6.
+- Mistni ESXDOS SARAUPD.TAP; existujici jmeno normalni downloader ocisluje.
+  BSDOS novy soubor SARAUPD, obsah je SUROVY TAP KONTEJNER. Automaticke
+  rozbaleni/spusteni neni implementovano; pro BSDOS treba TAPmaster.
+  Toto nezamenovat s hotovymi BASIC/CODE bloky pro LOAD na BSDOS.
+- Vzory a navod: update-server/VERSION.TXT a update-server/README.txt.
+  Nejprve rucne nahrat 2 TAPky jako SARA_ESX_20.TAP/SARA_BSDOS_20.TAP,
+  az potom manifest. NEXT radek pouze rezervovan; Next build jeste neni.
+- Vsechny rozhodovaci rutiny v RAM6, pevne jen mosty/klavesova zkratka.
+  Proti HEAD: pevna RAM +47B, banka6 BSD +1101B / ESX +1102B.
+  Banka6 celkem BSD9070B / ESX7916B; CFG kapacita BSD5746B / ESX6900B.
+  BIOS beze zmeny. Dva aktualni loadery v koreni, zadne dalsi TAP kopie.
+- Nova banka6 presahla #E000: testovaci Z80 model proto uklada BIOS do
+  skutecne pevne adresy bios_start, ne do kolidujici adresy #E000.
+- Regrese odhalila prilis velkou napovedu. sara.hlp zkracena pri zachovani
+  klaves, help pred ctenim nyni sdili kontrolu velikosti s CFG. Prilis
+  velky soubor zobrazi chybu misto prepsani RAM. V K nutna aktualni HLP.
+
+OVERENI:
+- Oba buildy bez chyb/varovani. Test update:243 kontrol na kazdy DOS,
+  parser, rostouci historie, vadne vstupy, login/fail bez zmeny profilu,
+  prenosovy most mezi bankami, potvrzeni a selhani prenosu.
+- Cela sada:74 behu,1200337 kontrol,0 chyb. Lokalni log
+  tests/update-regression-results.json (nepublikovat automaticky).
+- Read-only pokus curl o ftp://sarah.speccy.cz/~update/VERSION.TXT
+  skoncil chybou 9: Server denied you to change to the given directory.
+  Nelze tvrdit, ze cesta existuje/prava jsou spravna. Na server se nic
+  nenahralo. Realny end-to-end update na ZX DOSUD NEOVEREN.
+- Posledni pouze textova zmena HLP upresnuje, ze CS+U uklada TAP,
+  zatimco ENTER ho rozbaluje; po ni nemenit hodnoceni binarnich testu.
+
+PRESNY DALSI KROK:
+Uzivatel vytvori/zpristupni /~update/ a nahraje soubory dle README.
+S manifestem2.0 ma nova Sara2.0 oznamit zadnou novejsi verzi. Pro test
+nabidky lze docasne zmenit jen prvni radek na2.1; po testu vratit2.0,
+protoze testovana binarka stale hlasi2.0. Overit N/Y, chybny soubor,
+B pri downloadu, nedotceny puvodni program/CFG a bezny LIST po update.
+Zvlast overit cil/nazev ulozene TAP v obou DOSech; BSDOS vyzaduje
+samostatne rozbaleni TAPmasterem. Pak podle uzivatele commit/push.
+Reorganizace spodnich8radku a port pro Next zustavaji dalsimi kroky.
+
+## 3. 12. 2026: domluva na jednoduchem rucnim update checku
+
+Uzivatel rozsiruje predchozi rozsah o aktualizace; zatim navrh, kod nemenit.
+- Check update pouze rucne, ne pri kazdem startu (nezdrzovat start).
+- Server sarah.speccy.cz, pevny adresar bude teprve urcen.
+- Info soubor (pracovni nazev VERSION.TXT): prvni radek verze, potom
+  presne tri nazvy TAP v pevnem poradi ESX, BSDOS, NEXT. Priklad:
+  1.5
+  SARA_ESX_15.TAP
+  SARA_BSDOS_15.TAP
+  SARA_NEXT_15.TAP
+- Verzi zjistit pouze z info souboru, porovnat ciselne s verzi v programu.
+  Stahovat jen novejsi, nikoli libovolnou odlisnou; starsi neni update.
+  Nazev stahovane TAP vzit z radku odpovidajiciho sestaveni Sary.
+- Bez CRC32 a bez delky v info souboru na vyslovne prani uzivatele.
+  Uspesne dokonceni prenosu se stale musi kontrolovat.
+- Uzivatel rucne nahraje TAPy a az potom rucne aktualizuje info soubor.
+- Cil: misto, odkud byla Sara spustena. Zjisteni/uchovani teto cesty
+  a podporu uvedenych nazvu v jednotlivych DOSech dosud NEOVERENO.
+- Bez zmeny beziciho kodu v pameti; pripadne spusteni nove verze oddelene.
+  Dosavadni navrh nabizi stazeni po potvrzeni; automaticky start neschvalen.
+Dalsi krok pro update: pred implementaci overit DOS cesty/nazvy a dohodnout
+presny serverovy adresar. Navrh reorganizace spodnich radku zustava v planu.
+Tato domluva je ulozena lokalne, bez noveho commitu/pushe.
+
+## 2. 12. 2026: commit a push dokoncen
+
+Commit 19513577f34f13d7df587f2a4798d1d8332d04e7 je na origin/fix-ftp-directory.
+Push uspesny, vzdaleny hash overen shodny s HEAD. Obsah a testy viz nize.
+Dalsi krok: navrh reorganizace spodnich osmi radku. Tento nasledny
+checkpoint zustava lokalni; diagnosticke logy nebyly publikovany.
+
 ## 2. 12. 2026: publikace opravy NOOP a odpojeneho stavu
 
 Uzivatel schvalil commit a push do fix-ftp-directory. Publikovany obsah:

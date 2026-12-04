@@ -44,7 +44,7 @@ menu1 db "F-file T-start A-YES H-host E-usr P-pw U-up S-sz Q-q G-CFG K-Hlp",0
         ASSERT $-menu1-1 <= line_length
 menu2 db "W-wifi OFF L/ssL-in O-off V-save D-down C-cmd R-read Z-Txt B-flt",0
         ASSERT $-menu2-1 <= line_length
-menu3 db "ssP-show CS/ssD-file N/ssN-list CS/ssM-mark Arrows-nav J-jump",0
+menu3 db "ssP-pw CS/ssD-get N/ssN-list CS/ssM-mark Arrows-mv J-go CS+U-Upd",0
         ASSERT $-menu3-1 <= line_length
 menu_dir db "I-find Sp-M ZX-roll 6-Rn 7-MD Del Br-U Ent",0
 menu_dir_len equ $-menu_dir-1

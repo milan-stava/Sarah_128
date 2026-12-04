@@ -771,6 +771,8 @@ key_loop
         call    z,cfg_choose_profile
         cp      "k"
         call    z,help_show
+        cp      "U"
+        call    z,update_check
         cp      "b"
         jp      z,filter_edit_key
         cp      "*"
@@ -2428,30 +2430,31 @@ auto_login	call	get_status_ftp		;find out if already connected to ftp server
 
 al1		call	connect_to_ftp_server	;connect to new server
 
-al_user_pass	ld	hl,var_user
-        call    prepare_ftp_value
+al_user_pass    ld hl,var_user
+        ld de,var_pasw
+        call ftp_auth_values
+        jr c,fl_usr_psw
+        jr fl3
 
-		ld	a,1			;enter username
-		ld	de,331
-		ld	hl,ftp_user
-		call	send_ftp_command
-		jp	c,error_handler
-
-		ld	hl,var_pasw
-        call    prepare_ftp_value
-
-		ld	a,1			;enter password
-		ld	de,230
-		ld	hl,ftp_pass
-		call	send_ftp_command
-		jr	c,fl_usr_psw		;C=login not sucessful, another automatic try makes no sense, try manual login
-;		jp	error_handler1		;error handler without printing error= test connection
-		jr	fl3			;continue with directory retrieve
-
-
-
-
-
+; Spolecne automaticke USER/PASS pro profil i update.
+; IN HL=jmeno, DE=heslo (nulou ukoncene); nastaveni profilu se nemeni.
+; OUT Carry=chyba PASS, chyba USER jde jako drive do error_handler.
+; Meni AF, BC, DE, HL; IX/IY dle send_ftp_command.
+ftp_auth_values:
+        push de
+        call prepare_ftp_value
+        ld a,1
+        ld de,331
+        ld hl,ftp_user
+        call send_ftp_command
+        pop de
+        jp c,error_handler
+        ex de,hl
+        call prepare_ftp_value
+        ld a,1
+        ld de,230
+        ld hl,ftp_pass
+        jp send_ftp_command
 
 ;login to ftp server. 1. make TCP connection at port 21, 2. input user+ password
 ;manual login
@@ -8278,6 +8281,10 @@ rfa_prn2	ld	hl,txt_adr_ftp_reports
 ; Poznamka: Sestavuje parametry v TX_buf a zpracovává úvodní serverovou odpověď.
 ; --- KONEC DOKUMENTACE CZ ---
 connect_to_ftp_server
+        ld hl,host_url
+; HL=host[:port]; spolecny vstup bez prepisu profilu.
+connect_to_ftp_host:
+        push hl
         ld      hl,at_cipmux     ; also needed for explicit L/SS+L after A=NO startup
         call    at_send_ok
         ld      c,3
@@ -8293,7 +8300,7 @@ connect_to_ftp_server
 		ld	hl,tcp
 		ld	bc,7
 		ldir
-		ld	hl,host_url
+        pop hl
 ;		push	hl
 
 ctfs4		ld	a,(hl)			;ldir until ":", if any
@@ -9758,7 +9765,7 @@ uploading_file	db "Uploading file... ",0
 press_b		db "Press B to cancel",0
 progress	db "Progress: ",0
 file_exist_txt	db "File exists. Overwrite/Append/New/aBbort?",0
-title		db "SARAH 128, ZX FTP client, Hood, 12/2021- 1/2026, "
+title		db "SARAH 128 v2.0, ZX FTP client, Hood, 12/2021- 1/2026, "
 wifi_type	db #55	;here will be either "M" for MB wifi, or "E" for el wifi, final result will be eg. MBSD, or MESX or EESX.
 
 ;/*	IFDEF mb03
@@ -9937,6 +9944,7 @@ buffers_len	equ $-RX_buf
 	include "ftp_directory_io.asm"
 	include "wifi_protocol.asm"
         INCLUDE "filter_io.asm"
+        INCLUDE "update_io.asm"
         INCLUDE "ftp_recovery.asm"
         INCLUDE "ftp_upload_baud.asm"
 
@@ -10022,6 +10030,8 @@ total_len	equ $-start_ldir
         PAGE program_page
         ORG #C000
 program_page_start:
+        INCLUDE "update_manifest_bank.asm"
+        INCLUDE "update_bank.asm"
         INCLUDE "filter_bank.asm"
         INCLUDE "find_input_bank.asm"
         INCLUDE "directory_display_bank.asm"

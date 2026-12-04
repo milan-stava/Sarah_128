@@ -4,6 +4,16 @@ text_viewer_bank_start:
 text_viewer_control:
         ld      hl,0
         ld      (text_local_base),hl ; FTP uses the four remote data banks
+        ld      hl,#FFFF
+        call    text_load
+        ret     c
+        jp      text_browse
+
+; Sdileny prijem do datovych bank: HL=limit, INPBUFF=jmeno.
+; NC=uspech (i korektne ukonceny prefix), C=chyba/zruseni.
+; text_length=prijata delka. Update pouziva 512 B, prohlizec 65535 B.
+text_load:
+        ld      (text_load.limit+1),hl
         ld      a,1
         ld      hl,ftp_size
         ld      de,213
@@ -17,12 +27,26 @@ text_viewer_control:
         call    ConvRStr32       ; HL=high, DE=low
         ld      a,h
         or      l
-        ld      (text_truncated),a
-        jr      z,.length
-        ld      de,#FFFF
-.length ld      (text_length),de
+        jr      nz,.cut_length
+.limit:
+        ld      hl,#FFFF
+        or      a
+        sbc     hl,de
+        jr      c,.cut_length
+        xor     a
+        jr      .length
+.cut_length:
+        ld      de,(text_load.limit+1)
+        ld      a,1
+.length ld      (text_truncated),a
+        ld      (text_length),de
         or      a
         jr      z,.start
+        ld      hl,(text_load.limit+1)
+        inc     hl
+        ld      a,h
+        or      l
+        jr      nz,.start        ; update prefix nepotrebuje varovani prohlizece
         ld      hl,txt_adr_edit_zone2
         ld      de,text_large
         call    pts
@@ -103,17 +127,24 @@ text_viewer_control:
 .cut    call    ftp_abort_transfer ; truncated source: drain ABOR through NOOP barrier
 .view_empty
         call    set_3_5mhz
-        jp      text_browse
+        or      a
+        ret
 .read_error
         call    ftp_abort_transfer
         ld      hl,txt_adr_edit_zone2
         ld      de,text_failed
-        jp      pts
-.abort  jp      ftp_abort_transfer
+        call    pts
+        scf
+        ret
+.abort  call    ftp_abort_transfer
+        scf
+        ret
 .bad_size
         ld      hl,txt_adr_edit_zone2
         ld      de,text_no_file
-        jp      pts
+        call    pts
+        scf
+        ret
 
 ; Both scan-only and drawing use this exact page walker.
 text_page:

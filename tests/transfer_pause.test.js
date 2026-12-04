@@ -133,8 +133,8 @@ function transferPauseRegression(makeCpu,image,bios,S,bank6) {
    if(pc===S.ftp_abort_transfer){aborted++;return {ret:true};}
    if(pc===S.text_browse||pc===S.pts)throw Error('cancelled text enters viewer/error prompt');
   }});u.m.set(bank6,0xc000);put(u.m,S.text_length,1);put(u.m,S.text_pos,0);
-  u.call(S['text_viewer_control.read']);
-  assert(aborted===1,'text download cancellation drains transfer without opening viewer');
+  const result=u.call(S['text_load.read']);
+  assert(aborted===1&&result.carry,'shared RAM download cancellation drains transfer and reports failure without opening viewer');
  }
  return {checks};
 }
