@@ -63,12 +63,21 @@ for(const name of ['SARA.TAP','sara_2.1.tap','../SARA.TAP','foo/SARA.TAP','foo\\
 
 // Real prefix reader/parser/UI; only FTP transport and disk download are modeled.
 function flow(body,{yes=true,missing=false,badReply=false,partial=false}={}){
- const blob=Buffer.from(body);let offset=0,request=0,aborts=0,closes=0,downloads=0,reads=0,keys=0,waits=0;const messages=[];
+ const blob=Buffer.from(body);let offset=0,request=0,aborts=0,closes=0,downloads=0,reads=0,keys=0,waits=0,views=0;const messages=[];
  const banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(blocks[5]);let active=6;
  const u=cpu((pc,r)=>{
   if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=active|16;return {ret:true,a:active|16};}
   if([S.set_20mhz,S.set_3_5mhz,S.send_type_command_i,S.enter_passive_mode,S.passive_receive_on,S.passive_receive_off,S.send_ftp_command_in_passive_mode].includes(pc))return {ret:true,carry:false};
   if(pc===S.pts1){waits++;ok(messages.length>0,'result printed before waiting');return {ret:true};}
+  if(pc===S.text_browse){views++;
+   ok(get(r.m,S.text_local_base)===0,'notes viewer reads original RAM4');
+   const n=get(r.m,S.text_length);
+   ok(Buffer.from(banks[4].slice(0,n)).toString()===body.slice(0,n),'notes retain original line endings, no parser NULs');
+   ok(!body.slice(0,n).includes(names[0]),'viewer excludes TAP rows/history');
+   return {ret:true};
+  }
+  if(pc===S.print_whole_screen)return {ret:true};
+  if(pc===S['resume_directory_screen.cached']){banks[active].set(r.m.slice(0xc000));active=0;r.m.set(banks[0],0xc000);return {ret:true};}
   if(pc===S.KEYSCAN){keys++;return {ret:true,a:yes?121:110};}
   if(pc===S.send_ftp_command){
    ok(r.hl===S.ftp_size,'only SIZE via synchronous FTP command');
@@ -90,7 +99,7 @@ function flow(body,{yes=true,missing=false,badReply=false,partial=false}={}){
  u.call(S.update_check_bank);
  ok(Buffer.from(u.m.slice(S.var_name,S.cfg_name)).equals(Buffer.from(settings)),'user settings unchanged');
  ok(active===6&&u.m[S.flag_dir]===1,'prefix leaves program bank and cached directory intact');
- return {offset,aborts,closes,downloads,reads,keys,waits,messages};
+ return {offset,aborts,closes,downloads,reads,keys,waits,views,messages};
 }
 {
  const r=flow(manifest('2.1 (release on 3.12.2026)'));
@@ -98,7 +107,7 @@ function flow(body,{yes=true,missing=false,badReply=false,partial=false}={}){
 }
 {
  const r=flow(manifest('2.1')+manifest('1.2').repeat(200));
- ok(r.offset===512&&r.aborts===1&&r.downloads===1,'growing history reads bounded prefix and aborts remainder');
+ ok(r.offset===4096&&r.aborts===1&&r.downloads===1,'growing history reads bounded prefix and aborts remainder');
 }
 for(const v of ['2.0','1.99']){const r=flow(manifest(v));ok(r.downloads===0&&r.waits===1&&r.messages.some(x=>x.startsWith('No newer')),'same/older not downloaded');}
 ok(flow(manifest('2.1'),{yes:false}).downloads===0,'download confirmation can be declined');
@@ -106,6 +115,25 @@ ok(flow(manifest('2.1'),{missing:true}).downloads===0,'missing manifest cannot l
 ok(flow(manifest('2.1'),{badReply:true}).downloads===0,'failed FTP completion cannot launch download');
 ok(flow(manifest('2.1'),{partial:true}).downloads===0,'partial manifest cannot launch download');
 
+// Extended format: version, blank, WHATS NEW paragraph, blank, three TAPs.
+for(const eol of ['\r\n','\n','\r']){
+ const body=['2.1 (release on 7.12.2026)','','WHATS NEW','Download fix.','Bookmark fix.','',...names].join(eol)+eol;
+ const r=flow(body);ok(r.views===1&&r.downloads===1,'new notes shown before download '+JSON.stringify(eol));
+ const old=flow(body.replace('2.1 ','2.0 '));ok(old.views===0&&old.downloads===0,'equal version does not offer update');
+ const no=flow(body,{yes:false});ok(no.views===1&&no.downloads===0,'close notes then decline download');
+}
+{
+ const body=['2.1','','WHATS NEW',...Array(35).fill('Notes longer than the old 512 byte prefix.'),'',...names].join('\n')+'\n';
+ ok(body.length>512,'large notes fixture');const r=flow(body);ok(r.views===1&&r.downloads===1,'notes larger than512 read using shared downloader');
+}
+for(const body of ['2.1\n\nWHATS NEW\nmissing separator\n'+names.join('\n'), '2.1\n\nWHATS NEW\n'+('x'.repeat(60)+'\n').repeat(80)]){
+ const r=flow(body);ok(r.downloads===0&&r.views===0,'missing separator/truncated block rejected');
+}
+{
+ const body=fs.readFileSync('update-server/VERSION.TXT','utf8');
+ const u=cpu();put(u.m,S.update_buffer,body);
+ ok(!u.call(S.update_parse_manifest,{hl:S.update_buffer}).carry,'distributed server manifest parses');
+}
 // No Wi-Fi: no network command. Other hosts/disconnected sessions reconnect.
 for(const [flags,closed,host,connects] of [[0,0,'sarah.speccy.cz',0],[64,0,'sarah.speccy.cz',1],[96,1,'sarah.speccy.cz',1],[96,0,'other.example',1]]){
  let calls=0;

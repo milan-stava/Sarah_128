@@ -3,6 +3,7 @@
 ; Verze MAJOR.MINOR: obe casti 0..65535, porovnani ciselne.
 update_version_major equ 2
 update_version_minor equ 0
+update_info_limit equ 4096
 
 ; HL = nulou ukonceny prefix manifestu. Buffer smi byt zmenen.
 ; OUT C = chybny format, NC/A=1 novejsi, NC/A=0 stejna/starsi.
@@ -11,6 +12,8 @@ update_version_minor equ 0
 update_parse_manifest:
         ld (update_next_line),hl
         ld (update_release),hl
+        ld de,0
+        ld (text_length),de      ; nula = stary format bez poznamek
         call update_line
         ret c
         call update_number
@@ -33,6 +36,26 @@ update_parse_manifest:
         cp " "
         jr nz,update_invalid
 .files:
+        ld hl,(update_next_line)
+        ld a,(hl)
+        cp 13
+        jr z,.notes
+        cp 10
+        jr nz,.names            ; stary ctyrradkovy format
+.notes:
+        call update_any_line    ; prazdny radek za verzi
+        ret c
+.note_line:
+        call update_any_line
+        ret c
+        ld a,(hl)
+        or a
+        jr nz,.note_line
+        ld de,(update_release)
+        or a
+        sbc hl,de
+        ld (text_length),hl     ; originalni text RAM4, bez nazvu TAP/historie
+.names:
         call update_line
         ret c
         IFNDEF bs_dos
@@ -69,6 +92,14 @@ update_invalid:
 ; Nejvyse 63 tisknutelnych znaku na radek, CRLF/LF/CR nebo konec souboru.
 ; Prazdny radek mezi 4 povinnymi radky neni povolen.
 update_line:
+        call update_any_line
+        ret c
+        ld a,(hl)
+        or a
+        ret nz
+        scf
+        ret
+update_any_line:
         ld hl,(update_next_line)
         push hl
         ld b,64
@@ -88,10 +119,7 @@ update_line:
 .bad:   pop hl
         scf
         ret
-.end:   ld a,b
-        cp 64
-        jr z,.bad
-        ld a,(hl)
+.end:   ld a,(hl)
         ld (hl),0
         or a
         jr z,.next

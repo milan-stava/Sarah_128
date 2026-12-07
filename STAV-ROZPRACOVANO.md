@@ -1,3 +1,43 @@
+## 7. 12. 2026: WHATS NEW overeno uzivatelem, schvalen commit a push
+
+Uzivatel potvrdil "funguje" a vyslovne pozadal commit+push s popisem.
+Publikovany krok obsahuje WHATS NEW parser/prohlizec, napovedu, serverovy
+vzor, testy a oba hotove TAP loadery. Predchozi automaticke overeni:
+76 behu/1203427 kontrol bez chyb + update1009 kontrol na kazdy DOS.
+Cena53B RAM6 +24B pevne RAM. Diagnosticke logy nezahrnovat do commitu.
+VERSION.TXT je zachovany testovaci priklad2.1 pro TAP20; neni dokladem
+vydani binarky2.1 (program zustava2.0). Server se touto operaci nemeni.
+Dalsi plan: reorganizace spodnich3x64 znaku a sjednoceni ovladani;
+Next zatim neni implementovan. Podrobnosti provedeneho rozsireni nize.
+
+## 7. 12. 2026: WHATS NEW pres stavajici textovy prohlizec
+
+Predchozi opravy commit/push HOTOVE: e433491dbbd7e5de4a40dc7dfe05493c2f994b51,
+fix-ftp-directory; shoda s remote overena. Nove WHATS NEW neni commitnute.
+HOTOVO: parser podporuje stary format verze+3TAP i novy:
+verze, prazdny radek, WHATS NEW a neprázdné radky textu, prazdny radek,
+ESX TAP, BSD TAP, NEXT TAP. Prvni prazdny radek ukonci poznamky.
+Radky do63 tisknutelnych ASCII znaku; CRLF/LF/CR; zadny BOM.
+Prefix zvetsen512->4096B: cely nejnovejsi blok se musi vejit, historie za
+nim muze byt delsi. Pouziva RAM4 a existujici CFG scratchRAM6, zadny novy
+buffer. ASSERT chrani cfg_capacity >=4097.
+Parser pracuje s kopii vRAM6, originalni text vRAM4 si zachova CR/LF.
+Pri novejsi verzi se zobrazi verze a poznamky pres text_browse (bez TAP
+radku a historie). Left/Right stranky, BREAK navrat; obnova obrazovky,
+potom Download Y/N. Stejna/starsi verze bez prohlizece jako dosud.
+Kratky pevny most update_show_notes obnovi obrazovku/adresar a mapovani6.
+Cena proti e433491: +53B RAM6 a+24B pevna RAM (77B celkem), obe varianty.
+Aktualni dva root TAP loadery sestaveny bez chyby/varovani.
+OVERENI: plna regrese76 behu/1203427 kontrol/0 chyb; pote jeste test
+serveroveho vzoru: update1009 kontrol na DOS proslo. Testy pokryvaji
+stary/novy format, vsechny EOL, >512B poznamky, chybejici oddelovac,
+prilis dlouhy blok, navrat mapovani, spravnou TAP i odmitnuti downloadu.
+Log tests/update-notes-regression-results.json zustava lokalni.
+Vzorek VERSION.TXT zachovava uzivatelovu testovaci2.1 s nazvy20, pridan
+odstavec WHATS NEW. Na server se nic nenahravalo. README a help upraveny.
+Dalsi krok: uzivatel nahraje vzor TXT a novou TAP Sary; CS+U musi zobrazit
+poznamky, po BREAK nabidnout download. Nove rozsireni zatim bez commit/push.
+
 ## 7. 12. 2026: oddeleny commit oprav pred WHATS NEW
 
 Uzivatel vyslovne schvalil nejprve commit a push oprav od f68d7fc:

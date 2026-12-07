@@ -882,4 +882,4 @@ cfg_file_here equ cfg_record+288
 update_buffer equ cfg_file_here
 cfg_capacity equ #FC00-cfg_file_here ; rezerva na posledni 1KB sektor BS-DOS
         ASSERT cfg_capacity > 0
-        ASSERT cfg_capacity >= 513
+        ASSERT cfg_capacity >= update_info_limit+1

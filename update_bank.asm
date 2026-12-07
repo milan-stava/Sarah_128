@@ -24,6 +24,10 @@ update_check_bank:
         jp c,.invalid
         or a
         jr z,.current
+        ld hl,(text_length)
+        ld a,h
+        or l
+        call nz,update_show_notes
         ld de,(update_release)
         call print_ez1
         ld hl,txt_adr_edit_zone2
@@ -109,9 +113,9 @@ update_connect:
         ret
 
 ; Existujici RAM downloader + cache prohlizece: zadna druha prijimaci smycka.
-; Nejvyse 512 B v RAM4, prvni blok manifestu pak zpracujeme v pracovni RAM6.
+; Nejvyse 4096 B v RAM4, prvni blok manifestu pak zpracujeme v pracovni RAM6.
 update_read_manifest:
-        ld hl,512
+        ld hl,update_info_limit
         call text_load
         ret c
         ld hl,0
@@ -126,7 +130,7 @@ update_read_manifest:
         pop hl
         inc h
         ld a,h
-        cp 2
+        cp high update_info_limit
         jr c,.copy
         ld hl,(text_length)
         ld de,update_buffer

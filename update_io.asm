@@ -23,3 +23,15 @@ update_download_file:
         ld a,(transfer_flag)
         or a
         ret
+
+; Prohlizec pouzije puvodni nedestruktivni text v RAM4. Navrat obrazovky
+; muze premapovat adresar, proto tento kratky most musi byt v pevne RAM.
+update_show_notes:
+        ld hl,0
+        ld (text_local_base),hl
+        call text_browse
+        call print_whole_screen
+        bit 0,(ix+1)
+        call nz,resume_directory_screen.cached
+        ld a,program_page
+        jp PAGE128

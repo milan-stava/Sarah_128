@@ -11,16 +11,29 @@ NEXT radek je rezervovany; Next sestaveni jeste neexistuje.
 Teprve potom nahraj/aktualizuj VERSION.TXT.
 V tomto kroku se na server nic automaticky nenahrava.
 
-Prvni ctyri radky jsou vzdy nejnovejsi vydani:
+Nejnovejsi blok je na zacatku; novy format s poznamkami:
   2.0 (release on 3.12.2026)
+
+  WHATS NEW
+  Fixed download buffer handling.
+  Bookmarks verify the FTP session.
+
   SARA20ES.TAP
   SARA20BS.TAP
   SARA20NX.TAP
 
-Starsi ctyrradkove bloky mohou zustat pod nimi a starsi TAPy ve slozce.
-Prvni blok musi byt uplny, bez prazdnych radku. Kazdy radek nejvyse
-63 ASCII znaku. CRLF, LF i CR jsou podporovane. UTF-8 bez BOM lze
-pouzit, pokud samotny obsah zustane ASCII. Sara cte nejvyse 512 B.
+V samotnem souboru nejsou uvodni dve mezery tohoto prikladu.
+Prazdny radek za verzi zacina text poznamek; dalsi prazdny radek jej
+ukonci. Uvnitr odstavce tedy prazdne radky nepouzivat. Nadpis WHATS NEW
+je soucast zobrazovaneho textu. Tri nasledujici radky jsou ESX/BSDOS/NEXT.
+Stary format verze + tri nazvy bez prazdnych radku je stale podporovan.
+Kazdy radek nejvyse63 tisknutelnych ASCII znaku; CRLF/LF/CR, bez BOM.
+Cely nejnovější blok vcetne nazvu musi byt v prvnich4096 bajtech souboru.
+Starsi bloky a TAPy mohou zustat za nim; historie se pri update nezobrazi.
+Limit je pouze pro informacni text, nikoli velikost stahovane TAP.
+Pri novejsi verzi se text zobrazi ve stavajicim prohlizeci:
+Left/Right strankovani, BREAK zavre; potom Y/N pro stazeni.
+Stejna/starsi verze zobrazi No newer version a ceka na klavesu.
 
 Verze ma dve ciselne casti 0..65535: MAJOR.MINOR. Nejde o desetinne cislo.
 2.10 je novejsi nez 2.9. 2.0 a 2.00 jsou shodne. Treti ciselna cast
@@ -59,7 +72,7 @@ Overeni na pocitaci:
    za 2.1, jinak bude pri kazde kontrole znovu nabizena.
 4. Overit puvodni soubor, CFG a nastaveni; nesmeji byt prepsane.
 5. Zkusit chybejici manifest, nedostupny TAP, B pri stahovani a vice
-   nez 512 B historie v manifestu. Nasledne overit bezny LIST/download.
+   nez 4096 B historie v manifestu. Nasledne overit bezny LIST/download.
 
 Pri dalsim vydani zmenit cisla update_version_major/minor v
 update_manifest_bank.asm a nadpis v sarah_ftp_client.asm; znovu sestavit

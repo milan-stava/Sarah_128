@@ -28,6 +28,7 @@ K Read local sara.hlp
 CS+U Check update (manual)
 Reads /~update/VERSION.TXT on sarah.speccy.cz
 Connects to update server; Y confirms download
+WHATS NEW: Left/Right pages, BREAK returns to Y/N
 Saves the manifest filename; BS-DOS omits .TAP
 Current local directory; ESXDOS numbers duplicates
 The running program and CFG are not replaced
