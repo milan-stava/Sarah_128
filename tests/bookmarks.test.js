@@ -9,7 +9,7 @@ const bios=fs.readFileSync('WifiBios21_MB_EL.cod'),str=(m,p)=>{let s='';while(m[
 const put=(m,p,s)=>m.set(Buffer.from(s+'\0'),p),word=(m,p,n)=>{m[p]=n&255;m[p+1]=n>>8;};
 const profile=(name,host='old',def=0)=>`Default=${def}\r\nName=${name}\r\nHost=${host}\r\nPort=21\r\nUser=u\r\nPass=p\r\nFile=old.tap\r\nStart=1\r\n`;
 let checks=0;
-function run(file,keys,{host='old',path='/new/',pwd='/current/',writeFail=false,readFail=false,cwdFail=false}={}){
+function run(file,keys,{host='old',liveHost=host.split(':')[0],live=true,loginFail=false,path='/new/',pwd='/current/',writeFail=false,readFail=false,cwdFail=false}={}){
  let saves=0,loads=0,commands=[],messages=[],connects=0,logoffs=0,rows=[],cursors=[];
  const u=makeCpu([],bios,S,{image:blocks[3],hook(pc,r){
   if(pc===S.PAGE128||pc===S.directory_retrieve||pc===S.auto_login)throw Error('bank-6 code must not page directory');
@@ -20,14 +20,14 @@ function run(file,keys,{host='old',path='/new/',pwd='/current/',writeFail=false,
   if(pc===S.send_ftp_command){const c=str(r.m,r.hl);commands.push(c);if(c.startsWith('PWD'))put(r.m,S.RX_buf,`257 "${pwd.replaceAll('"','""')}" directory\r\n`);return {ret:true,carry:cwdFail&&c.startsWith('CWD')};}
   if(pc===S.connect_to_ftp_server){connects++;return {ret:true};}
   if(pc===S.logoff_current){logoffs++;return {ret:true};}
-  if(pc===S.get_status_ftp){r.m[S.flag1]|=32;return {ret:true,z:true};}
+  if(pc===S.get_status_ftp){const ready=connects?!loginFail:live;r.m[S.flag1]=ready?32:0;return {ret:true,z:ready};}
   if(pc===S.ftp_frame_error)throw Error('unexpected FTP error');
   if(pc===S.draw_cursor_row){cursors.push({hl:r.hl,a:r.a});return {ret:true};}
   if(pc===S.PRINTHL){rows.push(str(r.m,r.de));return {ret:true};}
   if([S.cfg_draw_profiles,S.cfg_draw_cursor,S.cfg_hide_cursor,S.cfg_scroll,S.cfg_clear_window,S.cfg_show_settings,S.PRINT,S.akey1].includes(pc))return {ret:true};
   if(pc===S.print_ez1){messages.push(str(r.m,r.de));return {ret:true};}
  }});
- u.m.set(blocks[5],0xc000);put(u.m,S.host_url,host);put(u.m,S.var_user,'u');put(u.m,S.var_pasw,'p');put(u.m,S.ftp_port,'21');u.m[S.flag1]=32;u.m[S.status_byte]=51;u.m[S.at_closed]=0;
+ u.m.set(blocks[5],0xc000);put(u.m,S.host_url,host);put(u.m,S.current_host,liveHost);put(u.m,S.var_user,'u');put(u.m,S.var_pasw,'p');put(u.m,S.ftp_port,'21');u.m[S.flag1]=32;u.m[S.status_byte]=51;u.m[S.at_closed]=0;
  const before=u.m.slice(S.var_name,S.cfg_name),r=u.call(S.cfg_browser);
  if(r.a===0){assert.deepEqual(u.m.slice(S.var_name,S.cfg_name),before);checks++;}
  return {u,r,file,saves,loads,commands,messages,connects,logoffs,rows,cursors};
@@ -75,6 +75,18 @@ for(const opts of [{writeFail:true},{writeFail:true,readFail:true}]){
 }
 {
  const x=run(first+'Bookmark=/missing/',[b,13],{cwdFail:true});assert.equal(x.r.a,2);assert(x.messages.includes('Bookmark path unavailable'));assert.equal(x.u.m[S.flag1+1]&1,0);checks+=3;
+}
+// A preserved profile after CS+U must not reuse the update server session.
+for(const opts of [{liveHost:'sarah.speccy.cz'}, {live:false}, {liveHost:'old-extra'}]){
+ const x=run(first+'Bookmark=/games/',[b,13],opts);
+ assert.equal(x.connects,1);assert.deepEqual(x.commands,['USER ','PASS ','CWD /games/']);checks+=2;
+}
+{
+ const x=run(profile('First','old:21')+'Bookmark=/games/',[b,13],{host:'old:21'});
+ assert.equal(x.connects,0);assert.deepEqual(x.commands,['CWD /games/']);checks+=2;
+ const y=run(first,[b,a,1,1],{liveHost:'sarah.speccy.cz'});
+ assert(!y.commands.includes('PWD'));assert(y.file.includes('Bookmark=/new/'));checks+=2;
+ assert.throws(()=>run(first+'Bookmark=/games/',[b,13],{liveHost:'other',loginFail:true}),/unexpected FTP error/);checks++;
 }
 // Directory loading must run after restoring the original bank, exactly once.
 {

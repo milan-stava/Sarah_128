@@ -1,3 +1,83 @@
+## 7. 12. 2026: oddeleny commit oprav pred WHATS NEW
+
+Uzivatel vyslovne schvalil nejprve commit a push oprav od f68d7fc:
++3B cisteni parametru updatu, -5B kontrola relace zalozek/sdileni loginu,
++2B osetreni presne plneho download bufferu. Overeni76 behu/1202023 kontrol
+bez chyb viz predchozi checkpoint. Realny retest zatim nepotvrzen.
+Uzivatelovu testovaci VERSION.TXT2.1 s nazvy20 ponechat lokalne, nepublikovat
+jako skutecne vydani2.1. Diagnosticke logy take mimo commit.
+Potom implementovat WHATS NEW po verzi a prazdnem radku, oddelene prazdnym
+radkem od tri nazvu TAP, vyuzit text_browse a hlavne RAM6. Zachovat stary
+format pro kompatibilitu. Nove zmeny WHATS NEW zatim neprovedeny.
+
+## 5. 12. 2026: LMN terminal odhalil nulovy pozadavek pri plnem bufferu
+
+Uzivatel zada cteni terminalu a pricinu nulovych downloadu v emulatoru.
+Read-only UIAutomation FromHandle pro elementemu2.83, PID23340,
+MainWindow7734994; terminaly jsou potomci hlavniho Qt okna. Nutna eskalace
+mimo sandbox pro pristup k desktopu. TextPattern.GetText, PASS redigovano.
+Lokalni necommitovane zaznamy tests/lmn-download-current.json a
+lmn-current-windows.json (druhy vznikl prazdnym sandboxovym pokusem).
+
+DOKAZ v zachycene historii TX/RX: RETR bad_demo.tap, osm datovych cteni
+po2048B (=16384), pak AT+CIPRECVDATA=1,0, RX ERROR, CIPCLOSE=5 a recovery.
+Kod fdf5 rozlisoval jen portion_len < chunk. Pri rovnosti naplnil buffer,
+ale neulozil ho; dalsi iterace pozadala o0B. Pred prvnim zapisem na disk
+pak muze zustat zalozeny soubor0B. Neni to chyba specificka jen pro LMN.
+OPRAVA: jr z,fdf4 vedle jr c,fdf4 -> rovnost prijme posledni blok a rovnou
+save_into_file. +2B pevne RAM, banka6 beze zmeny, BIOS/timeouts nezmeneny.
+Novy test download_buffer na starem buildu reprodukoval0B request;
+po oprave768 kontrol na DOS pro ruzne delky/chunky a zapis vsech dat.
+Oba buildy bez chyb/varovani. Plna regrese76 behu,1202023 kontrol,0 chyb.
+Lokalni log tests/download-buffer-regression-results.json.
+Tato stopa vysvetluje konkretni vetsi TAP, neprokazuje pricinu vsech
+uzivatelem hlasenych nulovych souboru (napr. mensich nez buffer).
+Dalsi krok: uzivatel nacte novy ESX loader a zopakuje bad_demo.tap,
+overit nenulovy soubor i obsah a ze po2048 blocich uz neni zadost0B.
+Uzivatel dostal async vyzvu otevrit terminaly/zopakovat download; odpoved
+zatim nedorazila, analyzovana byla jiz dostupna historie. Bez commit/push.
+
+## 4. 12. 2026: relace pred aktivaci zalozky
+
+Uzivatel hlasi Bookmark path unavailable pri primem skoku do zalozky
+jineho profilu; nejprve je nutne overit prihlaseni do spravne relace.
+Nalezena slabina: bm_same_settings porovnavalo jen profil se snapshotem
+nastaveni pri otevreni G. Po CS+U zustava nastaveni, ale server je jiny.
+OPRAVA v RAM6: porovnat take current_host s Host (povoleno :port v Host),
+pri shode overit zive prihlaseni pres get_status_ftp pred CWD. Jinak
+nejprve normalni pripojeni a USER/PASS, stav overit, potom CWD.
+Stejna kontrola hosta brani pridani PWD nespravneho serveru do profilu.
+Sdileno ftp_auth_values misto duplicitniho USER/PASS: tato oprava RAM6
+celkem usetrila5B na DOS, pevna RAM nezmenena. Vcetne predchozi +3B opravy
+updatu je proti f68d7fc RAM6 -2B na DOS.
+Oba buildy bez chyb/varovani; bookmarks115 kontrol na DOS proslo:
+jiny zivy host, zanikle prihlaseni, port v Host, selhani loginu, PWD.
+Plna regrese:74 behu,1200487 kontrol,0 chyb.
+Lokalni log tests/bookmark-session-regression-results.json.
+Dalsi krok: realne CS+U, potom G -> puvodni profil -> B -> zalozka;
+ocekavat pripojeni/login pred CWD a seznamem. Otestovat i samotny update.
+Uzivatelova VERSION.TXT2.1 zustava zachovana. Bez commitu/pushe.
+
+## 4. 12. 2026: oprava pripravy parametru downloadu CS+U
+
+Uzivatel na realnem stroji: po Download Y zmizi prompt, asi20s cekani,
+nic se nestahne. Zada standardni downloader; ten uz je volan pres aft3.
+Nalezena a testem reprodukovana chyba v update_prepare_name: po text_fill
+obsahuje INPBUFF stara data. Update zapsal cestu a nulu, ale nevycistil
+zbytek. input_l_count standardniho FTP builderu pocita od konce256B,
+takze CRLF pripojil az za stara data, za vlozenou nulou. Odesilany prikaz
+pak mohl postradat ukonceni CRLF. To vysvetluje cekani, ale realny retest
+musi potvrdit, zda je to cela pricina. Nulovy soubor z emulu neni timto
+samostatne diagnostikovan.
+OPRAVA: call clear_inp_buf pred slozenim cesty, stejne jako fdfd2.
+Pouze +3B RAM6, zadna nova rutina ani zmena downloaderu/timeoutu/BIOS.
+Test se spinavym bufferem pred opravou selhal; po oprave update306 kontrol
+na DOS proslo, vcetne skutecneho send_ftp_command a presneho SIZE+CRLF.
+Oba loadery sestaveny bez chyby/varovani. Plna regrese neopakovana.
+Uzivatelova zmena update-server/VERSION.TXT na2.1 zachovana.
+Dalsi krok: zkusit nove TAP a CS+U -> Y na realnem stroji, overit ulozeni.
+Bez noveho commitu/pushe (posledni publikovany f68d7fc).
+
 ## 4. 12. 2026: uzavreni rucniho updatu v2.0 pro commit a push
 
 Uzivatel schvalil commit a push na fix-ftp-directory s popisem zmen.

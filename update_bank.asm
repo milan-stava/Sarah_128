@@ -190,6 +190,7 @@ update_prepare_name:
         ld a,(hl)
         cp "."
         jr nz,.bad
+        call clear_inp_buf      ; jako bezny download: input_l_count cte od konce
         ld hl,update_info_path   ; sdileny prefix, nulou ukonci az jmeno TAP
         ld de,INPBUFF
         ld bc,update_directory_len

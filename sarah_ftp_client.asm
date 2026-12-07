@@ -2068,6 +2068,7 @@ fdf5		ld	(rest_chunk),hl		;HL=length of data ZX can download
 		or	a
 		sbc	hl,bc
 		jr	c,fdf4
+        jr      z,fdf4          ; presne plny buffer se take musi ihned ulozit
 
 		call	fdf_sub1		;enough space in buffer, download chunk
 

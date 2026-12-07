@@ -304,6 +304,25 @@ bm_value_equal:
 
 ; Selected connection fields vs settings at entry to G; ignore File/Start.
 bm_same_settings:
+        ; Nastaveni/snapshot nejsou dukaz relace: CS+U je zachova, ale prepoji.
+        ; current_host nema :port, Host v CFG jej muze obsahovat.
+        ld hl,host_url
+        ld de,current_host
+.host:  ld a,(de)
+        or a
+        jr z,.host_end
+        cp (hl)
+        ret nz
+        inc hl
+        inc de
+        jr .host
+.host_end:
+        ld a,(hl)
+        or a
+        jr z,.settings
+        cp ":"
+        ret nz
+.settings:
         ld hl,host_url
         ld de,cfg_snapshot+host_url-var_name
         call bm_string_equal
@@ -403,8 +422,8 @@ bm_activate:
         ld ix,flag1
         call bm_same_settings
         jr nz,.connect
-        call ftp_ready
-        jr nz,.cwd
+        call get_status_ftp     ; overit zive prihlaseni pred CWD, ne jen stary flag
+        jr z,.cwd
 .connect:
         call ftp_control_ready
         call nz,logoff_current
@@ -413,18 +432,8 @@ bm_activate:
         call connect_to_ftp_server
         res 4,(ix+3)
         ld hl,var_user
-        call prepare_ftp_value
-        ld hl,ftp_user
-        ld de,331
-        ld a,1
-        call send_ftp_command
-        jp c,ftp_frame_error
-        ld hl,var_pasw
-        call prepare_ftp_value
-        ld hl,ftp_pass
-        ld de,230
-        ld a,1
-        call send_ftp_command
+        ld de,var_pasw
+        call ftp_auth_values
         jp c,ftp_frame_error
         call get_status_ftp
         jp nz,ftp_frame_error

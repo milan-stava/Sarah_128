@@ -29,9 +29,10 @@ for(const body of ['2.1\n', '2.1\nESX.TAP\n', '2.1\nESX.TAP\nBSD.TAP\n', '2.1\n\
  const u=cpu();put(u.m,S.update_buffer,body);ok(u.call(S.update_parse_manifest,{hl:S.update_buffer}).carry,'reject incomplete first block');
 }
 for(const name of ['SARA.TAP','sara_2.1.tap','../SARA.TAP','foo/SARA.TAP','foo\\SARA.TAP','ftp:SARA.TAP','*.TAP','a?.TAP','x TAP.TAP','.TAP','SARA.BIN','TOOLONGNAME.TAP']){
- const u=cpu();put(u.m,S.update_buffer,name);word(u.m,S.update_filename,S.update_buffer);
+ const u=cpu();u.m.fill(0x58,S.INPBUFF,S.INPBUFF+256);put(u.m,S.update_buffer,name);word(u.m,S.update_filename,S.update_buffer);
  const valid=['SARA.TAP','sara_2.1.tap'].includes(name),r=u.call(S.update_prepare_name);
  ok(r.carry===!valid,'validate manifest filename '+name);
+ if(valid){const count=u.call(S.input_l_count);ok(count.bc===('/~update/'+name).length,'standard FTP argument length excludes stale manifest/cache bytes');}
  if(valid)ok(str(u.m,S.INPBUFF)==='/~update/'+name,'absolute update path assembled'); if(valid){
   u.m.fill(0xa5,S.exp_name,S.exp_name+14);
   u.call(S.update_local_name);
@@ -40,6 +41,24 @@ for(const name of ['SARA.TAP','sara_2.1.tap','../SARA.TAP','foo/SARA.TAP','foo\\
   ok(u.m[S.exp_name+(esx?13:10)]===0xa5,'local name stays inside DOS buffer');
   ok(str(u.m,S.INPBUFF)==='/~update/'+name,'local preparation preserves remote path');
  }
+}
+
+// Real SIZE command builder must append CRLF directly after the path, even
+// when the manifest cache left printable garbage throughout INPBUFF.
+{
+ let sent=0;const name=names[esx?0:1];
+ const u=cpu((pc,r)=>{
+  if(pc===S.clear_edit_zone)return {ret:true};
+  if(pc===S.cipsend_request){
+   sent++;ok(str(r.m,S.TX_buf)==='SIZE /~update/'+name+'\r\n','standard SIZE command has immediate CRLF and no cache tail');
+   ok(r.stack.pop()===213,'standard SIZE expects reply213');
+   return {ret:true,carry:false,hl:213};
+  }
+ });
+ u.m.fill(0x58,S.INPBUFF,S.INPBUFF+256);
+ put(u.m,S.update_buffer,name);word(u.m,S.update_filename,S.update_buffer);
+ u.call(S.update_prepare_name);u.call(S.update_size);
+ ok(sent===1,'update uses the standard command builder');
 }
 
 // Real prefix reader/parser/UI; only FTP transport and disk download are modeled.
