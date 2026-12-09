@@ -82,8 +82,8 @@ function esxdosLocalIoRegression(makeCpu,image,bios,S,bank6) {
   }});u.m.set(bank6,0xc000);const r=u.call(S.load_cfg);assert(!r.carry&&str(u.m,S.host_url)==='ftp.test'&&str(u.m,S.ftp_port)==='2121','ESXDOS startup applies configured default profile');
  }
  // The public K entry loads a local help file and returns to the prior bank.
- for(const missing of [false,true])for(const cached of [false,true]) {
-  const help=bytes('Local help\r\nSecond line'),banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(bank6);
+ for(const size of [6384,16384,16385,0])for(const failure of ['none','read','short','close'])for(const missing of [false,true])for(const cached of [false,true]) {
+  const help=bytes('H'.repeat(size)),banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(bank6);
   let active=3,u,reads=0,closes=0,views=0,messages=0,redraws=0;
   u=makeCpu([],bios,S,{image,hook(pc,r){
    if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
@@ -91,17 +91,17 @@ function esxdosLocalIoRegression(makeCpu,image,bios,S,bank6) {
     if(service===S.M_GETSETDRV)return {ret:true,a:2,carry:false};
     if(service===S.F_OPEN){assert(str(r.m,r.ix)==='sara.hlp','K opens local ASCIIZ help name');return {ret:true,a:4,carry:missing};}
     if(service===S.F_FSTAT){for(let j=0;j<4;j++)r.m[r.ix+7+j]=(help.length/2**(8*j))&255;return {ret:true,carry:false};}
-    if(service===S.F_READ){reads++;r.m.set(help,r.ix);return {ret:true,bc:help.length,carry:false};}
-    assert(service===S.F_CLOSE,'help only uses local file services');closes++;return {ret:true,carry:false};
+    if(service===S.F_READ){reads++;assert(active===4&&r.ix===0xc000,'help read targets RAM4');r.m.set(help,r.ix);return {ret:true,bc:help.length-(failure==='short'?1:0),carry:failure==='read'};}
+    assert(service===S.F_CLOSE,'help only uses local file services');closes++;return {ret:true,carry:failure==='close'};
    }
-   if(pc===S.text_browse){views++;assert(active===6&&word(r.m,S.text_local_base)===S.cfg_file_here&&word(r.m,S.text_length)===help.length,'viewer receives direct local help in bank 6');return {ret:true};}
-   if(pc===S.pts){messages++;assert(missing,'missing message only for absent help');return {ret:true};}
+   if(pc===S.text_browse){views++;assert(active===6&&word(r.m,S.text_local_base)===0&&word(r.m,S.text_length)===help.length,'viewer uses bank4 help and executes in bank6');return {ret:true};}
+   if(pc===S.pts){messages++;assert(missing||size===0||size>16384||failure!=='none','error message for missing/oversized/read failure');return {ret:true};}
    if([S.cls_4000,S.print_screen_layout,S.print_title].includes(pc))return {ret:true};
    if(pc===S['resume_directory_screen.cached']){redraws++;assert(active===3,'directory redraw after original-bank restoration');return {ret:true};}
    if(pc===S.send_string||pc===S.directory_retrieve)throw Error('local help must not perform FTP');
   }});u.m.set(banks[3],0xc000);u.m[S.PAGE128_STATE]=19;u.m[S.flag_dir]=cached?1:0;
   const r=u.call(S.help_show);assert(r.a===0&&r.ix===S.flag1&&active===3,'K balances stack and restores context');
-  assert(reads===(missing?0:1)&&closes===reads&&views===reads&&messages===(missing?1:0),'K loads/views/closes or reports missing help');
+  const read=!missing&&size>0&&size<=16384,success=read&&failure==='none';assert(reads===Number(read)&&closes===Number(!missing)&&views===Number(success)&&messages===Number(!success),'K loads/views/closes or reports failure');
   assert(redraws===(cached?1:0),'cached view is redrawn only when valid');
  }
  return {checks};

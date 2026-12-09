@@ -16,6 +16,9 @@ cfg_edit_profile:
         ld a,(cfg_edit_action)
         cp "d"
         jp z,.set_default
+        ld hl,(cfg_range_start)
+        call cfg_trim_eol
+        ld (cfg_range_start),hl
         jr .settings
 .add:
         ld b,31
@@ -48,14 +51,7 @@ cfg_edit_profile:
         xor a
         ld (de),a
         call cfg_edit_eof
-.trim_eol:
-        dec hl
-        ld a,(hl)
-        cp 13
-        jr z,.trim_eol
-        cp 10
-        jr z,.trim_eol
-        inc hl                  ; replace trailing EOLs with exactly two blank lines
+        call cfg_trim_eol        ; replace trailing EOLs with exactly two blank lines
         ld (cfg_range_start),hl
         call cfg_edit_eof
         ld (cfg_range_end),hl
@@ -207,12 +203,24 @@ cfg_edit_eof:
         jr .loop
 
 ; Serializace descriptoru, vcetne desitkoveho Start. Max. 267 B + NUL.
+; HL se vrati za posledni ne-EOL bajt; nikdy necist pred zacatkem CFG.
+cfg_trim_eol:
+        ld de,cfg_file_here
+.loop:  or a
+        sbc hl,de
+        add hl,de
+        ret z
+        dec hl
+        ld a,(hl)
+        cp 13
+        jr z,.loop
+        cp 10
+        jr z,.loop
+        inc hl
+        ret
+
 cfg_make_record:
         ld de,cfg_record
-        ld hl,cfg_record_header
-        ld a,(cfg_edit_action)
-        cp "a"
-        jr nz,.header
         ld hl,cfg_add_header
 .header:
         call cfg_emit_text

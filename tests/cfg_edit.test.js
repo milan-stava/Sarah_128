@@ -67,4 +67,13 @@ for(const option of [{cancel:true},{name:'bad\r\nHost=evil'},{invalid:true}]){
 {
  const x=run(first,'s',0,{readFailure:true,fail:true});assert.equal(x.file,first);assert.equal(x.saves,1);checks+=2;
 }
+for(const ending of ['\r\n','\n','\r\n\r\n\r\n\r\n']){
+ const src=first.trimEnd()+ending+second;
+ let x=run(src,'s',1);
+ assert(x.file.startsWith(first.trimEnd()+'\r\n\r\n\r\nDefault=0\r\nName=Second'));
+ x=run(x.file,'s',1);
+ assert(x.file.startsWith(first.trimEnd()+'\r\n\r\n\r\nDefault=0\r\nName=Second'));
+ x=run(x.file,'d',1);
+ assert(x.file.includes('Start=1\r\n\r\n\r\nDefault=1\r\nName=Second'));checks+=3;
+}
 console.log({checks});

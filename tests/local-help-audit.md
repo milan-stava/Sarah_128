@@ -1,3 +1,16 @@
+## 2026-12-09: current implementation supersedes the bank-6 description below
+
+K now loads 1..16384 bytes into bank 4, using the existing disk services.
+The fixed-RAM help_read bridge restores bank 6 before returning; ESXDOS
+closes the handle on success, failed/short read, and invalid length.
+The existing text_fill cache reads bank 4 with text_local_base=0.
+CFG and directory banks are preserved. No FTP commands are sent.
+BSD tests cover the distributed help, 0, 16384 and 16385 bytes; ESXDOS
+also covers missing files, read errors, short reads and close errors.
+The earlier direct bank-6 source path remains supported by the viewer.
+
+## Historical implementation
+
 # Local help and profile confirmation
 
 BS-DOS K opens the external ASCII file sara.hlp from the current disk,

@@ -4,7 +4,7 @@ function localHelpRegression(makeCpu,image,bios,S,bank6,help) {
  const assert=(ok,s)=>{if(!ok)throw Error(s);checks++;},bytes=s=>Uint8Array.from(s,c=>c.charCodeAt(0)&255);
  const word=(m,p)=>m[p]|m[p+1]<<8,put=(m,p,v)=>{m[p]=v&255;m[p+1]=v>>8;};
  const text=bytes(help);
- const oversized=text.length>=S.cfg_capacity;
+ const oversized=text.length===0||text.length>16384;
  for(const missing of [false,true])for(const hasDirectory of [false,true]) {
   let active=3,cpu,loads=0,views=0,messages=0,redraw=0;
   const banks=Array.from({length:8},(_,i)=>new Uint8Array(16384).fill(0x80+i));banks[6].set(bank6);
@@ -17,11 +17,11 @@ function localHelpRegression(makeCpu,image,bios,S,bank6,help) {
     if(r.a===S.getcst)return {ret:true,hl:7};
     if(r.a===S.getsub){put(r.m,S.blen,text.length);put(r.m,S.blen+2,0);return {ret:true,z:false,carry:true};}
     if(r.a===S.howsec)return {ret:true,bc:Math.ceil(text.length/1024)};
-    if(r.a===S.loa1x){loads++;assert(active===6&&r.ix===S.cfg_file_here,'help loaded into bank-6 CFG workspace');r.m.set(text,r.ix);return {ret:true,carry:true,ix:0x7777};}
+    if(r.a===S.loa1x){loads++;assert(active===4&&r.ix===0xc000,'help loaded into bank4');r.m.set(text,r.ix);return {ret:true,carry:true,ix:0x7777};}
     throw Error('unexpected disk service '+r.a);
    }
    if(pc===S.next_params)return {ret:true};
-   if(pc===S.text_browse){views++;assert(r.ix===S.flag1,'restore IX after disk IO');assert(word(r.m,S.text_local_base)===S.cfg_file_here,'local source selected');assert(word(r.m,S.text_length)===text.length,'viewer gets actual file length');assert(text.every((v,i)=>r.m[S.cfg_file_here+i]===v),'help content intact');return {ret:true};}
+   if(pc===S.text_browse){views++;assert(r.ix===S.flag1,'restore IX after disk IO');assert(word(r.m,S.text_local_base)===0,'bank4 source selected');assert(word(r.m,S.text_length)===text.length,'viewer gets actual file length');assert(text.every((v,i)=>banks[4][i]===v),'help content intact');return {ret:true};}
    if(pc===S.pts){messages++;assert((missing||oversized)&&r.de===S.help_missing,'missing/oversized help message');return {ret:true};}
    if([S.cls_4000,S.print_screen_layout,S.print_title].includes(pc))return {ret:true};
    if(pc===S['resume_directory_screen.cached']){redraw++;assert(active===3,'restore original RAM bank before directory redraw');return {ret:true};}
@@ -50,5 +50,5 @@ if(typeof require!=='undefined'&&typeof module!=='undefined') {
  const S={};for(const line of fs.readFileSync('directory-test.sym','utf8').split(/\r?\n/)){const m=line.match(/^v0\.(\S+): EQU 0x([0-9A-F]+)/i);if(m)S[m[1]]=parseInt(m[2],16);}
  const tape=fs.readFileSync('SARA_BSDOS_LOADER.tap'),blocks=[];for(let p=0;p<tape.length;){const n=tape.readUInt16LE(p);p+=2;blocks.push(tape.subarray(p,p+n));p+=n;}
  console.log(localHelpRegression(makeCpu,blocks[3].subarray(1,-1),fs.readFileSync('WifiBios21_MB_EL.cod'),S,blocks[5].subarray(1,-1),fs.readFileSync('sara.hlp','utf8')));
- console.log(localHelpRegression(makeCpu,blocks[3].subarray(1,-1),fs.readFileSync('WifiBios21_MB_EL.cod'),S,blocks[5].subarray(1,-1),'X'.repeat(S.cfg_capacity+1)));
+ for(const n of [0,16384,16385])console.log(localHelpRegression(makeCpu,blocks[3].subarray(1,-1),fs.readFileSync('WifiBios21_MB_EL.cod'),S,blocks[5].subarray(1,-1),'X'.repeat(n)));
 }

@@ -125,6 +125,7 @@ function makeCpu(code, bios, S, options={}) {
  if(op>=0xa0&&op<=0xa7){a&=get(op&7);logic();break;}
  if(op>=0xa8&&op<=0xaf){a^=get(op&7);logic();break;}
  if(op>=0x80&&op<=0x87){let n=a+get(op&7);a=n&255;cf=n>255;z=a===0;break;}
+ if(op>=0x88&&op<=0x8f){let n=a+get(op&7)+(cf?1:0);a=n&255;cf=n>255;z=a===0;break;}
  if(op>=0x90&&op<=0x97){let v=get(op&7);cf=a<v;a=(a-v)&255;z=a===0;break;}
  throw Error("Unsupported "+op.toString(16)+" at "+at.toString(16));
  }

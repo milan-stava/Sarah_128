@@ -4,7 +4,15 @@ CS = CAPS SHIFT, SS = SYMBOL SHIFT
 BREAK = CS+SPACE, DELETE = CS+0
 Arrows: CS+5 left, CS+8 right, CS+7 up, CS+6 down.
 
-1) WITHOUT AN FTP CONNECTION
+MAIN SCREEN HINTS
+Hints show actions available for the current connection.
+Directory hints require both a live login and a loaded list.
+They disappear on disconnect and return after reconnect.
+T-start is hidden on ESXDOS; W needs switchable MB Wi-Fi.
+Full LIST hides the unsupported name-filter hint.
+The complete key reference follows, including local menus.
+
+1) LOCAL SETTINGS (ALSO AVAILABLE WHILE CONNECTED)
 
 F Set the default file name for SS+D
 T Set file start address (BS-DOS, not ESXDOS)
@@ -20,11 +28,11 @@ P Set password
 SS+P Toggle password visibility
 N Select LIST / NLST for the next directory read
 SS+N Select abbreviated / full listing
-W Set Wi-Fi on/off when quitting Sarah
+W Set Wi-Fi on/off when quitting Sarah (MB Wi-Fi only)
 V Save the complete application with its settings
 Q Quit; Wi-Fi state follows W
 G Choose a local CFG profile
-K Read local sara.hlp
+K Read local sara.hlp (up to 16384 bytes, bank 4)
 CS+U Check update (manual)
 Reads /~update/VERSION.TXT on sarah.speccy.cz
 Connects to update server; Y confirms download
@@ -114,6 +122,11 @@ Z Download any file for viewing as text
 
 DURING TRANSFERS
 B Abort a running file download or upload
+Batch: file/total; LIST also shows bytes/total and percent.
+NLST needs no extra SIZE queries for batch statistics.
+The current file still shows its remaining bytes.
+Successful files are unmarked immediately on the visible page.
+The directory stays in RAM; no filename list uses the screen.
 BREAK Interrupt directory reception
 
 CFG PROFILE SELECTION

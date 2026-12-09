@@ -48,7 +48,7 @@ cfg_read_file:
         sbc     hl,de
         jr      nc,.bad
 
-.load_body:                     ; help reuses the read without CFG length checks
+.load_body:                     ; CFG remains in bank-6 workspace
         IFDEF bs_dos
 	ld	ix,cfg_file_here
 	push	ix
@@ -838,8 +838,7 @@ slb		ld	hl,txt_adr_edit_zone2
 nmi_not_found_txt db "Unsupported NMI menu",0
         ENDIF
 
-; Local help shares CFG's disk reader and free bank-6 workspace.
-; Bank-6 code grows: use the same bounds check as CFG before any disk read.
+; Help je v RAM4 (max16KB), CFG nadale pouziva volne misto v RAM6.
 help_bank:
         ld      hl,help_name
         IFDEF bs_dos
@@ -850,13 +849,40 @@ help_bank:
         call    cfg_esx_open
         jr      c,.missing
         ENDIF
-        call    cfg_read_file.check_size
-        jr      c,.missing
+        ld hl,(blen+2)
+        ld a,h
+        or l
+        jr nz,.bad
+        ld hl,(flen)
+        dec hl
+        ld de,#4000
+        or a
+        sbc hl,de
+        jr nc,.bad
+        IFNDEF bs_dos
+        ld a,(cfg_esx_handle)
+        ENDIF
+        call help_read
+        IFNDEF bs_dos
+        jr c,.bad
+        ld hl,(flen)
+        or a
+        sbc hl,bc
+        jr nz,.bad
+        call cfg_esx_close
+        jr c,.missing
+        ENDIF
         ld      ix,flag1
-        ld      (text_local_base),hl
-        ld      (text_length),bc
+        ld hl,0
+        ld (text_local_base),hl  ; existujici prohlizec pres text_fill/RAM4
+        ld hl,(flen)
+        ld (text_length),hl
         call    text_browse
         jr      .restore_ui
+.bad:
+        IFNDEF bs_dos
+        call cfg_esx_close
+        ENDIF
 .missing ld     ix,flag1
         ld      hl,txt_adr_edit_zone2
         ld      de,help_missing
@@ -873,6 +899,7 @@ help_name db "sara.hlp",0
 help_missing db "sara.hlp missing/too large",0
 
         INCLUDE "text_viewer_bank.asm"
+        INCLUDE "transfer_stats_bank.asm"
 
 ; Docasna data pouze v pracovni oblasti banky 6, neukladaji se do TAPu.
 cfg_snapshot equ program_page_end

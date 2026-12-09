@@ -1,6 +1,24 @@
 ; Fixed-RAM bridges. Everything else, including pagination, lives in RAM 6.
 ; No file creation, writes or deletion are used by this viewer.
 text_viewer_fixed_start:
+; Lokalni help: pouze RAM4, zadny zapis do adresarovych bank ani do CFG.
+; ESX A=otevreny handle, BC=skutecne precteno, C=chyba; zavre volajici.
+help_read:
+        push af
+        ld a,dwnld_pag
+        call PAGE128
+        pop af
+        IFDEF bs_dos
+        call load_file
+        or a
+        ELSE
+        ld ix,#C000
+        ld bc,(flen)
+        rst 8
+        db F_READ
+        ENDIF
+        jp text_receive.return
+
 view_as_text:
         call    ftp_item_ready
         jr      z,.ignore

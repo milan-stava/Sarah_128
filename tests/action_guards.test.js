@@ -39,6 +39,8 @@ function actionGuardsRegression(makeCpu,image,bios,S) {
  for(const key of [117,111,115,100,68,92,114,55,99,13,1,12,54,122])for(const directory of [false,true]) {
   let scans=0,cpu;
   cpu=makeCpu([],bios,S,{image,hook(pc,r){
+   // Contextual presentation is covered with real paging in menu.test.js.
+   if(pc===S.menu_bank_call&&(r.bc&255)===19)return {ret:true};
    if(pc===S.KEYSCAN||pc===S.tap_options_keyboard){if(scans++){assert(r.stack.length===2&&r.ix===S.flag1,'rejected key returns to main keyboard');throw stop;}return {ret:true,a:key};}
    if(effects.some(n=>S[n]===pc)||pc===S.error_handler)throw Error('offline key produced an action '+key);
    if(pc===S.rece_byte||pc===r.biosRx)return {ret:true,z:true};

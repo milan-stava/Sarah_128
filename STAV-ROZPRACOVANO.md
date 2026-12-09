@@ -1,3 +1,171 @@
+## 9. 12. 2026: zaverecny checkpoint pred zavrenim notebooku
+
+Uzivatel potvrdil fungovani helpu v RAM4 a vyslovne pozadal commit+push
+vsech hotovych zmen s popisem. Cil: origin/fix-ftp-directory v repozitari
+https://github.com/milan-stava/Sarah_128 (main zatim zustava starsi).
+Tento checkpoint je soucast zaverecneho commitu; po push overit remote HEAD.
+
+Obsah kroku: davkovy download primo z oznacenych zaznamu bez seznamu ve
+VRAM, statistiky souboru/bajtu/procent (NLST bez extra SIZE), prubezne
+odznacovani na aktualni obrazovce, dva prazdne radky pred profilem v CFG,
+kontextova klavesova napoveda, help v RAM4 s limitem16384B, oba DOS TAPy,
+aktualni sara.hlp a odpovidajici testy. BIOS nezmenen. Diagnosticke logy
+zustavaji lokalni a nejsou soucasti commitu.
+Overeni: oba buildy bez chyb/varovani; posledni plna regrese80 behu,
+1208268 kontrol,0 chyb. Uzivatel potvrdil K/help funguje; automaticke
+kontroly nejsou nahradou vsech testu prenosu na realnem stroji.
+
+ZITRA: uzivatel navrhne rozdeleni klavesove napovedy do3 radku po64 znacich.
+Domluva: uzivatelsky staci zakladni skupina a adresarova skupina; technicky
+ponechat rozliseni prihlaseni a nacteni adresare (R musi jit i po chybe LIST).
+Soucasny kod stale rozlisuje dostupnost FTP a adresare; preorganizovani
+radku ani presun voleb do CFG zatim nebyly implementovany.
+Kandidati do CFG: A/AutoConnect, W/WiFiOnExit, DeleteTap/RunTap; vychozi
+LIST/NLST a abbr/full lze zvazit, runtime prepinani ma smysl ponechat.
+Pred dalsi praci precist tento checkpoint a aktualni diff.
+
+## 9. 12. 2026: help presunut do RAM4, CFG ponechano v RAM6
+
+Uzivatel hlasi6384B help, limit byl BSD5085/ESX6256B kvuli sdilenemu
+workspace CFG. Schvalil presun pouze helpu do RAM4, nikoli CFG.
+HOTOVO: help_bank overi 1..16384B, help_read v pevne RAM mapuje4 a pouzije
+stavajici load_file (BSD) / F_READ na otevrenem handle (ESX). Navrat do6
+pres existujici text_receive.return. ESX kontroluje kratke cteni a zavre
+handle i pri chybach nebo neplatne velikosti. Zadny terminator za16KB,
+prohlizec ma presnou text_length. text_local_base=0 vyuzije existujici
+text_fill cache/RAM4. CFG parser/editor ani adresarove banky se nemenily.
+Help a audit aktualizovany; dalsi kontrola velikosti distribuovaneho helpu
+je soucast testu local_help. Testuje se i presnych16KB a odmitnuti16385B.
+Cena tohoto kroku: BSD +14B pevne RAM/+22B RAM6; ESX +20B/+43B.
+BSD bios_start#A7A7, RAM6#2619; ESX bios_start#A820, RAM6#219B.
+Oba buildy bez chyb/varovani. local_help45+37+45+37 kontrol OK;
+esxdos_local_io344759 kontrol OK (vcetne hranic, missing/read/short/close).
+Plna regrese80 behu/1208268 kontrol/0 chyb; log tests/help-bank4-regression-results.json lokalni.
+Dalsi krok: uzivatel nacte novou TAP, ponecha sara.hlp na stejnem disku,
+K -> prolistovat -> BREAK, overit navrat k puvodnimu adresari; G musi dal
+normalne cist CFG. Zadny commit/push neproveden.
+
+## 9. 12. 2026: kontextova klavesova napoveda (rozlozeni zatim puvodni)
+
+Uzivatel pozadal overit sara.hlp a zobrazovat jen platne klavesy; nasledne
+chce preorganizovat napovedu do tri plnych radku. Doplnene podminky v help.
+HLP obsahuje hlavni klavesy i CFG/zalozky/filtry/FIND/text/TAP/input/upload.
+V menu_bank.asm nove masky: FTP dle ftp_ready, adresar jen FTP+platna
+cache, filtr dle filter_supported, T-start pouze BSD, W pouze MB modul
+s podporou vypnuti, C dle ftp_control_ready. Lokalni G/K/CS+U a nastaveni
+zustavaji. Menime nabidku na obrazovce, ne mapovani klaves; lokalni prace
+s cache zustava technicky mozna i offline, pouze se nenabizi.
+Idle c19 porovna dostupnost a prekresli menu jen pri zmene. Zadny FTP
+prikaz navic, mapovani bank se obnovuje. Prvnich3 radku texty/pozice se
+zatim nemenily; puvodni sdileni tretiho radku s LIST/FIND zustava pro
+nasledujici reorganizaci. Pri obnoveni menu se znovu tisknou stavove udaje.
+Oblast adresarove napovedy se nejprve vycisti (vcetne stareho filtru).
+Oba TAP buildy bez chyb/varovani. Test menu717BSD/741ESX kontrol OK,
+vcetne odpojeni, stale cache, navratu menu, full/NLST a obnovy banky.
+Sitove testy idle/action_guards mockuji jen novy UI dispatch19; samotne
+vykreslovani a jeho idle cache pokryva menu.test.js. Plna regrese hotova:
+80 behu / 1207802 kontrol / 0 chyb (context-menu-regression-results.json).
+Cena tohoto kroku: +10B pod#C000, RAM6 +193B BSD / +191B ESX.
+BSD bios_start#A799, RAM6#2603; ESX bios_start#A80C, RAM6#2170.
+
+NAVRH (uzivatel zatim neschvalil implementaci): presunout do CFG
+AutoConnect(A), WiFiOnExit(W), DeleteTap/RunTap(SS/CS+T); pripadne vychozi
+LIST/NLST a abbr/full, ale jejich runtime prepinani ponechat. H/E/P
+zvazit az bude pohodlna editace vsech prihlasovacich udaju pres G.
+Nove CFG klice ani odstraneni klaves v tomto kroku neimplementovany.
+Dalsi krok: uzivatel otestuje napovedu offline/online,
+pak se domluvit na presunu voleb do CFG a usporadani spodnich3 radku.
+Bez commit/push; vsechny predchozi lokalni zmeny zachovany.
+
+## 9. 12. 2026: dva prazdne radky pred ulozenym profilem; GitHub overen
+
+Uzivatel hlasi profil nalepeny za predchozi. A uz melo oddelovac3xCRLF,
+S pouzivalo jen kratke zahlavi. S i A ted sdili cfg_add_header a orezani
+predchazejicich EOL pres cfg_trim_eol (s kontrolou zacatku bufferu).
+Opakovane S nepridava dalsi prazdne radky pred profil. D nemeni existujici
+oddelovac. +11B RAM6, zadna zmena pevne RAM. Oba loadery sestaveny bez
+chyb/varovani. cfg_edit158 kontrol na kazdy DOS: A ruzne EOL, S ruzne EOL,
+opakovane S a nasledne D, zachovani ostatnich profilu a chybove vetve OK.
+Dalsi krok: uzivatel ulozi posledni profil pres G/S a overi dva prazdne
+radky pred Default. Existujici CFG na disku se bez ulozeni automaticky nemeni.
+
+Na dotaz uzivatele overeno git ls-remote --heads origin:
+https://github.com/milan-stava/Sarah_128.git
+fix-ftp-directory =859ba852d2747d9be12b4312f7bcfe2e6bd894f3 (7.12.2026),
+main =1ccdeb6cdc2126fbf9713a3ad4f81622b4908803 (starsi stav).
+Zmeny downloadu/statistik/odznacovani i tato CFG oprava stale lokalni,
+necommitnute/nepushnute. Zadost o overeni GitHubu neni zadosti o push/merge.
+
+## 7. 12. 2026: prubezne odznacovani na aktualni obrazovce
+
+Na zadost uzivatele se po kazdem uspesnem souboru obnovi atributy aktualni
+stranky adresare. Jmena/bitmapa se netisknou znovu, zadny FTP LIST.
+batch_completed vola novy6B pevny most batch_refresh_attrs, ktery pouzije
+print_page_attrs (zachova iterator i kurzor) a vrati mapovani do RAM6.
+RAM6 pak obnovi kurzor podle barvy jeho skutecneho viditelneho radku,
+nikoli podle prave stahovane polozky. Zbytek obsluhy je puvodni.
+Zmena +6B pod#C000 a +18B RAM6; souhrnne proti HEAD +73B/+705B.
+BSD bios_start#A78F, RAM6#2537; ESX bios_start#A802, RAM6#20A6.
+Obe TAP znovu sestaveny bez chyby/varovani. Test bulk_download rozsireny
+na kontrolu vsech viditelnych atributu a kurzoru pred dalsim souborem,
+obnovy iteratoru a refresh jen po uspechu:961 kontrol na kazdy DOS OK.
+transfer_stats607 kontrol na kazdy DOS take OK. Bitmapa zustava nedotcena.
+Pro32bitovy prevod z textu se pouziva puvodni ConvRStr32; novy prevodnik
+nevznikl, jen kontrola rozsahu a soucet (potvrzeno uzivateli).
+Dalsi krok: vyzkouset oznaceni vice viditelnych souboru, D, sledovat
+prubezne mizeni oznaceni; take polozky mimo obrazovku a B pri dalsim souboru.
+Na realnem stroji zatim neovereno. Bez commit/push.
+
+## 7. 12. 2026: davkovy download bez VRAM + souhrn, pripraveno k testu
+
+DOHODA: neukladat seznam jmen ani indexu; brat oznacene polozky primo
+z adresarovych bank. Zachovat odecitani bajtu aktualniho souboru.
+Uzivatel nakonec schvalil take poradi souboru a celkove bajty/procenta,
+ale pouze z udaju dostupnych bez dalsich FTP prikazu. Maximum do RAM6.
+
+HOTOVO (lokalni, zatim BEZ commit/push):
+- Odstraneny ldir_names/take_names a seznam ve VRAM #4800. Pruchod primo
+  bankami0/1/3/7, downloader nadale pouziva banku4. Bez dodatecneho LIST.
+- Uspech odznaci soubor, chyba/B zastavi davku a zbytek zustava oznacen.
+  Adresare a skryte polozky se nestahuji. Jmeno nad255B zastavi davku.
+- Po navratu se obnovi pozice a jen atributy oznaceni/kurzor. Normalne
+  se bitmapa adresare nemaze. Diagnosticky TX vypis ji sam prepisuje,
+  proto jen v tomto rezimu zustava prekresleni z cache.
+- transfer_stats_bank.asm: prechod oznacenych polozek, plny32bitovy
+  soucet velikosti z LIST-abbr (puvodni gfn_file_length je jen16bit).
+  NLST ukazuje jen Batch:1/11. Neplatna velikost/preteceni souctu skryje
+  bajty/procenta. Zadny novy SIZE: jednotlive downloady maji svuj puvodni.
+- Druhy editacni radek: Batch: 1/11 10234/256000 3%. Puvodni zbyvajici
+  bajty souboru zustavaji na prvnim radku. Aktualizace po ulozeni bufferu.
+  Souhrn pri dokonceni ceka se stavajicim Transfer OK/Error na klavesu.
+  100% az po uspesnem uzavreni vsech souboru, predtim nejvyse99%.
+  Pri abortu konecny souhrn zahrnuje jen uspesne dokoncene soubory.
+- transfer_percent je obecna rutina pro dva32bitove vstupy, bez
+  pretekajiciho nasobeni; lze pouzit i pro upload. UI uploadu se nemenilo.
+- Stav davky se pri navratu do klavesnicove smycky resetuje i po recovery.
+- BIOS beze zmeny; sara.hlp doplnena.
+
+VELIKOST proti HEAD859ba85, shodne pro oba DOSy:
++67B pevne RAM pod #C000, +687B RAM6 (vcetne dat a dispatch), celkem754B.
+BSD bios_start #A789 (drive #A746), banka6 #2525 (drive #2276).
+ESX bios_start #A7FC (drive #A7B9), banka6 #2094 (drive #1DE5).
+CFG kapacita BSD5307B, ESX6476B; ASSERT pro4097B update stale splnen.
+
+OVERENI: oba finalni buildy bez chyb/varovani. Plna regrese pred poslednim
+presunem instrukci do RAM6:80 behu/1204739 kontrol/0 chyb. Po presunu:
+bulk_download52 a transfer_stats607 kontrol NA KAZDY DOS proslo.
+Pokryto:4bankovy adresar, seznam jmen nad puvodni2KB limit, bitmapa VRAM
+nedotcena, obnova kurzoru, abort, NLST, skryte oznaceni, velikosti nad64KB,
+32bitove preteceni,600 dvojic pro procenta,finalni100%,nulove soubory.
+Testovaci CPU doplnen o ADC A,r/(HL), pouzite procentni rutinou.
+Log tests/bulk-stats-regression-results.json je lokalni, necommitovat.
+
+DALSI KROK: uzivatel otestuje nove SARA_ESX_LOADER.tap/SARA_BSDOS_LOADER.tap:
+LIST oznacit vice souboru (i nad64KB), D, zkontrolovat souhrn, pak B
+uprostred dalsi davky a zachovane oznaceni/pozici. Opakovat NLST: jen
+poradi, bez celkovych bajtu/procent. Overit skutecne soubory na disku.
+Na realnem stroji zatim neovereno. Commit/push az na zadost uzivatele.
+
 ## 7. 12. 2026: WHATS NEW overeno uzivatelem, schvalen commit a push
 
 Uzivatel potvrdil "funguje" a vyslovne pozadal commit+push s popisem.

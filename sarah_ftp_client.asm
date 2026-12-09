@@ -435,7 +435,6 @@ txt_adr_ftp_reports_src_hgfx	equ #0028	;HGFX values, line 5= #0500, hgfx64x24, s
 txt_adr_ftp_reports	equ #0600
 txt_adr_mezera		equ #0700
 txt_adr_dir_display	equ #0800
-txt_adr_dir_display_vram	equ #4800	;for purposes of ldiring ftp files to download list
 txt_adr_module_send	equ #0800	;exist in code but disabled
 txt_adr_dir_info	equ #1000
 txt_adr_file		equ #1100
@@ -769,6 +768,10 @@ key_loop
 	ENDIF
         cp      "g"
         call    z,cfg_choose_profile
+        push af
+        xor a
+        ld (batch_active),a
+        pop af
         cp      "k"
         call    z,help_show
         cp      "U"
@@ -889,7 +892,9 @@ nt_loop		dec	a
 
 
 
-kl6             bit     5,(ix+0)
+kl6             ld      c,19
+                call    menu_bank_call
+                bit     5,(ix+0)
                 jr      nz,kl6_rx
                 ld      a,(status_byte)
                 cp      "3"
@@ -1605,7 +1610,7 @@ ftp_download_file_dir
 		ld	hl,(mark_counter)
 		ld	a,h
 		or	l
-		jr	nz,ldir_names
+        jp      nz,bulk_download
 ;		jr	z,fdfd1			;Z=download only file under cursor
 		call	fdfd1
 
@@ -1629,97 +1634,76 @@ download_saved_page
 
 
 
-;projdi adresar a oznacene soubory mrdni od #4800 (delka bufferu= #800 bajtu)
-ldir_names
-		ld	hl,ftp_dir_start+fi_len-2	;first real directory item
-		ld	(cur_item_addr),hl
-		ld	hl,ftp_dir_page+1
-		ld	(cur_item_addr_page),hl
- 
-		ld	de,txt_adr_dir_display_vram	;hl=start of buffer for names
-ln_loop
-		push	de				;DE=start addr to put new name
+; Hromadny download: pruchod primo v adresarovych bankach, bez seznamu ve VRAM.
+; cur_item_addr/page jsou pouze prubezny iterator, puvodni pozice je ve snapshotu.
+; Uspech odznaci polozku; preruseni/chyba zastavi davku, zbytek zustava oznacen.
+bulk_download:
+        ld c,15
+        call menu_bank_call
+.loop:
+        call search_marked_items
+        jr z,.done
+        call DIR128_CUR_ATTR_HL
+        bit 1,(hl)
+        jr nz,.next
+        call get_item_name
+        dec a
+        cp 2                    ; jen soubor nebo NLST neznamy typ
+        jr nc,.next
+        ld a,b
+        or a
+        jr nz,.too_long         ; INPBUFF ma 255B pro jmeno + terminator
+        call fdfd2              ; stejna priprava a downloader jako jeden soubor
+        call passive_receive_off
+        ld a,(transfer_flag)
+        or a
+        jr nz,.done
+        call DIR128_CUR_ATTR_HL
+        res 0,(hl)
+        ld c,17
+        call menu_bank_call
+.next:
+        ld bc,cur_item_addr
+        ld de,cur_item_addr_page
+        call item_add
+        jr nz,.loop
+        jr .done
+.too_long:
+        ld a,2
+        ld (transfer_flag),a
+.done:
+        call set_3_5mhz
+        call passive_receive_off
+        call print_transfer_status
+        ld hl,(cur_item_adr_tmp)
+        ld (cur_item_addr),hl
+        ld hl,(cur_item_adr_tmp_page)
+        ld (cur_item_addr_page),hl
+        bit 0,(ix+1)
+        ret z
+        res 6,(ix+1)
+        bit 0,(ix+3)            ; diagnosticky TX vypis sam prepisuje adresar
+        jp nz,dir_move4
+        jp refresh_directory_marks
 
-		call	search_marked_items
-		pop	de
-		jr	z,ln1			;end of dir, go no..
+; Aktualizace jen atributu viditelnych polozek, zadne mazani/tisk nazvu.
+; Obnovi iterator i pozici kurzoru; ukonceni stejne jako normalni vykresleni.
+batch_active db 0
 
+; Bank-6 iterator bridge; preserves end flag and always restores program bank.
+batch_step:
+        ld bc,cur_item_addr
+        ld de,cur_item_addr_page
+        call item_add
+        push af
+        call dir_display_bank
+        pop af
+        ret
 
-		push	de
-		scf
-		call	get_item_name
-		pop	de
-		cp	3
-		jr	c,ln2
-		pop	hl			;get rid off call
-		ret
-;		ret	nc			;NC= item either LIST+full (not suported at the moment), or ".."
-						;HL= marked item, BC= its length
-ln2		ex	de,hl
-		push	hl			;DE= marked item
-		add	hl,bc			;HL= start addr of new name
-		ld	a,h
-		pop	hl			;HL=start addr of new name
-		cp	high txt_adr_dir_info	;test for buffer end
-		ld	a,0
-		ex	de,hl
-		jr	z,ln1			;DE= start addr of new name, HL=marked item
-
-		call	DIR128_COPY_NAME_TO_DE	;bank-safe name copy
-		xor	a
-		ld	(de),a			;0 as name end mark
-		inc	de
-
-		push	de			;DE= start addr for next name
-		ld	bc,cur_item_addr
-		ld	de,cur_item_addr_page
-		call	item_add
-		pop	de
-		jr	nz,ln_loop		;Z=was last item
-;		jr	ln_loop
-
-ln1		ld	(de),a			;place 0 to signal buffer end (buffer ends with 2x 0)
-;		ret
-		
-
-;take names and download them
-take_names	ld	hl,txt_adr_dir_display_vram
-;		pop	hl		;HL=txt_adr_dir_display= addr of first name
-tn_loop		ld	a,(hl)
-		or	a
-		jr	z,tn2
-
-;		ld	(ix+23),a	;initialise transfer flag
-
-;		jp	z,directory_retrieve
-;		ret	z		;no more names
-
-		xor	a		;we look for 0
-		ld	de,#FFFF	;DE=#FFFF, counter
-		push	hl		;HL=name start for download
-
-tn1		cpi
-		inc	de
-		jr	nz,tn1		;look for 0
-
-		ld	b,d
-		ld	c,e
-		pop	de		;DE=name start for download, BC=name length
-		push	hl		;HL=next name start
-		ex	de,hl
-		call	fdfd2		;HL=name start for download, download file
-
-;		halt			;jen pro testy
-
-		call	passive_receive_off	;necessary to accept data correctly
-
-		ld	hl,(mark_counter)
-		dec	hl
-		ld	(mark_counter),hl
-		call	prn_mark_items
-		pop	hl
-		jr	tn_loop
-
+refresh_directory_marks:
+        call print_page_attrs
+        call prn_mark_items
+        jp draw_cursor
 
 ;download file from ftp server
 ;ftp_download_file_dir
@@ -4749,10 +4733,16 @@ pia2		ld	(hl),a
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; Poznamka: Používá pracovní ukazatele a mapuje adresářové banky.
 ; --- KONEC DOKUMENTACE CZ ---
-print_page	;ld	hl,#4800
-;		ld	b,8*8
-;		call	cls_9_lines
-		call	cls_9
+; Sdileny pruchod osmi viditelnymi radky; meni se jen cil jednoho CALL.
+; Kazdy vstup nastavi cil znovu, bitmapa se pri attrs vubec nemaze.
+print_page_attrs:
+        ld hl,print_item_attrs
+        jr print_page_setup
+print_page:
+        call cls_9
+        ld hl,print_item
+print_page_setup:
+        ld (print_page_row+1),hl
 		ld	hl,txt_adr_dir_display
 		ld	(cur_lin_prn_adr),hl
 		ld	b,(ix+16)		;prints whole page. Start=current item that a pointer is set to (cur_item_addr)
@@ -4776,7 +4766,8 @@ pp1		push	bc
 		ld	(VIDEO_REGS.COLOR),a
 	ENDIF
 
-		call	print_item		;length=number of lines (AP_a_page)
+print_page_row:
+        call print_item        ; nebo print_item_attrs pri zmene oznaceni
 		ld	hl,(cursor_w_curad)
 		ld	de,32
 		add	hl,de
@@ -4840,6 +4831,11 @@ roll_item
 
 ; Fixed-RAM bridges for the bank-6 formatter. No return into bank 6 while
 ; directory RAM is mapped. The original directory is never written.
+; Obnova atributu zachova iterator davky; navrat musi byt do banky 6.
+batch_refresh_attrs:
+        call print_page_attrs
+        jp dir_display_bank
+
 dir_display_info
         call    get_item_name
         push    af
@@ -5389,7 +5385,9 @@ set_onoff	bit	2,(ix+3)	;find out which wifi is it, MB or el? (el wifi cannot be 
 ; Vystup: Aktualizovaný údaj v menu.
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; --- KONEC DOKUMENTACE CZ ---
-prn_w_onoff	bit	3,(ix+0)	;print WIFI ON/OFF status
+prn_w_onoff      bit 2,(ix+3)
+                ret z
+                bit 3,(ix+0)	;print WIFI ON/OFF status
 		ld	de,off
 		jr	z,set_w_onoff_p
 		ld	de,on
@@ -8023,6 +8021,10 @@ cipsend_lod	ld	hl,at_cipsend	;send "AT+CIPSEND="
 ; Poznamka: Kopíruje rest_len do zzbin; převod mění zzbin a zzdec.
 ; --- KONEC DOKUMENTACE CZ ---
 display_progress
+        ld a,(batch_active)
+        or a
+        ld c,16
+        call nz,menu_bank_call
 		ld	hl,txt_adr_progress+10
 		push	hl
 		ld	de,spaces+20
@@ -8102,6 +8104,12 @@ pu		jp	clear_edit_zone
 ; --- KONEC DOKUMENTACE CZ ---
 print_transfer_status
 		call	clear_edit_zone
+        ld a,(batch_active)
+        or a
+        ld c,18
+        call nz,menu_bank_call
+        xor a
+        ld (batch_active),a
 		ld	de,transfer
 		call	print_ez1
 		ld	a,(ix+23)

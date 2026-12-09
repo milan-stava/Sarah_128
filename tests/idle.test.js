@@ -14,6 +14,8 @@ const ok=(v,msg)=>{assert(v,msg);checks++;},stop={};
 for(const auto of [true,false]){
  let entered=false,idle=false,login=0,status=0;
  const u=makeCpu([],bios,S,{image:blocks[3],hook(pc,r){
+   // Contextual presentation is covered with real paging in menu.test.js.
+   if(pc===S.menu_bank_call&&(r.bc&255)===19)return {ret:true};
   if(pc===S.error_handler_loop)entered=true;
   if(pc===S.get_status_ftp){status++;ok(r.stack.at(-2)===S.key_loop,'recovery installs key_loop below status CALL');return {ret:true,a:52,z:false};}
   if(pc===S.auto_login){login++;ok(r.stack.at(-1)===S.key_loop,'login RET targets keyboard, not stale FTP code');return {ret:true};}
@@ -29,6 +31,8 @@ for(const auto of [true,false]){
 // Observe actual stack depth at the keyboard; no accumulation is allowed.
 {
  let loops=0,depth,noop=0;const u=makeCpu([],bios,S,{image:blocks[3],onIn:()=>1,onOut:()=>{},hook(pc,r){
+   // Contextual presentation is covered with real paging in menu.test.js.
+   if(pc===S.menu_bank_call&&(r.bc&255)===19)return {ret:true};
   if(pc===S.KEYSCAN){if(depth===undefined)depth=r.stack.length;ok(r.stack.length===depth,'stable idle stack');
    if(++loops===2001)throw stop;r.m[S.noop_timer+1]=1;r.m[S.flag1+24]=0;return {ret:true,a:0};}
   if(pc===S.PAGE128){r.m[S.PAGE128_STATE]=(r.a&7)|16;return {ret:true,a:(r.a&7)|16};}
@@ -46,6 +50,8 @@ for(const auto of [true,false]){
 {
  let loops=0,depth,command='',noops=0,u;
  u=makeCpu([],bios,S,{image:blocks[3],onIn:()=>1,onOut:()=>{},hook(pc,r){
+   // Contextual presentation is covered with real paging in menu.test.js.
+   if(pc===S.menu_bank_call&&(r.bc&255)===19)return {ret:true};
   if(pc===S.KEYSCAN){if(depth===undefined)depth=r.stack.length;ok(r.stack.length===depth,'real NOOP stack balanced');
    if(++loops===51)throw stop;r.m[S.noop_timer+1]=1;r.m[S.flag1+24]=0;return {ret:true,a:0};}
   if(pc===S.PAGE128){r.m[S.PAGE128_STATE]=(r.a&7)|16;return {ret:true,a:(r.a&7)|16};}
@@ -70,6 +76,8 @@ for(const rate of [256,1024]){
   ok(port===0x0203,'minute read uses common RTC72421 port');reads++;
   return rtcValid?0xa0|Math.floor((second+540)/60)%10:0xff;
  },hook(pc,r){
+   // Contextual presentation is covered with real paging in menu.test.js.
+   if(pc===S.menu_bank_call&&(r.bc&255)===19)return {ret:true};
   if(pc===S.key_loop)return {ret:true};
   if(pc===S.send_noop){noops.push(second);return {ret:true,carry:false};}
   if(pc===r.biosRx)return {ret:true,z:true};
@@ -87,6 +95,8 @@ for(const rate of [256,1024]){
 for(const event of ['0,CLOSED','1,CLOSED','WIFI DISCONNECT','NOOP failure']){
  const printed=[];let updates=0,clears=0,titles=0;
  const u=makeCpu([],bios,S,{image:blocks[3],onIn:()=>1,hook(pc,r){
+   // Contextual presentation is covered with real paging in menu.test.js.
+   if(pc===S.menu_bank_call&&(r.bc&255)===19)return {ret:true};
   if(pc===S.key_loop)return {ret:true};
   if(pc===S.send_noop)return {ret:true,carry:true};
   if(pc===S.ftp_idle_disconnected)updates++;
