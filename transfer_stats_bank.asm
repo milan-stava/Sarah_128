@@ -146,11 +146,11 @@ batch_completed:
         call batch_refresh_attrs
         ld hl,(cursor_w_curad)
         ld a,(hl)
-        cp mark_no_cursor
-        ld a,mark_cursor
-        jr z,.cursor
-        ld a,unmark_cursor
+        cp unmark_no_curs
+        jr nz,.cursor
+        xor a
 .cursor:
+        or 56                   ; zachovat cervenou/zlutou, neoznaceny kurzor56
         call draw_cursor_row
         jp prn_mark_items
 

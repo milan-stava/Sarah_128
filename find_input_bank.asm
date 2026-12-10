@@ -12,7 +12,9 @@ find_input_bank:
         ld      (find_result_valid),a ; accepted query replaces old search state
         pop     bc
         pop     hl
-        inc     a               ; NZ=accepted (the zero terminator set Z)
+        ld      a,55            ; stejny zluty bod jako filtr, az po prijeti dotazu
+        ld      (23295),a
+        or      a               ; NZ=accepted
         ret
 
 find_cache: defs 64,0            ; empty on startup, separate from CFG/help workspace
@@ -26,7 +28,10 @@ find_next_bank:
         ld a,(find_cache)
         or a
         ret z                   ; BC=0: caller opens ordinary FIND
+        ld a,55
+        ld (23295),a
         call find_next_run
+        call wifi_unwait
         ld bc,1
         ret
 find_next_run:
@@ -93,6 +98,7 @@ find_next_run:
 ; Stav hledani je oddelen od rucnich znacek. Vsechny rutiny nize bezi
 ; v bance 6; meni AF/BC/DE/HL, IX/IY zachovavaji (hledani take BC').
 find_completed_bank:
+        call wifi_unwait        ; zhasnout i pri nulovem vysledku
         ld hl,(mark_counter)
         ld (find_result_total),hl
         ld a,h
@@ -157,34 +163,79 @@ find_restore_result:
         ld (cur_item_addr_page),hl
         ret
 
-; Puvodni pole poctu na predposlednim radku: poradi/celkem pri hledani,
-; jinak pocet oznacenych. Rucni pohyb nemeni stav hledani ani tento udaj.
+; Dva nezavisle udaje vpravo na predposlednim radku. Transfer ma prednost.
+; Marked zahrnuje vsechny bit0 polozky, Found pouze shody posledniho I.
 find_status_bank:
-        ld hl,find_status_digits
-        ld b,14
-.clear  ld (hl),' '
-        inc hl
-        djnz .clear
-        ld de,find_status_digits
-        ld hl,(mark_counter)
+        ld a,(batch_active)
+        or a
+        ret nz
+        ld hl,txt_adr_edit_zone1+32
+        ld de,spaces
+        call PRINTHL
+        ld hl,#5AD0             ; radek22, prava polovina atributu
         ld a,(find_result_valid)
         or a
-        jr z,.total
+        ld a,7
+        jr z,.found_colour
+        ld a,3
+.found_colour:
+        ld b,9
+        call .colour
+        ld de,(mark_counter)
+        ld a,d
+        or e
+        ld a,7
+        jr z,.marked_colour
+        ld a,2
+.marked_colour:
+        ld b,7
+        call .colour
+        ld hl,find_marked_label
+        ld de,find_status_digits
+        call cfg_emit_text
+        ld hl,(mark_counter)
+        call HL2ASCII
+        ld hl,txt_adr_edit_zone1+64
+        call find_status_print
+        ld a,(find_result_valid)
+        or a
+        ret z
+        ld hl,find_found_label
+        ld de,find_status_digits
+        call cfg_emit_text
         ld hl,(find_result_rank)
         call HL2ASCII
         ld a,'/'
         ld (de),a
         inc de
         ld hl,(find_result_total)
-.total
         call HL2ASCII
+        ld hl,txt_adr_edit_zone1+50
+        jp find_status_print
+.colour:
+        ld (hl),a
+        inc hl
+        djnz .colour
+        ret
+; HL=konec pole (exclusive), DE=konec textu. Tisk zarovnany vpravo.
+find_status_print:
+        xor a
+        ld (de),a
+        ld bc,find_status_digits
+        ex de,hl
+        or a
+        sbc hl,bc
+        ex de,hl
+        or a
+        sbc hl,de
         ld de,find_status_digits
-        ld hl,txt_adr_meziradek+50
         jp PRINTHL
+find_marked_label db "Marked ",0
+find_found_label db "Found ",0
 
 find_result_valid db 0
 find_result_total dw 0
 find_result_rank dw 0
 find_result_addr dw 0
 find_result_page dw 0
-find_status_digits db "              ",0
+find_status_digits ds 18,0

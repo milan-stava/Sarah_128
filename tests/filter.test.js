@@ -26,6 +26,7 @@ function fixture(entries,{nlst=false,full=false}={}){
   if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
   if(pc===S.print_ez1){notices.push(str(r.m,r.de));return {ret:true};}
   if(pc===S.PRINTHL||pc===S.PRINT){printed.push(str(r.m,r.de));return {ret:true};}
+  if(pc===S.input_line_edit){put(r.m,S.INPBUFF,edit);return {ret:true,hl:S.INPBUFF,bc:edit.length,z:!edit};}
   if(pc===S.input_line_edit_limit){put(r.m,S.INPBUFF,edit);return {ret:true,a:cancel?4:edit.charCodeAt(edit.length-1)||0,z:cancel||!edit,hl:S.INPBUFF,bc:edit.length};}
   if([S.clear_edit_zone,S.akey1,S.PRINTHL,S.PRINT,S.print_page,S.draw_cursor,S.prn_mark_items].includes(pc))return {ret:true};
  }});
@@ -103,5 +104,21 @@ for(const boundary of [16382,16383,32766,49151]){
  ok(f.printed.join('')==='FILTER F: *.tap','persistent mask/type indicator');
  f.apply('');f.map(6);f.printed.length=0;const r=f.cpu.call(S.filter_status_bank);
  ok(r.z&&f.printed.length===0,'inactive filter restores ordinary hints');
+}
+{
+ const f=fixture([{name:'one.tap'},{name:'two.txt',mark:true},{name:'three.tap'}]);
+ f.input('tap');word(f.cpu.m,S.cursor_w_curad,0x5900);word(f.cpu.m,S.cursor_w_stadr,0x5900);f.cpu.m[S.wind_curs_item]=1;f.cpu.m[S.AP_a_page]=8;
+ f.cpu.call(S.find_items);
+ ok(JSON.stringify(f.attrs())==='[0,5,0,5]','I marks matches with shared selection and FIND origin only');
+ ok(get(f.cpu.m,S.mark_counter)===2,'I selects two files');
+ f.ptr(1);word(f.cpu.m,S.cursor_w_curad,0x5900);f.cpu.call(S.print_item_attrs);ok(f.cpu.m[0x5900]===3,'FIND selection is magenta');
+ f.ptr(1);f.cpu.call(S.mark_item);ok(f.attrs()[1]===0&&get(f.cpu.m,S.mark_counter)===1,'SPACE removes FIND selection and origin');
+ f.ptr(1);f.cpu.call(S.mark_item);ok(f.attrs()[1]===1&&get(f.cpu.m,S.mark_counter)===2,'SPACE reselects manually');
+ f.ptr(1);word(f.cpu.m,S.cursor_w_curad,0x5900);f.cpu.call(S.print_item_attrs);ok(f.cpu.m[0x5900]===2,'manual selection is red');
+ f.ptr(2);f.cpu.call(S.mark_item);ok(get(f.cpu.m,S.mark_counter)===3,'nonmatching manual file joins same selection');
+ f.map(6);f.cpu.call(S.find_next_bank);ok(f.index()===3&&get(f.cpu.m,S.mark_counter)===3,'SS+I still follows text matches and keeps all selections');
+ f.map(6);ok(get(f.cpu.m,S.find_result_total)===2,'Found independent of Marked');
+ f.cpu.call(S.un_mark_all,{carry:false});ok(JSON.stringify(f.attrs())==='[0,1,1,1]','mark all makes every selection manual');
+ f.cpu.call(S.un_mark_all,{carry:true});ok(JSON.stringify(f.attrs())==='[0,0,0,0]','unmark all clears origins');
 }
 console.log({dos:esx?'ESX':'BSD',checks});

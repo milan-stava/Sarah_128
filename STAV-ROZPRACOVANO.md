@@ -1,3 +1,75 @@
+## 10. 12. 2026: schvaleny commit a push Found/Marked
+
+Uzivatel potvrdil vzhled magenty a pozadal commit s popisem a push.
+Tento checkpoint patri publikovanemu kroku ve vetvi fix-ftp-directory;
+po push overit shodu remote HEAD. Obsah: oddelena pocitadla Found/Marked
+vpravo na predposlednim radku, magenta pro I a cervena pro SPACE,
+spolecny vyber pro D/DELETE, barvy pouze aktivnich udaju, zluty bod I/SS+I,
+help, testy a oba hotove TAPy. Diagnosticke logy zustavaji lokalni.
+Overeni: plna regrese80 behu/1220708 kontrol bez chyb pred zmenou barvy;
+po zmene magenty filter137,bulk_download974,transfer_stats623 kontrol
+na kazdy DOS bez chyb. Oba finalni buildy bez chyb/varovani.
+Proti predchozimu commitu7feb84e +29B pevne RAM/+116B RAM6.
+Dalsi plan: reorganizace klavesove napovedy do3 radku; mozne presuny
+zridka menenych voleb do CFG zatim pouze navrh, neimplementovano.
+
+## 10. 12. 2026: Found magenta misto zlute kvuli bilemu kurzoru
+
+Uzivatel schvalil magentu pro polozky oznacene I a text Found.
+mark_origin_colour nyni OR1: normalni ink3, kurzor59 (bily PAPER/ink3).
+Found status ink3; neaktivni pole stale bezne7, Marked cervene2 jen pri
+nenulovem poctu. Zluty bod hledani/filtru55 beze zmeny. Help aktualizovan.
+Cena0B: obe adresy BIOSu i delky RAM6 stejne jako v predchozim checkpointu.
+Oba TAPy sestaveny bez chyby/varovani. Testy filter137,bulk_download974,
+transfer_stats623 kontrol na KAZDY DOS prosly. Overuji smiseny vyber,
+barvy kurzoru pri prubeznem odznacovani a aktivni/neaktivni barvy udaju.
+Dalsi krok: uzivatel otestuje citelnost magenty pri prejezdu kurzorem.
+Bez noveho commitu/pushe, posledni publikovany commit zustava7feb84e.
+
+## 10. 12. 2026: Found/Marked a barvy puvodu oznaceni
+
+DOHODA: bit0 zustava spolecny vyber pro D i DELETE. I oznaci vsechny shody
+zlute (bit2=puvod FIND), SPACE odznaci nebo oznaci cervene (bit2 smaze).
+SS+I nadale hleda podle textu, ne podle znacek; nezasahuje do vyberu.
+CS+M oznaci rucne/cervene; SS+M odznaci vse. D/uspesne mazani i skryti
+filtrem odstrani bit0 i bit2. Obnova kurzoru a atributu respektuje zlute
+polozky take behem davkoveho downloadu. Bit1 stale skryti filtrem.
+
+Uzivatel odmitl vyhradit treti radek napovedy a urcil PREDPOSLEDNI radek,
+zarovnani vpravo. Found ma pole sloupce32..49, Marked50..63 na radku22
+(index od0, #1600). Marked je celkovy pocet bit0, tedy zlute+cervene.
+Found po provedeni hledani zluty, jinak skryty/bez zvyrazneni. Marked
+cerveny pouze pri nenulovem poctu; Marked0 beznou barvou. Batch transfer
+ma prednost: find_status_bank pri batch_active nic nekresli, zustava
+puvodni progress. Klavesova napoveda na tretim radku zustava zachovana.
+
+HOTOVO v ASM, HLP a testech. Navic proti stavu se zlutym bodem:
++29B pevne RAM a +100B RAM6 (vcetne uspory1B v batch kurzoru).
+Proti HEAD7feb84e vcetne bodu: +29B pevne/+116B RAM6.
+BSD bios_start#A7C4 RAM6#268D, ESX#A83D RAM6#220F.
+Buildy bez chyb/varovani. Testy: I a SPACE puvod/znacky/barvy, SS+I
+nezmeneny pocet shod, mark/unmark all, smiseny download pres4banky,
+zarovnani maximalnich hodnot65535, aktivni/neaktivni barvy a priorita batch.
+Plna regrese HOTOVA:80 behu/1220708 kontrol/0 chyb; log tests/found-marked-regression-results.json lokalni.
+Dalsi krok: vyzkouset I, SPACE odznacit/znovu oznacit, oznacit soubor mimo
+shody, SS+I, D se smisenym vyberem. Overit Found/Marked na predposlednim
+radku. Zadny commit ani push neproveden.
+
+## 10. 12. 2026: zluty bod take pri I / SS+I
+
+Uzivatel potvrdil SPACE meni barvu i posouva kurzor. Vysvetleno: SS+I
+hleda podle textu, nikoli oznaceni; 1/11 je poradi shody/pocet shod,
+rucni oznaceni ho nemeni. Pocet oznacenych neni pri platnem FIND videt;
+chovani hledani ani pocitadel zatim nemenit bez dalsi domluvy.
+Na zadost pridan zluty atribut55 na23295 i pro I a SS+I, shodny s filtrem.
+I rozsviti az po prijeti dotazu, find_completed_bank zhasne i bez shod.
+SS+I sviti po dobu find_next_run vcetne recount a zhasne pri navratu.
+BREAK/prazdny dotaz indikator nerozsveci. +16B pouze RAM6, pevna RAM0B.
+Oba TAPy sestaveny bez chyby/varovani; find_input1386 kontrol na kazdy DOS OK.
+BSD RAM6#2629, ESX#21AB; bios_start nezmenen #A7A7/#A820.
+Dalsi krok: vyzkouset I s/bez shod a SS+I (u rychle shody jen problikne).
+Bez commit/push. Predchozi publikovany commit7feb84e je na origin/fix-ftp-directory.
+
 ## 9. 12. 2026: zaverecny checkpoint pred zavrenim notebooku
 
 Uzivatel potvrdil fungovani helpu v RAM4 a vyslovne pozadal commit+push

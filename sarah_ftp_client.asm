@@ -1660,6 +1660,7 @@ bulk_download:
         jr nz,.done
         call DIR128_CUR_ATTR_HL
         res 0,(hl)
+        res 2,(hl)              ; zrusit take puvod oznaceni
         ld c,17
         call menu_bank_call
 .next:
@@ -2313,6 +2314,7 @@ dif5		ld	hl,(mark_counter)
 
 		call	DIR128_CUR_ATTR_HL
 		res	0,(hl)			;unmark item (bank-safe)
+        res 2,(hl)              ; zrusit take puvod oznaceni
 
 dif4		ld	bc,cur_item_addr
 		ld	de,cur_item_addr_page
@@ -4653,6 +4655,13 @@ DIR128_CUR_ATTR_HL
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; Poznamka: Používá dir_print_buf; čtení zvládá hranice bank.
 ; --- KONEC DOKUMENTACE CZ ---
+; Bit0=oznaceno pro D/DELETE, bit1=skryto filtrem, bit2=puvod FIND.
+mark_origin_colour:
+        bit 2,(hl)
+        ret z
+        or 1                    ; cervena2 -> magenta3, kurzor58 ->59
+        ret
+
 print_item
         ld      a,program_page
         call    PAGE128
@@ -4678,6 +4687,7 @@ print_item_attrs
 		ld	bc,mark_item_i
 	ELSE
 		ld	a,mark_no_cursor	;A=2=marked
+        call mark_origin_colour
 	ENDIF
 
 	IFDEF hgfx64x24
@@ -4929,6 +4939,7 @@ item_position_step:
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; --- KONEC DOKUMENTACE CZ ---
 mark_item	call	DIR128_CUR_ATTR_HL
+        res 2,(hl)              ; SPACE vzdy rucni oznaceni
 		ld	a,1
 		xor	(hl)
 		ld	(hl),a			;bit properly set
@@ -5050,6 +5061,7 @@ find1		;Clear any old FIND/manual mark on the item while we are already
 		;This avoids a separate full-directory un_mark_all pass.
 		call	DIR128_CUR_ATTR_HL
 		res	0,(hl)
+        res 2,(hl)              ; zrusit take puvod oznaceni
 
 		scf
 		call	get_item_name
@@ -5072,6 +5084,7 @@ find1		;Clear any old FIND/manual mark on the item while we are already
 
 find4		call	DIR128_CUR_ATTR_HL
 		set	0,(hl)			;mark matching item, bank-safe
+        set 2,(hl)              ; oznaceno hledanim I
 		call	prn_mark_items		;show running number of FIND matches
 
 find2		ld	bc,cur_item_addr
@@ -5142,6 +5155,7 @@ undraw_cursor	bit 0,(ix+1)
 		ld	bc,mark_no_cursor
 	ELSE
 		ld	a,mark_no_cursor	;2
+        call mark_origin_colour
 	ENDIF
 		bit	0,(hl)
 		jr	nz,dc_1
@@ -5165,6 +5179,7 @@ draw_cursor	call    print_item_position
 		ld	bc,mark_cursor
 	ELSE
 		ld	a,mark_cursor		;58 kurzor na oznacenem souboru
+        call mark_origin_colour
 	ENDIF
 		bit	0,(hl)
 		jr	nz,dc_1
@@ -9432,6 +9447,7 @@ ua1		call	DIR128_CUR_LENGTH_DE
 
 		call	DIR128_CUR_ATTR_HL
 		res	0,(hl)			;default = unmarked
+        res 2,(hl)              ; zrusit take puvod oznaceni
         bit 1,(hl)
         jr nz,ua_next
 

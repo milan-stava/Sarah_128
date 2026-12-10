@@ -26,6 +26,7 @@ filter_set_item:
         jr z,.visible
         set 1,(hl)
         res 0,(hl)              ; skryte polozky nesmeji zustat oznacene
+        res 2,(hl)
         jr .done
 .visible:
         res 1,(hl)

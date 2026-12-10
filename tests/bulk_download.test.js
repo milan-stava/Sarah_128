@@ -13,7 +13,7 @@ function run(entries,{failAt=-1,debug=false,nlst=false}={}){
  const raw=[],starts=[],all=[{name:'..',dir:true},...entries];
  for(let i=0;i<all.length;i++){
   const e=all[i],txt=i===0?'..':nlst?e.name:(e.dir?'D':' ')+' '+(e.size??0)+' Jan 01 12:34 '+e.name,n=txt.length+1;
-  starts.push(raw.length);raw.push(n&255,n>>8,(e.mark?1:0)|(e.hidden?2:0),...Buffer.from(txt),n&255,n>>8);
+  starts.push(raw.length);raw.push(n&255,n>>8,(e.mark?1:0)|(e.hidden?2:0)|(e.found?4:0),...Buffer.from(txt),n&255,n>>8);
  }
  raw.push(0,0);ok(raw.length<65536,'fixture fits directory banks');
  const banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(blocks[5]);raw.forEach((v,i)=>banks[pages[i>>14]][i&16383]=v);
@@ -25,9 +25,9 @@ function run(entries,{failAt=-1,debug=false,nlst=false}={}){
    ok(pending.every((v,i)=>v===get(r.m,S[['cur_item_addr','cur_item_addr_page','cursor_w_curad'][i]])),'per-file refresh preserves iterator and cursor');
    const visible=all.map((e,i)=>({e,i})).slice(0,8);
    visible.forEach(({i},row)=>{
-    const off=starts[i]+2,bank=pages[off>>14],marked=(bank===active?r.m[0xc000+(off&16383)]:banks[bank][off&16383])&1;
+    const off=starts[i]+2,bank=pages[off>>14],attr=(bank===active?r.m[0xc000+(off&16383)]:banks[bank][off&16383]),marked=attr&1;
     const cursor=0x5900+row*32===pending[2];
-    const color=S[cursor?(marked?'mark_cursor':'unmark_cursor'):(marked?'mark_no_cursor':'unmark_no_curs')];
+    const color=(marked&&(attr&4)?1:0)|S[cursor?(marked?'mark_cursor':'unmark_cursor'):(marked?'mark_no_cursor':'unmark_no_curs')];
     ok(r.m.slice(0x5900+row*32,0x5920+row*32).every(v=>v===color),'visible marking/cursor updated before next download');
    });
    refreshes++;pending=null;
@@ -62,7 +62,7 @@ function run(entries,{failAt=-1,debug=false,nlst=false}={}){
  const done=(m[i('batch_done')]|m[i('batch_done')+1]<<8|m[i('batch_done')+2]<<16|m[i('batch_done')+3]<<24)>>>0;
  return {refreshes,done,total,sizes:m[i('batch_sizes')],files:get(m,i('batch_files')),downloads,marks,remaining:get(u.m,S.mark_counter),attrs};
 }
-const many=Array.from({length:280},(_,i)=>({name:'file'+String(i).padStart(3,'0')+'x'.repeat(150)+'.tap',mark:i%3===0}));
+const many=Array.from({length:280},(_,i)=>({name:'file'+String(i).padStart(3,'0')+'x'.repeat(150)+'.tap',mark:i%3===0,found:i%3===0&&i%2===0}));
 let r=run(many);ok(JSON.stringify(r.downloads)===JSON.stringify(many.filter(e=>e.mark).map(e=>e.name)),'all marked names beyond old2KB buffer, across directory banks');ok(r.remaining===0&&!r.marks.some(Boolean),'success clears selected marks');ok(r.refreshes===r.downloads.length,'refresh after each successful file');
 r=run(many,{failAt:2});ok(r.downloads.length===3&&r.remaining===many.filter(e=>e.mark).length-2,'abort stops batch and retains pending marks');ok(r.marks[7]===1,'failed file remains marked');ok(r.refreshes===2,'failed file does not clear screen marking');
 const mixed=[{name:'dir',dir:true,mark:true},{name:'hidden.tap',hidden:true},{name:'yes.tap',mark:true},{name:'no.tap'}];
@@ -74,4 +74,5 @@ r=run([{name:'a.tap',mark:true,size:4294967295},{name:'b.tap',mark:true,size:1}]
 r=run([{name:'a.tap',mark:true,size:4294967296}]);ok(r.sizes===0,'invalid 32-bit size hides totals');
 r=run([{name:'a.tap',mark:true}],{nlst:true});ok(r.sizes===0&&r.files===1,'NLST count only');
 r=run([{name:'hidden.tap',hidden:true,mark:true},{name:'visible.tap',mark:true}]);ok(r.downloads.join(',')==='visible.tap'&&r.files===1,'hidden marked first item excluded consistently');
+r=run([{name:'found.tap',mark:true,found:true},{name:'manual.tap',mark:true}]);ok(r.downloads.length===2,'D includes FIND and manual selections');
 console.log({dos:esx?'ESX':'BSD',checks});

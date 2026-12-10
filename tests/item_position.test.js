@@ -31,7 +31,7 @@ function itemPositionRegression(makeCpu,image,bios,S,bank6) {
     if(findQuery){banks[6][S.find_result_valid-0xc000]=0;banks[6].fill(0,S.find_cache-0xc000,S.find_cache-0xc000+64);banks[6].set(Array.from(findQuery,c=>c.charCodeAt(0)),S.find_cache-0xc000);}
     return {ret:true,hl:S.INPBUFF,bc:findQuery.length,z:!findQuery};}
    if(pc===S.PRINTHL){
-    if(r.hl===S.txt_adr_meziradek+50){status='';for(let p=r.de;r.m[p];p++)status+=String.fromCharCode(r.m[p]);assert(status.length===14,'search status clears full width');return {ret:true};}
+    if((r.hl>>8)===(S.txt_adr_edit_zone1>>8)){let t='';for(let p=r.de;r.m[p];p++)t+=String.fromCharCode(r.m[p]);assert((r.hl&255)>=32&&(r.hl&255)+t.length<=64,'right-aligned search fields fit');if(t.startsWith('Found '))status=t.slice(6);else if(t.startsWith('Marked '))status=t.slice(7);return {ret:true};}
     assert(active===6,'formatter executes in bank 6');assert(r.hl===S.txt_adr_file+S.line_length-5,'five rightmost File/Start columns');
     frame='';for(let p=r.de;r.m[p];p++)frame+=String.fromCharCode(r.m[p]);
     assert(frame.length===5,'fixed-width field clears old digits');frames++;return {ret:true};
