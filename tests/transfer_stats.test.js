@@ -1,12 +1,13 @@
 // Actual bank-6 arithmetic/formatting, only screen output is intercepted.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 vm.runInThisContext(fs.readFileSync('tests/z80-directory.js','utf8'));
-const esx=process.argv[2]==='esx',S={};
-for(const m of fs.readFileSync(esx?'directory-esx-test.sym':'directory-test.sym','utf8').matchAll(/^v[01]\.(\S+): EQU 0x([0-9A-F]+)/gmi))S[m[1]]=parseInt(m[2],16);
+const esx=process.argv[2]==='esx',next=process.argv[2]==='next',S={};
+for(const m of fs.readFileSync(next?'build/next.sym':esx?'directory-esx-test.sym':'directory-test.sym','utf8').matchAll(/^v(?:[01]|next)\.(\S+): EQU 0x([0-9A-F]+)/gmi))S[m[1]]=parseInt(m[2],16);
 const tape=fs.readFileSync(esx?'SARA_ESX_LOADER.tap':'SARA_BSDOS_LOADER.tap'),blocks=[];
 for(let p=0;p<tape.length;){const n=tape.readUInt16LE(p);blocks.push(tape.subarray(p+3,p+n+1));p+=n+2;}
+if(next){blocks[3]=fs.readFileSync('build/next-main.bin');blocks[5]=fs.readFileSync('build/next-bank6.bin');}
 let output='',checks=0,draws=[];
-const u=makeCpu([],fs.readFileSync('WifiBios21_MB_EL.cod'),S,{image:blocks[3],hook(pc,r){
+const u=makeCpu([],biosData(),S,{image:blocks[3],hook(pc,r){
  if(pc===S.PRINT||pc===S.PRINTHL){let text='';for(let q=r.de;r.m[q];q++)text+=String.fromCharCode(r.m[q]);draws.push({at:r.hl,text});let p=r.de;while(r.m[p])output+=String.fromCharCode(r.m[p++]);return {ret:true};}
 }});u.m.set(blocks[5],0xc000);
 const put=(p,n)=>{for(let i=0;i<4;i++){u.m[p+i]=n&255;n=Math.floor(n/256);}};
@@ -22,6 +23,7 @@ for(let i=0;i<600;i++){
  ok(r.a===expected,`${n}/${d}: ${r.a} != ${expected}`);
 }
 function show({done=0,files=11,completed=0,total=256000,len=20000,rest=9766,sizes=true,final=false}={}){
+ u.m[S.batch_active]=1;
  put(S.batch_done,done);put(S.batch_total,total);put(S.blen,len);put(S.rest_len,rest);
  u.m[S.batch_files]=files;u.m[S.batch_files+1]=0;
  u.m[S.batch_done_files]=completed;u.m[S.batch_done_files+1]=0;
@@ -34,6 +36,13 @@ ok(show({done:256000,completed:11,final:true})==='Batch: 11/11 256000/256000 100
 ok(show({len:256000,rest:0})==='Batch: 1/11 256000/256000 99%','no 100 before success');
 ok(show({done:100000,completed:3,final:true})==='Batch: 3/11 100000/256000 39%','abort counts only completed files');
 ok(show({done:0,completed:11,total:0,final:true})==='Batch: 11/11 0/0 100%','all empty files completed');
+for(const active of [0,1]){
+ u.m[S.batch_active]=active;u.m.fill(3,0x5ad0,0x5ad9);u.m.fill(2,0x5ad9,0x5ae0);
+ u.m[0x5aff]=47;output='';u.call(S.batch_progress);
+ ok(u.m.slice(0x5ad0,0x5ae0).every(v=>v===7),'progress replaces Found/Marked colours with white');
+ ok(u.m[0x5aff]===47,'progress preserves cyan indicator');
+ if(!active)ok(output==='','single file/upload does not invent a batch counter');
+}
 for(const [valid,rank,total,marked] of [[1,1,11,10],[1,65535,65535,65535],[0,0,0,3],[0,0,0,0],[1,0,0,0]]){
  u.m[S.find_result_valid]=valid;put(S.find_result_rank,rank);put(S.find_result_total,total);put(S.mark_counter,marked);
  // The adjacent search words must be set separately after the 32-bit writes.
@@ -46,4 +55,20 @@ for(const [valid,rank,total,marked] of [[1,1,11,10],[1,65535,65535,65535],[0,0,0
  ok(u.m.slice(0x5ad0,0x5ad9).every(x=>x===(valid?3:7))&&u.m.slice(0x5ad9,0x5ae0).every(x=>x===(marked?2:7)),'highlight only active Found/nonzero Marked');
 }
 u.m[S.batch_active]=1;draws=[];u.call(S.find_status_bank);ok(draws.length===0,'batch progress has priority');
-console.log({dos:esx?'ESX':'BSD',checks});
+// Every dialog shares this real cleanup; retain counters and restore paging.
+for(const original of [0,3,6])for(const valid of [0,1])for(const batch of [0,1]){
+ const banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(blocks[5]);
+ banks[6][S.find_result_valid-0xc000]=1;banks[6][S.find_result_rank-0xc000]=1;banks[6][S.find_result_total-0xc000]=11;
+ let active=original,texts=[];
+ const c=makeCpu([],biosData(),S,{image:blocks[3],hook(pc,r){
+  if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
+  if(pc===S.PRINTHL||pc===S.PRINT){let t='';for(let p=r.de;r.m[p];p++)t+=String.fromCharCode(r.m[p]);texts.push(t);return {ret:true};}
+ }});
+ c.m.set(banks[original],0xc000);c.m[S.PAGE128_STATE]=16+original;c.m[S.flag_dir]=valid;c.m[S.batch_active]=batch;c.m[S.mark_counter]=10;c.m[S.mark_counter+1]=0;
+ const result=c.call(S.clear_edit_zone);
+ ok(result.a===0&&result.z&&active===original,'dialog cleanup preserves return flags and mapped bank');
+ ok(valid&&!batch?texts.includes('Found 1/11')&&texts.includes('Marked 10'):texts.length===0,'dialog cleanup restores counters only with valid directory and no transfer');
+ if(valid&&!batch)ok(c.m.slice(0x5ad0,0x5ad9).every(v=>v===3)&&c.m.slice(0x5ad9,0x5ae0).every(v=>v===2),'restored counters retain magenta/red');
+}
+function biosData(){return next?[]:fs.readFileSync('WifiBios21_MB_EL.cod');}
+console.log({dos:next?'NEXT':esx?'ESX':'BSD',checks});

@@ -96,7 +96,7 @@ function esxdosLocalIoRegression(makeCpu,image,bios,S,bank6) {
    }
    if(pc===S.text_browse){views++;assert(active===6&&word(r.m,S.text_local_base)===0&&word(r.m,S.text_length)===help.length,'viewer uses bank4 help and executes in bank6');return {ret:true};}
    if(pc===S.pts){messages++;assert(missing||size===0||size>16384||failure!=='none','error message for missing/oversized/read failure');return {ret:true};}
-   if([S.cls_4000,S.print_screen_layout,S.print_title].includes(pc))return {ret:true};
+   if([S.cls_4000,S.print_screen_layout,S.print_title,S.help_restore_status].includes(pc))return {ret:true};
    if(pc===S['resume_directory_screen.cached']){redraws++;assert(active===3,'directory redraw after original-bank restoration');return {ret:true};}
    if(pc===S.send_string||pc===S.directory_retrieve)throw Error('local help must not perform FTP');
   }});u.m.set(banks[3],0xc000);u.m[S.PAGE128_STATE]=19;u.m[S.flag_dir]=cached?1:0;

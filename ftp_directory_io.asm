@@ -7,11 +7,17 @@ ftp_read_byte
         push bc
         push de
         push hl
-        ld bc,#783B
-        ld a,#30
+        ld bc,cpu_select_port
+        ld a,cpu_speed_register
         out (c),a
         inc b
         in a,(c)
+        IFDEF zx_next
+        rrca
+        rrca
+        rrca
+        rrca                    ; actual CPU speed (bits5..4), not requested
+        ENDIF
         and 3
         ld e,a
         ld d,0
@@ -22,6 +28,9 @@ ftp_read_byte
         ld bc,0
 .wait   scf
         call rece_byte
+        IFDEF zx_next
+        jp c,ftp_rx_overflow     ; status flag is latched and cleared by the read
+        ENDIF
         jr nz,.ready
         dec bc
         ld a,b
@@ -32,7 +41,9 @@ ftp_read_byte
         jr z,.tick
         call ftp_poll_cancel    ; raw key read, no debounce delay in the UART receiver
         jp c,ftp_upload_cancel
+        IFNDEF zx_next
         jr .wait                ; silence alone cannot cancel an in-flight TCP send
+        ENDIF
 .tick
         dec de
         ld a,d
@@ -43,8 +54,13 @@ ftp_read_byte
 .ready  pop de
         pop bc
         ret
+        IFDEF zx_next
+ftp_rx_overflow:
+        ld c,52
+        jp error_handler        ; common handler discards this call's stack
+        ENDIF
 ; Comparable polling time at 3.5 / 7 / 14 / 20 MHz (not a hardware clock).
-ftp_timeout_scales db 8,16,32,46
+ftp_timeout_scales db 8,16,32,cpu_fast_timeout
 ftp_upload_wait db 0
 
 ; Shared pause cancellation for upload ACK and download data availability.

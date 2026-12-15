@@ -1,3 +1,4 @@
+        INCLUDE "platform_cpu.asm"
 ; --- DOKUMENTACE CZ: konvence ---
 ; Hlavicky popisuji vstupni body rutin, nikoli vnitrni smycky a data.
 ; IX obvykle ukazuje na flag1. Meni = registry, jejichz puvodni hodnotu
@@ -455,8 +456,14 @@ terminal_start	equ 30000
 start_address	equ #6000
 stack		equ start_address
 ;AP_list_start	equ terminal_start+terminal_len	;start of AP list in the memory goes right after terminal
-upload_length	equ #800	;serves for upload routine (#800 is max, #400 work also)
+        IFDEF zx_next
+; Next RX FIFO ma512B. Doporucene davky musi ponechat rezervu pro AT/IPD.
+upload_length equ #100          ; shorter ESP binary sends on Next
+download_length equ #100
+        ELSE
+upload_length equ #800
 download_length	equ #800
+        ENDIF
 line_length	equ #40		;length of line (for standart ZX=#40, for hires= different)
 ftp_dir_start	equ #C000
 loa_buf_end	equ 0
@@ -549,6 +556,8 @@ port_select	equ	#703B
 	;49= neplatna/neocekavana odpoved nebo prilis dlouha aktivni FTP zprava
 	;50= Wi-Fi modul je busy behem hledani/overovani rychlosti
 	;51= modul nepotvrdil vypnuti echa pri inicializaci
+	;52= Next UART RX overflow
+	;53= explicitni ERROR na CIPRECVMODE, upgrade Wi-Fi FW
 	;34= dir retrieve error
 	;35= (look_for_ipd) 2nd error
 	;36= error in receive_ftp_answer
@@ -584,6 +593,10 @@ code_		call	bios			;BIOS already in place (bios == bios_start)
 ;hgfx_continue
 		ld	ix,flag1
 
+        IFDEF zx_next
+        ld a,"N"
+        res 2,(ix+3)
+        ELSE
 		ld	a,e			;find out which wifi is running and write it to the headings
 		or	a
 		ld	a,"M"
@@ -592,16 +605,20 @@ code_		call	bios			;BIOS already in place (bios == bios_start)
 
 		res	2,(ix+3)		;res flag, we are on el wifi
 		ld	a,"E"
+        ENDIF
 s_ldir		ld	(wifi_type),a
 
 		xor	a
 		out	(254),a
 
-		ld	bc,#783B		;read out CPU speed and save it later
-		ld	a,#30
+		ld	bc,cpu_select_port		;read out CPU speed and save it later
+		ld	a,cpu_speed_register
 		out	(c),a
 		inc	b
 		in	a,(c)			;speed is 0-3
+        IFDEF zx_next
+        and 3                   ; Next read also reports actual speed in bits5..4
+        ENDIF
 		ld	(return_speed+1),a
 		ld	a,0			;speed will be 3,5 MHz
 		out	(c),a
@@ -692,16 +709,16 @@ printyesno1	ld	(hl),a
 startup_connection:
         ld      (ix+6),8
         call    get_status_ftp
-        jr      nz,.disconnected
-        xor     a
-        ld      (startup_cfg_pending),a
-        jr      kl_connected    ; healthy existing login keeps settings and cache
-.disconnected:
-        push    af              ; keep disconnected/AP status across disk/UI calls
-        res     0,(ix+1)
+        push    af              ; vysledek kontroly spojeni prezije nacteni CFG
+        ld      b,0
+        jr      nz,.settings
+        inc     b               ; ziva relace: CFG nesmi prepsat profil
+.settings:
         ld      c,5
-        call    menu_bank_call  ; load CFG and redraw settings in program bank 6
+        call    menu_bank_call
         pop     af
+        jr      z,kl_connected
+        res     0,(ix+1)
         jr      kl10
 
 error_handler_loop              ; nove dno zasobniku i po asynchronnim 421
@@ -797,16 +814,12 @@ kl2		call	z,ftp_login
 		cp	#5C
 ;		cp	"\"			;SS+D
 		call	z,ftp_download_file_var
-		cp	"w"
-		call	z,set_onoff
 		cp	"q"
 		jp	z,quit_program
 		cp	"h"
 		call	z,change_host
-		cp	"v"
-		call	z,save_app
-		cp	"a"
-		call	z,set_alogin
+; 		cp	"v" (Save App vypnuto, rutiny zachovany)
+; 		call	z,save_app
 		cp	"f"
 		call	z,set_filename
 		cp	"t"
@@ -1010,8 +1023,8 @@ speed_management
 		ld	de,speed
 		call	PRINTHL
 
-		ld	bc,#783B		;set CPU to 3,5 MHz
-		ld	a,#30
+		ld	bc,cpu_select_port		;set CPU to 3,5 MHz
+		ld	a,cpu_speed_register
 		out	(c),a
 		inc	b
 		xor	a
@@ -1205,7 +1218,7 @@ prbloop		ld	(de),a
 ; Meni: AF, BC, DE, HL, IX; IY a alternativní registry dle ROM/DOS.
 ; Poznamka: Volá ROM ukládání; ESXDOS varianta využívá tapeout a mění systémové proměnné.
 ; --- KONEC DOKUMENTACE CZ ---
-        INCLUDE "save_app_io.asm"
+;        INCLUDE "save_app_io.asm" ; Save App docasne vyrazeno
 ;change URL
 ; --- DOKUMENTACE CZ: change_host ---
 ; Ucel: Načte novou adresu FTP serveru.
@@ -1242,7 +1255,11 @@ ftp_upload_file
         IFDEF bs_dos
         ld      c,10
         ELSE
+        IFDEF zx_next
+        ld      c,63             ; current single-row editor, LFN upload
+        ELSE
         ld      c,12
+        ENDIF
         ENDIF
 		call	input_line_edit_limit
 ;		ret	z			;Z=abort pressed during input
@@ -1293,6 +1310,7 @@ fuf4		jp	z,clear_edit_zone
 
 fuf2		push	hl
         call ftp_upload_baud_begin
+        call wifi_wait
 
 		call	send_type_command_i	;switch to TYPE I (binary)
 		call	enter_passive_mode
@@ -1800,6 +1818,10 @@ aft1		ld	a,32
 	ENDIF
 
 	IFNDEF	bs_dos
+        IFDEF zx_next
+        ld c,22
+        call menu_bank_call
+        ELSE
 		ld	b,8			;HL=INPBUFF, DE=exp_name
 aft2_esx	ld	a,(hl)
 		or	a
@@ -1842,6 +1864,7 @@ aft5_esx	ld	a,(hl)
 aft3e		xor	a			;0-terminate the 8.3 name (buffer no longer pre-cleared)
 		ld	(de),a
 	ENDIF
+        ENDIF
 
 
 
@@ -2755,6 +2778,11 @@ DIR128_SUB_DE:
 ; Poznamka: Nepřidává nulový terminátor. Mění cílovou paměť a mapování RAM.
 ; --- KONEC DOKUMENTACE CZ ---
 DIR128_COPY_NAME_TO_DE:
+        IFDEF zx_next
+        ld a,b
+        or a
+        jp nz,d_err             ; reject >255 before writing INPBUFF
+        ENDIF
         push    de
         ld      de,(item_name_page)
         call    DIR128_MAP_DE
@@ -5383,55 +5411,6 @@ dir_print_buf	ds	line_length+1
 ;	xor	(hl)
 ;	ld	(hl),a	;spravne nastavovani bitu pres xor, nahradit do nize uvedenych rutin
 
-; --- DOKUMENTACE CZ: set_onoff ---
-; Ucel: Přepne, zda Wi-Fi zůstane při ukončení zapnutá.
-; Vstup: IX = flag1; bit 2 v (IX+3) určuje podporovaný hardware.
-; Vystup: Přepnut bit 3 v (IX+0), pokud jej hardware podporuje.
-; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
-; --- KONEC DOKUMENTACE CZ ---
-set_onoff	bit	2,(ix+3)	;find out which wifi is it, MB or el? (el wifi cannot be turned off)
-		ret	z
-		ld	a,8		;toggle bit 3 of flag1 (Wifi on/off on quit)
-		xor	(ix+0)
-		ld	(ix+0),a
-; --- DOKUMENTACE CZ: prn_w_onoff ---
-; Ucel: Vypíše nastavení Wi-Fi při ukončení, resp. automatického přihlášení.
-; Vstup: IX = flag1; příslušné bity (IX+0).
-; Vystup: Aktualizovaný údaj v menu.
-; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
-; --- KONEC DOKUMENTACE CZ ---
-prn_w_onoff      bit 2,(ix+3)
-                ret z
-                bit 3,(ix+0)	;print WIFI ON/OFF status
-		ld	de,off
-		jr	z,set_w_onoff_p
-		ld	de,on
-set_w_onoff_p	ld	hl,txt_adr_menu2+7
-		jp	PRINTHL
-
-; --- DOKUMENTACE CZ: set_alogin ---
-; Ucel: Přepne automatické přihlašování.
-; Vstup: IX = flag1.
-; Vystup: Přepnut bit 1 v (IX+0), vypsán nový stav.
-; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
-; --- KONEC DOKUMENTACE CZ ---
-set_alogin	ld	a,2		;toggle bit 1 of flag1 (auto login on/off)
-		xor	(ix+0)
-		ld	(ix+0),a
-; --- DOKUMENTACE CZ: prn_alogin ---
-; Ucel: Vypíše nastavení Wi-Fi při ukončení, resp. automatického přihlášení.
-; Vstup: IX = flag1; příslušné bity (IX+0).
-; Vystup: Aktualizovaný údaj v menu.
-; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
-; --- KONEC DOKUMENTACE CZ ---
-prn_alogin	bit	1,(ix+0)	;print auto login status
-		ld	de,yes
-		jr	z,prn_alogin_p
-		ld	de,no
-prn_alogin_p	ld	hl,txt_adr_menu1+17
-		jp	PRINTHL
-
-
 ; --- DOKUMENTACE CZ: set_filename ---
 ; Ucel: Nechá uživatele změnit výchozí název souboru.
 ; Vstup: IX = flag1.
@@ -5644,7 +5623,7 @@ prn_lst_nlst_abbr_ful
 		ld	de,ftp_list
 		jr	z,plnaf1	;Z=LIST
 		ld	de,ftp_nlst
-plnaf1		ld	hl,txt_adr_meziradek+55
+plnaf1		ld	hl,txt_adr_meziradek+56
 		call	PRINTHL
 		bit	2,(ix+1)
 		ld	de,abbr
@@ -5692,8 +5671,8 @@ quit_keep_directory
 		bit 0,(ix+1)
 		call nz,save_dir_cache_checksum
 
-		ld	bc,#783B	;return CPU speed
-		ld	a,#30
+		ld	bc,cpu_select_port	;return CPU speed
+		ld	a,cpu_speed_register
 		out	(c),a
 		inc	b
 return_speed	ld	a,#55		;speed is 0-3
@@ -5712,6 +5691,9 @@ return_speed	ld	a,#55		;speed is 0-3
 
 
 ;Busy's solution how to return to Basic
+        IFDEF zx_next
+        jp next_exit
+        ELSE
 		ld	iy,23610
 		ld	hl,(#5CB2)	;ramtop
 		ld	(hl),#3E
@@ -5721,6 +5703,7 @@ return_speed	ld	a,#55		;speed is 0-3
 		push	hl
 		ei
 		jp	#1B76
+        ENDIF
 
 
 
@@ -6229,7 +6212,7 @@ print_title
 	IFDEF hgfx64x24
 		ld	bc,#0200	
 	ELSE
-		ld	hl,txt_adr_cwd
+		ld	hl,#4000
 		ld	b,8*2
 	ENDIF
 		call	cls_9_lines
@@ -6445,7 +6428,7 @@ prev_ascii32
 asc32n	ld	d,h
 	ld	e,l		;; DE=ASCII number start
 
-asc32_n	ld	a,#30
+asc32_n	ld	a,'0'              ; ASCII cifra, nikoli registr CPU
 	or	(hl)
 	ld	(hl),a
 	inc 	hl
@@ -6685,7 +6668,11 @@ clear_edit_zone
 
 		ld	b,2*8
 		ld	hl,#50C0
-		jr	cls_9_lines
+        call    cls_9_lines
+        ld      c,20
+        call    menu_bank_call ; uzavrit dialog a obnovit stavovy radek
+        xor     a              ; zachovat puvodni navrat A=0, Z
+        ret
 	ENDIF
 
 	IFDEF hgfx64x24
@@ -7176,7 +7163,7 @@ wu2		ld	a,planar_wifi		;planar 5 (jen pro wifi wait/unwait)
 ; Poznamka: HGFX varianta mění VIDEO_REGS a obnovuje běžnou barvu/roviny.
 ; --- KONEC DOKUMENTACE CZ ---
 wifi_wait	push	af
-		ld	a,15
+		ld	a,47		; cyan PAPER, bily INK
 		jr	wifi_unwait1
 ; --- DOKUMENTACE CZ: wifi_unwait ---
 ; Ucel: Zobrazí, resp. odstraní indikátor čekání na Wi-Fi.
@@ -7577,7 +7564,7 @@ cb1		ld	(hl),0
 ; Vystup: Vybraný buffer je nulový; BC=0, HL/DE na konci kopírování.
 ; Meni: F, BC, DE, HL; A, IX a IY zachovány.
 ; --- KONEC DOKUMENTACE CZ ---
-clear_RX_buf	ld	bc,buffers_len/2-1
+clear_RX_buf	ld	bc,TX_buf-RX_buf-1 ; RX only; Next TX is larger for long names
 		jr	cb2			
 
 ;error handling: (Busy's solution)
@@ -7627,6 +7614,10 @@ error_handler xor a
            jr nz,error_handler_exit
            ld a,c
            ld (ftp_last_error),a
+        IFDEF zx_next
+           cp 52
+           jp z,ftp_recovery_failed ; ztracena data: odpojit, zobrazit52, necekat48
+        ENDIF
            cp 4
            jp z,ftp_recovery_begin
            cp 16
@@ -7666,6 +7657,14 @@ ftp_last_error db 0
 ; Poznamka: Mění bit 4 v (IX+0), block_asci a editační oblast.
 ; --- KONEC DOKUMENTACE CZ ---
 display_error	set	4,(ix+0)	;PRINT again. Return back to from where you were called.
+        ld a,c
+        cp 53
+        jr nz,display_error_number
+        ld c,21
+        call menu_bank_call
+        scf
+        ret
+display_error_number:
 		ld	h,0
 		ld	l,c		;C=error code
 		ld	de,block_asci
@@ -8036,10 +8035,8 @@ cipsend_lod	ld	hl,at_cipsend	;send "AT+CIPSEND="
 ; Poznamka: Kopíruje rest_len do zzbin; převod mění zzbin a zzdec.
 ; --- KONEC DOKUMENTACE CZ ---
 display_progress
-        ld a,(batch_active)
-        or a
         ld c,16
-        call nz,menu_bank_call
+        call menu_bank_call     ; white progress field also for single-file/upload
 		ld	hl,txt_adr_progress+10
 		push	hl
 		ld	de,spaces+20
@@ -8519,8 +8516,8 @@ set_3_5mhz	xor	a			;0=3,5Mhz, 1=7Mhz, 2=14Mhz, 3=20Mhz
 ; Meni: AF, BC, L; H, DE, IX a IY zachovány.
 ; --- KONEC DOKUMENTACE CZ ---
 set_20mhz	ld	a,3
-s20		ld	bc,#783B
-		ld	l,#30
+s20		ld	bc,cpu_select_port
+		ld	l,cpu_speed_register
 		out	(c),l
 		inc	b
 		out	(c),a
@@ -8855,6 +8852,7 @@ ask_for_reply_in_passive_mode
 ; Poznamka: Do recvmode ukládá ASCII znak, nikoli binární 0/1; mění TX_buf.
 ; --- KONEC DOKUMENTACE CZ ---
 passive_receive_off
+        call wifi_unwait
 		ld	a,"0"		;recvmode=0
 		jr	passive_receive_switch
 
@@ -8867,6 +8865,7 @@ passive_receive_off
 ; Poznamka: Do recvmode ukládá ASCII znak, nikoli binární 0/1; mění TX_buf.
 ; --- KONEC DOKUMENTACE CZ ---
 passive_receive_on
+        call wifi_wait
 		ld	a,"1"		;recvmode=1
 ; --- DOKUMENTACE CZ: passive_receive_switch ---
 ; Ucel: Zapne/vypne pasivní příjem ESP pomocí AT+CIPRECVMODE.
@@ -8897,6 +8896,10 @@ passive_receive_switch
 		call	check_module_answer
 		ret	nc
 		ld	c,39
+        cp AT_ERROR
+        jr nz,passive_receive_failed
+        ld c,53                 ; explicit ERROR, not timeout/busy
+passive_receive_failed:
 		jp	error_handler
 ;		jp	c,ret2main_scr	;we cannot check "OK" since we are already in passive mode, maybe needs solving
 ;		ret			;no need to solve, module responses are the same not depending on receive mode
@@ -9532,9 +9535,6 @@ print_start_screen
         jp print_title
 print_screen_layout
 		call	print_menu
-
-		call	prn_w_onoff		;print if WIFI should be ON/OFF on quit
-		call	prn_alogin		;print autologin status
 		call	prn_lst_nlst_abbr_ful	;print line 16 with LIST/NLST/full/abbr status
 		call	prn_file_start		;print line 17 with filename and start address
 		call	prn_host_usr_psw	;print line 18 with host, user, password
@@ -9752,7 +9752,7 @@ busy		db "busy",0
 ;not_empty_txt	db "not empty. Erase?",0
 items		db "Items:",0
 dirs		db "Dirs:",0
-files		db "  Files:",0
+files		db " Files:",0
 full		db "full",0
 abbr		db "abbr",0
 first_item	db 3,0,0,"..",3,0,0,0
@@ -9784,7 +9784,7 @@ enter_url	db "Enter host:",0
 enter_usr	db "Enter username:",0
 psw		db "Enter password:",0
 enter_fil_nam	db "Enter file name:",0
-find_txt	db "Find:",0
+find_txt	db "Find (BREAK to cancel):         ",0
 loading_file	db "Downloading file... ",0
 uploading_file	db "Uploading file... ",0
 press_b		db "Press B to cancel",0
@@ -9805,7 +9805,11 @@ wifi_type	db #55	;here will be either "M" for MB wifi, or "E" for el wifi, final
 ;	IF bs_dos=1
 		db "BSD"
 	ELSE
+	IFDEF zx_next
+		db "EXT"
+	ELSE
 		db "ESX"
+	ENDIF
 	ENDIF
 		db 0
 title_len	equ $-title-1
@@ -9953,7 +9957,12 @@ item_extension	db #55	 ;IX+42, use item_extension-flag1 instead of a numeric off
 ;core		db #55,#55,#55	
 
 RX_buf		ds #80
-TX_buf		ds #80
+TX_buf
+        IFDEF zx_next
+        ds #110                 ; 255-byte name + FTP verb and CR/LF/NUL
+        ELSE
+        ds #80
+        ENDIF
 buffers_len	equ $-RX_buf
 
 
@@ -9973,8 +9982,15 @@ buffers_len	equ $-RX_buf
         INCLUDE "ftp_recovery.asm"
         INCLUDE "ftp_upload_baud.asm"
 
+        IFDEF zx_next
+        INCLUDE "next_platform.asm"
+        ENDIF
 bios_start
+        IFDEF zx_next
+        INCBIN "WifiBios21_NX.bin"
+        ELSE
 		INCBIN "WifiBios21_MB_EL.cod"
+        ENDIF
 /*
 	IFDEF mb03
 ;	IF  mb03=1
@@ -10016,6 +10032,9 @@ bios_len	equ $-bios_start
 ; Poznamka: Volí 48K ROM, obrazovku v RAM 5; bit zámku stránkování nechává nulový.
 ; --- KONEC DOKUMENTACE CZ ---
 PAGE128:
+        IFDEF zx_next
+        jp next_page128
+        ELSE
         and     %00000111
         or      %00010000
         ld      (PAGE128_STATE),a
@@ -10024,6 +10043,7 @@ PAGE128:
         out     (c),a
 	pop	bc
         ret
+        ENDIF
 
 PAGE128_STATE:
         db 0
@@ -10060,11 +10080,14 @@ program_page_start:
         INCLUDE "filter_bank.asm"
         INCLUDE "find_input_bank.asm"
         INCLUDE "directory_display_bank.asm"
-        INCLUDE "save_app_bank.asm"
+;        INCLUDE "save_app_bank.asm" ; Save App docasne vyrazeno
         INCLUDE "menu_bank.asm"
         INCLUDE "item_position_bank.asm"
         IFNDEF bs_dos
         INCLUDE "esxdos_launch_bank.asm"
+        IFDEF zx_next
+        INCLUDE "next_filename_bank.asm"
+        ENDIF
         ENDIF
         INCLUDE "2nd_program_bank.asm"
 program_page_end:

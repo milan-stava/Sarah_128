@@ -12,7 +12,7 @@ function startupCfgRegression(makeCpu,image,bios,S,bank6,sample) {
    if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
    if(pc===S.get_status_ftp){probes++;return {ret:true,z:status==='logged',a:status==='logged'?0:status.charCodeAt(0)};}
    if(pc===S.cfg_read_file){
-    reads++;assert(status!=='logged'&&active===6,'read CFG only without authenticated connection, in bank 6');
+    reads++;assert(active===6,'read global CFG at every launch, in bank 6');
     if(kind==='missing')return {ret:true,carry:true};
     let text=profile(currentHost);if(kind==='invalid')text=text.replace('Port=2121','Port=65536');if(kind==='no-default')text=text.replace('Default=1','Default=0');
     r.m.set(Array.from(text,c=>c.charCodeAt(0)),S.cfg_file_here);return {ret:true,carry:false,hl:S.cfg_file_here,bc:text.length};
@@ -31,10 +31,10 @@ function startupCfgRegression(makeCpu,image,bios,S,bank6,sample) {
    assert(!!(u.m[S.flag1]&2)===!automatic,'CFG does not change option A');
    assert(u.m[S.startup_cfg_pending]===0,'startup consumes or dismisses pending profile');
   }
-  run();assert(reads===(status==='logged'?0:1)&&draws===reads,'CFG loaded and settings refreshed once per disconnected launch');
+  run();assert(reads===1&&draws===(status!=='logged'&&kind!=='missing'?1:0),'CFG read once; only disconnected profile changes redraw settings');
   assert(mux===0,'startup defers modem setup to the actual connection routine');
   assert(str(u.m,S.host_url)===(status!=='logged'&&kind==='valid'?'first-host':'sarah.speccy.cz'),'valid default applied atomically, invalid/missing leaves saved host');
-  currentHost='second-host';run();assert(reads===(status==='logged'?0:2),'repeat launch rereads CFG, not stale RAM buffer');
+  currentHost='second-host';run();assert(reads===2,'repeat launch rereads CFG, not stale RAM buffer');
   assert(str(u.m,S.host_url)===(status!=='logged'&&kind==='valid'?'second-host':'sarah.speccy.cz'),'repeat launch applies current file contents');
   assert(probes===(automatic&&status==='5'?16:2),'AP waiting bounded, other states probed once per launch');
  }
@@ -73,7 +73,7 @@ function startupCfgRegression(makeCpu,image,bios,S,bank6,sample) {
  // Exercise the full native BS-DOS loader too, not a cfg_read_file stub.
  if(S.work_tap!==undefined)for(const automatic of [false,true]){
   const banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(bank6);
-  const text=sample||profile('native-host'),services=[];let active=0,u,done=false,loads=0;
+  const text=(sample||profile('native-host')).replace(/Autoconnect=1/, 'Autoconnect='+Number(automatic)),services=[];let active=0,u,done=false,loads=0;
   u=makeCpu([],bios,S,{image,hook(pc,r){
    if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
    if(pc===S.get_status_ftp)return {ret:true,z:false,a:52};

@@ -178,17 +178,29 @@ update_prepare_name:
         dec hl
         ld a,(hl)
         and #DF
+        IFDEF zx_next
+        cp "X"
+        ELSE
         cp "P"
+        ENDIF
         jr nz,.bad
         dec hl
         ld a,(hl)
         and #DF
+        IFDEF zx_next
+        cp "E"
+        ELSE
         cp "A"
+        ENDIF
         jr nz,.bad
         dec hl
         ld a,(hl)
         and #DF
+        IFDEF zx_next
+        cp "N"
+        ELSE
         cp "T"
+        ENDIF
         jr nz,.bad
         dec hl
         ld a,(hl)

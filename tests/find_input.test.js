@@ -11,12 +11,13 @@ function findInputRegression(makeCpu,image,bios,S,bank6) {
   const original=banks.map(b=>b.slice());
   cpu=makeCpu([],bios,S,{image,onIn:()=>key===1?0xfe:0xff,hook(pc,r){
    if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
-   if(pc===S.WTKY||pc===S.print_ez1||pc===S.clear_edit_zone)return {ret:true};
+   if(pc===S.WTKY||pc===S.print_ez1)return {ret:true};
    if(pc===S.CHAR)return {ret:true,hl:(r.hl&0xff00)|((r.hl+1)&255)};
-   if(pc===S.KEYSCAN){assert(active===6,'editor runs with cache mapped');frames.push({text:str(r.m,S.INPBUFF).trimEnd(),cursor:r.m[S.CURSOR+1]});if(!queue.length)throw Error('unexpected key wait');key=queue.shift();return {ret:true,a:key,bc:0x1c55};}
+   if(pc===S.KEYSCAN){assert(active===6,'editor runs with cache mapped');assert([...r.m.slice(0x5ac0,0x5ad0),...r.m.slice(0x5ae0,0x5aff)].every(v=>v===3),'FIND prompt and editor magenta');frames.push({text:str(r.m,S.INPBUFF).trimEnd(),cursor:r.m[S.CURSOR+1]});if(!queue.length)throw Error('unexpected key wait');key=queue.shift();return {ret:true,a:key,bc:0x1c55};}
    if(pc===S.item_add&&searching)return {ret:true,z:false}; // synthetic first candidate; traversal tested separately
    if(pc===S.DIR128_CUR_ATTR_HL&&searching){
     reached=true;assert(active===page,'directory bank restored before search');
+    assert(r.m.slice(0x5ac0,0x5ad0).every(v=>v===3),'FIND stays magenta during scan');
     assert(str(r.m,S.INPBUFF).trimEnd()==='abc','actual FIND normalizes working pattern');
     assert(cache()==='AbC','normalization preserves the typed cache');throw stop;
    }
@@ -27,6 +28,7 @@ function findInputRegression(makeCpu,image,bios,S,bank6) {
   function run(keys,expectedInitial,expectedCache,cancel=false) {
    queue=keys.slice();frames=[];key=0;
    const r=cpu.call(S.find_input);
+   assert([...cpu.m.slice(0x5ac0,0x5ad0),...cpu.m.slice(0x5ae0,0x5aff)].every(v=>v===3),'input colour remains until the dialog actually closes');
    assert(frames[0].text===expectedInitial,'previous query prefilled');
    assert(frames[0].cursor===expectedInitial.length,'cursor at actual query end');
    assert(cache()===expectedCache,'only confirmed query stored');
@@ -34,6 +36,8 @@ function findInputRegression(makeCpu,image,bios,S,bank6) {
    assert(active===page&&cpu.m[S.PAGE128_STATE]===16+page,'original directory bank restored');
    assert(r.ix===S.flag1,'IX preserved');
    if(!cancel)assert(r.bc===expectedCache.length&&r.hl===S.INPBUFF,'accepted length and pointer preserved');
+   cpu.call(S.clear_edit_zone);
+   assert([...cpu.m.slice(0x5ac0,0x5ad0),...cpu.m.slice(0x5ae0,0x5aff)].every(v=>v===7),'actual close restores normal input colour');
    banks[active].set(cpu.m.slice(0xc000));
    for(let i=0;i<8;i++)if(i!==6)assert(banks[i].every((v,j)=>v===original[i][j]),'directory/data bank untouched');
    assert(banks[6].every((v,j)=>(j>=S.find_cache-0xc000&&j<S.find_cache-0xc000+64)||v===original[6][j]),'cache write bounded to 64 bytes');

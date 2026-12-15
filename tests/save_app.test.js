@@ -3,6 +3,10 @@
 function saveAppRegression(makeCpu,image,bios,S,bank6) {
  let checks=0;
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);checks++;};
+ if(S.save_app==null){
+  assert(S.save_app_bank==null&&S.save_app_rom_block==null,'disabled Save App contributes no code');
+  return {checks}; // Keep the original suite for a future re-enable.
+ }
  const put=(m,p,n)=>{m[p]=n&255;m[p+1]=n>>8;},word=(m,p)=>m[p]|m[p+1]<<8;
  const esx=S.save_app_filename!=null;
  const modes=['ok','return-error','rom-break',...(esx?['open-error','close-error']:[])];

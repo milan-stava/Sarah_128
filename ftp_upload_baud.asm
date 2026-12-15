@@ -1,10 +1,17 @@
 ; Keep ordinary traffic at its configured baud. Only an active upload uses2304000.
 ; Saved byte is cleared BEFORE restoring, so a failed change cannot retry forever.
 ftp_upload_baud_begin:
+        IFDEF zx_next
+        ; BIOS Next nema get_baud a nepodporuje index15 (2304000).
+        ; Zachovat rychlost overenou speed_management i pro upload.
+        xor a
+        ret
+        ELSE
         ld      a,(ix+7)        ; last verified startup/upload UART index
         ld      (ftp_upload_baud_saved),a
         ld      a,15            ; speed_table index2304000
         jp      ftp_upload_baud_change
+        ENDIF
 
 ftp_upload_baud_restore:
         ld      a,(ftp_upload_baud_saved)

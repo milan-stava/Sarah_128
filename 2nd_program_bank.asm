@@ -11,17 +11,34 @@ load_cfg:
         ret     c
         jp      parse_cfg
 
-; Startup without an authenticated FTP session: apply Default=1 when valid.
-; Missing/invalid CFG leaves the saved settings intact. Parser may change IX.
+; B=1: ziva relace, nacist jen globalni volby; B=0: take vychozi profil.
+; Chybejici CFG ponecha nastaveni. Pri G se globalni volby nenacitaji.
 load_cfg_startup:
         ld      a,(startup_cfg_pending)
         or      a
         ret     z
         xor     a
         ld      (startup_cfg_pending),a ; consume once, also on missing/invalid CFG
-        call    load_cfg
+        push    bc
+        call    cfg_read_file
+        jr      c,.missing
+        push    hl
+        push    bc
+        call    cfg_global_settings
+        pop     bc
+        pop     hl
+        pop     af              ; A=puvodni B (ziva relace)
+        or      a
+        jr      nz,.keep
+        call    parse_cfg
         ld      ix,flag1
         jp      cfg_show_settings
+.missing:
+        pop     bc
+.keep:  ld      ix,flag1
+        ret
+
+        INCLUDE "cfg_settings_bank.asm"
 
 ; Reuse the existing BS-DOS loader, without applying Default=1 during browsing.
 ; OUT: NC, HL=buffer, BC=length, zero-terminated; C=missing/oversized/empty CFG.
@@ -785,12 +802,15 @@ tap_options_show:
         jr      z,.run
         ld      a,"N"
 .run    ld      (tap_options_run),a
-        ld      hl,txt_adr_edit_zone1
+        ld      hl,txt_adr_edit_zone2
         ld      de,tap_options_text
         call    PRINTHL
         ld      a,1
         ld      (tap_options_visible),a
-        ret
+        ; TAP napoveda vymazala i pravou pulku: obnovit Found/Marked.
+        bit     0,(ix+1)
+        ret     z
+        jp      find_status_bank
 tap_options_visible db 0
 tap_options_text db "TAP: SS+T Delete="
 tap_options_delete db "Y"
@@ -890,7 +910,31 @@ help_bank:
 .restore_ui
         call    cls_4000
         call    print_screen_layout
+        call    help_restore_status
         jp      print_title     ; directory is redrawn from fixed RAM after return
+; Lokalni help musi fungovat i bez odpovidajiciho ESP. Obnovit ulozene
+; udaje, nikoli provadet novy AT dotaz jen kvuli prekresleni obrazovky.
+help_restore_status:
+        ld de,speed
+        ld hl,txt_adr_speed_login
+        call PRINTHL
+        bit 6,(ix+0)
+        jr z,.status
+        ld a,(ix+7)             ; skutecne nastavena rychlost, ne pozadovana
+        call print_speed
+.status:
+        call print_ftp_status
+        ld de,STATUS
+        ld hl,txt_adr_speed_login+27
+        call PRINTHL
+        ld a,(status_byte)
+        sub "2"
+        cp 4
+        jr c,.known
+        ld a,"?"-"2"
+.known: add a,"2"
+        ld hl,txt_adr_speed_login+35
+        jp CHAR
         IFDEF bs_dos
 help_name db "sara.hlp  "
         ELSE

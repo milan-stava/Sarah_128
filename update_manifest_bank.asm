@@ -68,6 +68,9 @@ update_parse_manifest:
         ENDIF
         call update_line         ; NEXT ma rezervovany treti radek
         ret c
+        IFDEF zx_next
+        ld (update_filename),hl
+        ENDIF
         ld hl,(update_major)
         ld de,update_version_major
         or a

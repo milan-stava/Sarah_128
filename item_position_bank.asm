@@ -97,7 +97,8 @@ jump_item_bank:
         call    print_ez1
         ld      de,input_empty
         ld      c,5
-        call    input_line_edit_limit
+        ld      a,6             ; poradi polozky i zadavani J zlute
+        call    input_colour_bank
         jr      z,.cancel
         push    hl
         add     hl,bc
@@ -122,4 +123,4 @@ jump_item_bank:
         call    clear_edit_zone
         pop     bc
         ret
-jump_item_prompt db "Item number (0=..): ",0
+jump_item_prompt db "Item 0=.. (BREAK to cancel):    ",0

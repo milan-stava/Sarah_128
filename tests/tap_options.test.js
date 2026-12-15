@@ -11,16 +11,20 @@ function tapOptionsRegression(makeCpu,image,bios,S,bank6) {
  assert(image[S.key_loop-0x6000]===0xcd&&word(image,S.key_loop-0x6000+1)===S.tap_options_keyboard,'main keyboard calls the TAP wrapper');
  for(const flags of [0,0x20,0x40,0x60,0x9f,0xff]) {
   const banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(bank6);
-  let active=3,key=0,cpu,draws=0,clears=0,lastText='';
+  let active=3,key=0,cpu,draws=0,clears=0,lastText='',statusTexts=[];
   cpu=makeCpu([],bios,S,{image,hook(pc,r){
    if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
    if(pc===S.KEYSCAN){assert(active===6,'keyboard code is in bank 6');return {ret:true,a:key};}
    if(pc===S.PRINTHL){
-    assert(active===6&&r.hl===S.txt_adr_edit_zone1,'options use second row from bottom');
+    if(r.hl===S.txt_adr_edit_zone1){let n=0;for(let p=r.de;r.m[p];p++)n++;assert(n<=32,'filter stays left of Found/Marked');return {ret:true};}
+    if(r.hl>=S.txt_adr_edit_zone1+32&&r.hl<S.txt_adr_edit_zone1+64){
+     let text='';for(let p=r.de;r.m[p];p++)text+=String.fromCharCode(r.m[p]);statusTexts.push(text);return {ret:true};
+    }
+    assert(active===6&&r.hl===S.txt_adr_edit_zone2,'options use last row, below filter/status');
     lastText='';for(let p=r.de;r.m[p];p++)lastText+=String.fromCharCode(r.m[p]);
     assert(lastText.length<=64,'menu fits one row');draws++;return {ret:true};
    }
-   if(pc===S.clear_edit_zone){assert(active===6,'clear returns safely to bank 6');clears++;return {ret:true};}
+   if(pc===S.clear_edit_zone){assert(active===6,'clear returns safely to bank 6');clears++;statusTexts=[];return {ret:true};}
   }});
   cpu.m.set(banks[3],0xc000);cpu.m[S.PAGE128_STATE]=19;cpu.m[S.flag2]=flags;
   put(cpu.m,S.fdp_pointer,S.ftp_dir_page+2);
@@ -34,6 +38,14 @@ function tapOptionsRegression(makeCpu,image,bios,S,bank6) {
   assert(press(116).a===116&&cpu.m[S.flag2]===(flags^96),'plain T remains start-address key');
   assert(press(13).a===13,'ENTER remains an ordinary main-loop key');
   assert(clears===8,'actions release input rows and idle menu removes stale progress');
+  // Return from FIND into the real BSD keyboard wrapper, not just key dispatch.
+  cpu.m[S.flag_dir]=1;put(cpu.m,S.mark_counter,11);
+  banks[6][S.find_result_valid-0xc000]=1;
+  put(banks[6],S.find_result_rank-0xc000,1);put(banks[6],S.find_result_total-0xc000,11);
+  press(0);
+  assert(statusTexts.includes('Found 1/11')&&statusTexts.includes('Marked 11'),'idle TAP redraw restores search counters');
+  const saved=statusTexts.join('|'),oldClears=clears;
+  press(0);assert(statusTexts.join('|')===saved&&clears===oldClears,'idle polling preserves counters without redraw');
  }
  const source=bank6.slice(S.tapmaster_start-0xc000,S.tapmaster_start-0xc000+S.tapmaster_len);
  for(const flags of [0,32,64,96,0x9f,0xff]) {

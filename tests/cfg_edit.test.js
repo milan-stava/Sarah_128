@@ -76,4 +76,9 @@ for(const ending of ['\r\n','\n','\r\n\r\n\r\n\r\n']){
  x=run(x.file,'d',1);
  assert(x.file.includes('Start=1\r\n\r\n\r\nDefault=1\r\nName=Second'));checks+=3;
 }
+for(const key of ['s','a','d']){
+ const header='[Settings]\r\nAutoconnect=0\r\nKeepWifi=1\r\n\r\n';
+ const x=run(header+first+second,key);
+ assert.equal(x.saves,1);assert(x.file.startsWith(header),'profile edits preserve global settings verbatim');checks+=2;
+}
 console.log({checks});

@@ -1,6 +1,16 @@
 ; All main-screen shortcuts, including local G/K on both DOS variants.
-; Dynamic A/W status offsets remain compatible with the existing printers.
+; Globalni A/W patri do CFG; zde zustavaji rucni klavesove funkce.
 print_menu_bank:
+        IFDEF zx_next
+        cp 23
+        jp z,next_unique_name_bank
+        cp 22
+        jp z,next_local_name_bank
+        ENDIF
+        cp 21
+        jp z,wifi_upgrade_bank
+        cp 20
+        jp z,input_closed_bank
         cp 19
         jp z,menu_refresh_bank
         cp 18
@@ -36,6 +46,27 @@ print_menu_bank:
         or      a
         jr      nz,menu_directory_bank
 menu_render_bank:
+        ; Wi-Fi radky 3-7 cyan, ovladani 18-22 zelene.
+        ld hl,#5840
+        ld b,160
+        ld a,5
+        call find_status_bank.colour
+        ld hl,#5A20
+        ld b,160
+        ld a,4
+        call find_status_bank.colour
+        ld hl,#5ABC             ; stav LIST/NLST + abbr/full, nikoli klavesa
+        ld b,4
+        ld a,7
+        call find_status_bank.colour
+        ; Dirs/Files (prvnich 20 znaku) a poradi polozky vpravo pod nimi.
+        ld hl,#5A00
+        ld b,10
+        ld a,6
+        call find_status_bank.colour
+        ld hl,#5A3D
+        ld b,3
+        call find_status_bank.colour
         call menu_permissions
         ld (menu_last_mask),a
         ld      hl,txt_adr_menu1
@@ -48,24 +79,21 @@ menu_render_bank:
         ld      de,menu3
         call    PRINTHL
         call menu_hide_unavailable
-        call prn_alogin
-        bit 2,(ix+3)
-        call nz,prn_w_onoff
         call prn_lst_nlst_abbr_ful
         bit 0,(ix+1)
         call nz,find_status_bank
 menu_directory_bank:
-        ld hl,txt_adr_dir_info+22
-        ld b,42
+        ld a,4
+        call menu_filter_colour
+        ld hl,txt_adr_dir_info+20
+        ld b,44
         call menu_blank
         call ftp_item_ready
         ret z
-        call filter_status_bank
-        ret nz
-        ld      hl,txt_adr_dir_info+22
+        ld      hl,txt_adr_dir_info+20
         ld      de,menu_dir
         jp      PRINTHL
-; Dostupnost napovedy bez FTP dotazu. Bity: FTP, adresar, filtr, MB Wi-Fi,
+; Dostupnost napovedy bez FTP dotazu. Bity: FTP, adresar, filtr, znamy typ,
 ; BS-DOS, ridici spojeni. IX/IY zachovany; AF/BC/DE/HL se meni.
         IFDEF bs_dos
 menu_is_bsd equ 1
@@ -77,8 +105,8 @@ menu_permissions:
         IFDEF bs_dos
         set 4,c
         ENDIF
-        bit 2,(ix+3)
-        jr z,.control
+        bit 3,(ix+1)            ; NLST nezna typ: nabidnout B, nikoli CS/SS+B
+        jr nz,.control
         set 3,c
 .control:
         call ftp_control_ready
@@ -137,41 +165,33 @@ menu_blank:
         ld de,dir_print_buf
         jp PRINTHL
 
-; Pozice zustavaji stejna; sjednoceni tri plnych radku je dalsi krok.
+; Pozice odpovidaji textum menu1/menu2; A, W a V uz nejsou v napovede.
 menu_visibility:
-        dw txt_adr_menu1+7
-        db 7,16                 ; T-start pouze BSD
-        dw txt_adr_menu1+39
-        db 9,1                  ; U-up S-sz
-        dw txt_adr_menu2
-        db 10,8                 ; W-wifi OFF pouze prepinatelny modul
-        dw txt_adr_menu2+20
-        db 5,1                  ; O-off
-        dw txt_adr_menu2+33
-        db 6,2                  ; D-down
-        dw txt_adr_menu2+40
-        db 5,32                 ; C-cmd
-        dw txt_adr_menu2+46
-        db 6,1                  ; R-read
+        dw txt_adr_menu1+41
+        db 6,1                  ; O-lgof
+        dw txt_adr_menu2+7
+        db 18,16                ; T-strt a CS/SS/T-TAP pouze BSDOS
+        dw txt_adr_menu2+26
+        db 26,1                 ; download, upload, size
         dw txt_adr_menu2+53
-        db 5,2                  ; Z-Txt
-        dw txt_adr_menu2+59
-        db 5,4                  ; B-flt
-        dw txt_adr_meziradek+7
-        db 10,1                 ; CS/ssD-get
-        dw txt_adr_meziradek+29
-        db 26,2                 ; CS/ssM-mark Arrows-mv J-go
+        db 6,32                 ; C-comm pri ridicim spojeni
+        dw txt_adr_meziradek+10
+        db 12,4                 ; filtr, mimo LIST full
+        dw txt_adr_meziradek+10
+        db 6,12                 ; typovy filtr pouze LIST abbr
+        dw txt_adr_meziradek+23
+        db 26,2                 ; oznacovani, viewer, scroll potrebuji adresar
         dw 0
 
-menu1 db "F-file T-start A-YES H-host E-usr P-pw U-up S-sz Q-q G-CFG K-Hlp",0
+menu1 db "G-cfig H-host E-user SS/P-pass SS/L-logg O-lgof Q-quit CS+U-updt",0
         ASSERT $-menu1-1 <= line_length
-menu2 db "W-wifi OFF L/ssL-in O-off V-save D-down C-cmd R-read Z-Txt B-flt",0
+menu2 db "F-file T-strt CS/SS/T-TAP CS/SS/D-dwnl U-uplo S-size C-comm",0
         ASSERT $-menu2-1 <= line_length
-menu3 db "ssP-pw CS/ssD-get N/ssN-list CS/ssM-mark Arrows-mv J-go CS+U-Upd",0
-        ASSERT $-menu3-1 <= line_length
-menu_dir db "I-find Sp-M ZX-roll 6-Rn 7-MD Del Br-U Ent",0
+menu3 db "SS/N-LNLS CS/SS/B-fltr CS/SS/M-mark Z-view X-scrl K-hlp",0
+        ASSERT $-menu3-1 <= 55   ; mezera + osm znaku LISTabbr/NLSTfull vpravo
+menu_dir db "R-Rr 6-Rn 7-MD BR-UD SS/I-find DEL SPC J-jmp",0
 menu_dir_len equ $-menu_dir-1
-        ASSERT menu_dir_len <= line_length-22
+        ASSERT menu_dir_len <= line_length-20
 
 ; Plny adresar: DE = presny pocet NEPRECTENYCH bajtu aktualniho bloku.
 ; Nez posleme dalsi AT, zahodime binarni zbytek a docteme jeho OK.
@@ -212,3 +232,16 @@ ftp_idle_disconnected_bank:
         call    cls_9           ; odstranit vypis, necekat na dalsi uzivatelovu akci
         call    print_ftp_status
         jp      print_title    ; uvodni napis misto neplatne cesty DIR; zadne PWD
+
+; Prava cast radku pod adresarem; AF/BC/HL meni, DE zachova.
+menu_filter_colour:
+        ld hl,#5A0A
+        ld b,22
+        jp find_status_bank.colour
+
+wifi_upgrade_bank:
+        ld de,wifi_upgrade_text
+        call print_ez2
+        call akey
+        jp clear_edit_zone
+wifi_upgrade_text db "CIPRECVMODE failed. Upgrade WiFi FW.",0

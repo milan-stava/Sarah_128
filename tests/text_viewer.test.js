@@ -28,7 +28,8 @@ function textViewerRegression(makeCpu, image, bank6, bios, S) {
   while(p<data.length){let a=data[p++];
    if(a===13||a===10){if(a===13&&data[p]===10)p++;col=0;if(++row===S.text_rows)break;continue;}
    if(col===S.text_columns){col=0;if(++row===S.text_rows){p--;break;}}
-   if(a===9)a=32;else if(a<32||a>=127)a=46;
+   if(a===9){col=(Math.floor(col/8)+1)*8;continue;}
+   if(a<32||a>=127)a=46;
    cells.push([row,col++,a]);
   }
   return {end:p,cells};
@@ -55,7 +56,10 @@ function textViewerRegression(makeCpu, image, bank6, bios, S) {
   assert(first.join(',')==='65,66','new file invalidates reused INPBUFF cache');
  }
  const samples=[new Uint8Array(),bytes('abc\r\ndef\nghi\rj'),bytes('x'.repeat(64)+'\r\nY'),
-  bytes('\r\n'.repeat(60)),Uint8Array.from({length:8193},(_,i)=>i&255),
+  bytes('\r\n'.repeat(60)),bytes('\tA\tB\t\tC'),
+  ...Array.from({length:65},(_,n)=>bytes('x'.repeat(n)+'\tZ\r\n\tEND')),
+  bytes('x'.repeat(64*24-1)+'\t\tZ'),
+  Uint8Array.from({length:8193},(_,i)=>i&255),
   bytes('A'.repeat(16383)+'\r\n'+'B'.repeat(17000)),bytes('\n'.repeat(65535)),bytes('A'.repeat(65535))];
  for(const data of samples){let drawn=[];
   const e=env(data,(pc,r)=>{if(pc===S.CHAR){drawn.push([r.hl>>8,r.hl&255,r.a]);return {ret:true};}});
@@ -71,7 +75,7 @@ function textViewerRegression(makeCpu, image, bank6, bios, S) {
  }
  // Navigation recomputes earlier boundaries, no history and no phantom EOF page.
  {
-  const data=bytes(('A'.repeat(64)+'\r\nshort\n\n').repeat(110)), starts=[],pages=[];
+  const data=bytes(('A'.repeat(63)+'\t\tB\r\nshort\tend\n\n').repeat(110)), starts=[],pages=[];
   for(let p=0;p<data.length;){starts.push(p);const page=reference(data,p);pages.push(page.cells);p=page.end;}
   const keys=[9,9,8,8,8,9,11,10,1],expected=[0,1,2,1,0,1];let screen=[],screens=[];
   const e=env(data,(pc,r)=>{
@@ -173,16 +177,18 @@ function textViewerRegression(makeCpu, image, bank6, bios, S) {
   assert(types===1&&sizes===1,'one TYPE and one SIZE through '+entry);
  }
  for(const kind of [0,1,2,3,4])for(const nameLength of [0,8,255,256])for(const dirty of [false,true]){
-  let control=0,redraw=0,reload=0;
+  let control=0,redraw=0,reload=0,status=0;
   const e=env(new Uint8Array(),(pc,r)=>{
    if(pc===S.get_item_name){r.m.fill(65,0xff00,0xffff);put(r.m,S.item_name_page,S.PAGE128_STATE);return {ret:true,a:kind,hl:0xff00,bc:nameLength};}
    if(pc===S.send_type_command_i)return {ret:true};
    if(pc===S.text_viewer_control){control++;if(dirty)r.m[S.flag_dir]&=254;return {ret:true};}
    if(pc===S.print_whole_screen)return {ret:true};
+   if(pc===S.get_status_ftp){status++;return {ret:true};}
    if(pc===S.resume_directory_screen){redraw++;return {ret:true};}
    if(pc===S.directory_retrieve){reload++;return {ret:true};}
   });const r=e.cpu.call(S.view_as_text),valid=(kind===1||kind===2)&&nameLength>0&&nameLength<256;
   assert(control===(valid?1:0),'entry validation '+kind+'/'+nameLength);
+  assert(status===(valid?1:0),'viewer return refreshes live FTP status');
   assert(redraw===(valid&&!dirty?1:0)&&reload===(valid&&dirty?1:0),'restore cache or reload after overwritten directory');
   assert(r.a===0,'entry consumes navigation key');
  }

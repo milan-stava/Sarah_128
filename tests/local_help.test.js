@@ -6,7 +6,7 @@ function localHelpRegression(makeCpu,image,bios,S,bank6,help) {
  const text=bytes(help);
  const oversized=text.length===0||text.length>16384;
  for(const missing of [false,true])for(const hasDirectory of [false,true]) {
-  let active=3,cpu,loads=0,views=0,messages=0,redraw=0;
+  let active=3,cpu,loads=0,views=0,messages=0,redraw=0,status=0;
   const banks=Array.from({length:8},(_,i)=>new Uint8Array(16384).fill(0x80+i));banks[6].set(bank6);
   const directory=banks[0].slice(),other=banks[3].slice();
   cpu=makeCpu([],bios,S,{image,hook(pc,r){
@@ -23,6 +23,7 @@ function localHelpRegression(makeCpu,image,bios,S,bank6,help) {
    if(pc===S.next_params)return {ret:true};
    if(pc===S.text_browse){views++;assert(r.ix===S.flag1,'restore IX after disk IO');assert(word(r.m,S.text_local_base)===0,'bank4 source selected');assert(word(r.m,S.text_length)===text.length,'viewer gets actual file length');assert(text.every((v,i)=>banks[4][i]===v),'help content intact');return {ret:true};}
    if(pc===S.pts){messages++;assert((missing||oversized)&&r.de===S.help_missing,'missing/oversized help message');return {ret:true};}
+   if(pc===S.help_restore_status){status++;return {ret:true};}
    if([S.cls_4000,S.print_screen_layout,S.print_title].includes(pc))return {ret:true};
    if(pc===S['resume_directory_screen.cached']){redraw++;assert(active===3,'restore original RAM bank before directory redraw');return {ret:true};}
   }});
@@ -31,6 +32,7 @@ function localHelpRegression(makeCpu,image,bios,S,bank6,help) {
   const result=cpu.call(S.help_show);
   assert(result.a===0&&result.ix===S.flag1,'help entry returns cleanly with balanced stack');
   assert(loads===((missing||oversized)?0:1)&&views===((missing||oversized)?0:1)&&messages===((missing||oversized)?1:0),'load/view/missing/oversized paths');
+  assert(status===1,'help restores upper status even when missing');
   assert(redraw===(hasDirectory?1:0),'cached directory redraw only when present');
   assert(active===3&&banks[0].every((v,i)=>v===directory[i])&&banks[3].every((v,i)=>v===other[i]),'directory banks preserved');
  }

@@ -14,7 +14,7 @@ function makeCpu(code, bios, S, options={}) {
   if(offset>=bios.length)throw Error('BIOS service outside binary');
   return biosBase+offset;
  }
- const biosRx=bios.length?biosBody(16):0,biosTx=bios.length?biosBody(18):0;
+ const biosRx=bios.length?biosBody(16):(S.rece_byte||0),biosTx=bios.length?biosBody(18):(S.send_byte||0);
  let a=0,b=0,c=0,d=0,e=0,h=0,l=0,ix=S.flag1,z=false,cf=false,pv=false,pc=0,stack=[],steps=0;
  let rx=[], sent=[], rxReads=0, polls=0, paceIterations=0, txBusy=options.txBusy||0, lastStatus=0;
  const hl=()=>h*256+l,de=()=>d*256+e,bc=()=>b*256+c;
@@ -26,7 +26,7 @@ function makeCpu(code, bios, S, options={}) {
  const cp=v=>{z=a===v;cf=a<v;}, logic=()=>{z=a===0;cf=false;};
  function status(){polls++;if(options.onPoll)options.onPoll(polls,rx);if(rx[0]===null)rx.shift(); const busy=(txBusy>0||sent.length>=options.txStuckAt)?2:0;if(txBusy>0)txBusy--;lastStatus=(rx.length&&rx[0]!=null?1:0)|busy|(options.statusBits||0);return lastStatus;}
  function step(){
- if(options.hook){const result=options.hook(pc,{biosRx,biosTx,m,a,z,carry:cf,hl:hl(),de:de(),bc:bc(),ix,iy,stack});if(result){if(result.a!=null)a=result.a;if(result.z!=null)z=result.z;if(result.carry!=null)cf=result.carry;if(result.hl!=null){h=result.hl>>8;l=result.hl&255;}if(result.de!=null){d=result.de>>8;e=result.de&255;}if(result.bc!=null){b=result.bc>>8;c=result.bc&255;}if(result.ix!=null)ix=result.ix;if(result.iy!=null)iy=result.iy;if(result.ret){pc=stack.pop();return;}}}
+ if(options.hook){const result=options.hook(pc,{biosRx,biosTx,m,a,z,carry:cf,hl:hl(),de:de(),bc:bc(),ix,iy,stack,alt:alt.slice()});if(result){if(result.a!=null)a=result.a;if(result.z!=null)z=result.z;if(result.carry!=null)cf=result.carry;if(result.hl!=null){h=result.hl>>8;l=result.hl&255;}if(result.de!=null){d=result.de>>8;e=result.de&255;}if(result.bc!=null){b=result.bc>>8;c=result.bc&255;}if(result.ix!=null)ix=result.ix;if(result.iy!=null)iy=result.iy;if(result.ret){pc=stack.pop();return;}}}
  if(pc===S.upl_tx_pace_loop)paceIterations++;
  const at=pc,op=m[pc++];
  switch(op){
@@ -38,6 +38,7 @@ function makeCpu(code, bios, S, options={}) {
  case 0xf3:case 0xfb:break; // DI/EI: interrupt delivery is outside this model
  case 0x2f:a^=255;break;
  case 0x07:cf=!!(a&128);a=((a<<1)|(a>>7))&255;break; // RLCA keeps Z
+ case 0x0f:cf=!!(a&1);a=((a>>1)|(a<<7))&255;break; // RRCA keeps Z
  case 0xd3:{const port=(a<<8)|m[pc++];if(!options.onOut)throw Error('Unexpected OUT '+port.toString(16));options.onOut(port,a);break;}
  case 0xdb:{const port=(a<<8)|m[pc++];if(!options.onIn)throw Error('Unexpected IN '+port.toString(16));a=options.onIn(port)&255;break;}
  case 0x08:[a,aa]=[aa,a];[z,az]=[az,z];[cf,ac]=[ac,cf];break;
@@ -101,7 +102,7 @@ function makeCpu(code, bios, S, options={}) {
  const o=m[pc++];const port=bc();
    if(o===0x4a||o===0x5a||o===0x6a){let n=hl()+(o===0x4a?bc():o===0x5a?de():hl())+(cf?1:0);cf=n>65535;n&=65535;h=n>>8;l=n&255;z=n===0;}
    else if(o===0x73){const addr=word(),sp=0xf000-2*stack.length;m[addr]=sp&255;m[addr+1]=sp>>8;}
- else if(o===0x78){if(options.onIn&&((port&255)===0xfe||port===0x773b||port===0x0203))a=options.onIn(port)&255;else{if(port!==0x793b&&port!==0x133b)throw Error("Unexpected status port");a=port===0x793b?(options.speed||0):status();}z=a===0;}
+ else if(o===0x78){if(options.onIn&&((port&255)===0xfe||port===0x773b||port===0x0203||port===0x253b))a=options.onIn(port)&255;else{if(port!==0x793b&&port!==0x133b)throw Error("Unexpected status port");a=port===0x793b?(options.speed||0):status();}z=a===0;}
  else if(o===0x58){if(port!==0x143b)throw Error("Unexpected RX port");e=rx.shift();if(e==null)throw Error("Read empty UART");rxReads++;z=e===0;}
  else if(o===0x59){if(port!==0x133b)throw Error("Unexpected TX port");if(options.checkTxReady&&(lastStatus&2))throw Error("Write while UART busy");sent.push(e);txBusy=options.txHoldPolls||0;if(options.onTx)options.onTx(sent.length,rx);}
  else if(o===0x79){if(port!==0x783b){if(options.onOut)options.onOut(port,a);else throw Error("Unexpected OUT "+port.toString(16)+" at "+at.toString(16));}}

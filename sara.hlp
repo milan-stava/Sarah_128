@@ -1,188 +1,178 @@
-SARAH 128 - KEY HELP
+SARAH 128 - HELP
 
-CS = CAPS SHIFT, SS = SYMBOL SHIFT
-BREAK = CS+SPACE, DELETE = CS+0
-Arrows: CS+5 left, CS+8 right, CS+7 up, CS+6 down.
 
 MAIN SCREEN HINTS
-Hints show actions available for the current connection.
-Directory hints require both a live login and a loaded list.
-They disappear on disconnect and return after reconnect.
-T-start is hidden on ESXDOS; W needs switchable MB Wi-Fi.
-Full LIST hides the unsupported name-filter hint.
-The complete key reference follows, including local menus.
+All key controls are in green. You can see only those
+controls that are available at the moment.
 
-1) LOCAL SETTINGS (ALSO AVAILABLE WHILE CONNECTED)
 
-F Set the default file name for SS+D
-T Set file start address (BS-DOS, not ESXDOS)
-SS+T Toggle deletion of the original TAP (BS-DOS)
-CS+T Toggle Run after TAP extraction (BS-DOS)
-A Toggle automatic login when Sarah starts
-Offline: use Default=1 from CFG
-A=YES connects; A=NO waits for L or SS+L
-Bad/missing CFG keeps settings
-H Set FTP host
-E Set user name
-P Set password
-SS+P Toggle password visibility
-N Select LIST / NLST for the next directory read
-SS+N Select abbreviated / full listing
-W Set Wi-Fi on/off when quitting Sarah (MB Wi-Fi only)
-V Save the complete application with its settings
-Q Quit; Wi-Fi state follows W
-G Choose a local CFG profile
-K Read local sara.hlp (up to 16384 bytes, bank 4)
-CS+U Check update (manual)
-Reads /~update/VERSION.TXT on sarah.speccy.cz
-Connects to update server; Y confirms download
-WHATS NEW: Left/Right pages, BREAK returns to Y/N
-Saves the manifest filename; BS-DOS omits .TAP
-Current local directory; ESXDOS numbers duplicates
-The running program and CFG are not replaced
-BS-DOS: TAP container for later extraction
-L Start manual login; enter user and password
-SS+L (=) Start automatic login using configured values
-CS+L Not assigned in the main screen
+Control keys can be divided into basic groups:
 
-TAP OPTIONS (BS-DOS)
-ENTER on TAP downloads/extracts; CS+U only saves the TAP.
-Delete=Y deletes the original TAP after extraction.
-Run=Y starts the extracted program; Run=N returns to Sarah.
-The extracted files are kept in both cases.
+1) KEYS ALWAYS AVAILABLE
+2) KEYS ONLY AVAILABLE WITH FTP CONNECTION
+3) SPECIAL KEYS LINKED WITH SARAH'S FUNCTIONS (see below):
+	A) TEXT VIEWER
+	B) CFG PROFILE SELECTION+ BOOKMARKS
+	C) ITEM FILTERING
+	D) INPUT LINE
+4) OTHERS
 
-CACHED DIRECTORY (NO FTP COMMANDS)
 
-Up / Down Move the cursor
-Left/Right Change directory page
-SPACE Toggle the current item's mark, then move down
-CS+M Mark all real items (except the parent '..')
-SS+M (.) Unmark all items
-I Find text in names and mark matches magenta
-Replaces previous marks. SPACE selects manually in red.
-D and DELETE use both magenta and red selections.
-SS+I Next match of last search, wraps at end
-Found 1/11 = last search match / total matches
-Marked = all selected items (both colors), not matches.
-Found is magenta after a search; Marked red if nonzero.
-Both fields are right-aligned on the penultimate row.
-SPACE changes selection, not the results visited by SS+I.
-Continues from last match after manual movement
-Without a previous search, opens Find input
-J Jump to item number (0=..), BREAK cancels
-Invalid number: cursor unchanged
-Number at right of File/Start
-X Enter long-name scrolling (X right, Z left)
+1) KEYS ALWAYS AVAILABLE
 
-LONG FILE NAMES
-1-3 character extensions stay fixed at right.
+F	Set the default file name, see SS+D
+T	Set file start address (BS-DOS only), see SS+D
+SS+T	Toggle deletion of the original TAP after its download
+	(BS-DOS only)
+CS+T	Toggle Run after TAP extraction (BS-DOS only)
+H	Set FTP host
+E	Set user name
+P	Set password
+SS+P	Toggle password visibility
+N	Select LIST / NLST for the next directory read
+SS+N	Select abbreviated / full listing
+Q	Quit Sara; Wi-Fi state follows KeepWifi in CFG
+G	Choose a local CFG profile
+K	Read local sara.hlp (up to 16384 bytes)
+CS+U	Manual check for online update, reads
+	/~update/VERSION.TXT on sarah.speccy.cz
+	Connects to update server; Y confirms download
+L	manual login; enter user and password
+SS+L	Start automatic login using configured values
+
+
+
+
+2) KEYS ONLY AVAILABLE WITH AN FTP CONNECTION
+
+Up/Down	Move the cursor by one line
+Lft/Rgh	Page Up/Down
+ENTER	multiple action. Opens a directory or supported
+	file under cursor. In ESXDOS it download and launches:
+	TAP, SNA, Z80, TRD or SCL. SNAPLOAD and VDISK commands
+	must be installed. In BSDOS it launches TAP, SNA, Z80.
+	For BSDOS, CS+T and SS+T are active.
+BREAK	Go to the parent directory
+D	Download marked files, or the item under cursor
+CS+D	Download a file by entering its name
+SS+D	Download the default file (name and start address
+	are taken from Sara, see keys F and T)
+
+SPACE	mark an item
+CS+M	Mark all items
+SS+M	Unmark all items
+I	Find item. Matching items are magenta
+SS+I	Find next matching item
+J	Jump to item number (0=..), BREAK cancels
+X	long-name scrolling (X right, Z left)
+Z	view item in ASCII
+
+DELETE	Delete marked items, or the item under cursor
+	Y / N Confirm / cancel deletion
+O	Log off
+S	Show file size; enter the name
+U	Upload a local file; enter its name
+C	Send an FTP command
+R	Reread the directory
+6	Rename the item
+7	Create a directory
+
+
+
+
+
+3) SPECIAL KEYS LINKED WITH SARAH'S FUNCTIONS
+
+A) TEXT VIEWER
+ENTER	view TXT and POK files. You can read any file
+	using Z key. Viewing downloads into memory;
+	it does not save a file. Non-printable bytes appear
+	as dots. TAB is one space. Files over 65535 bytes
+	are shown only up to that limit.
+Lft/Rgh	Page Up/Down
+BREAK	Return to Sarah
+
+
+
+B) CFG PROFILE SELECTION+ BOOKMARKS
+G	Open the profile list
+S	Save settings into CFG file
+A	Add profile
+D	Set as default
+B	Open bookmarks of the selected profile
+ENTER	Keep the profile and perform SS+L login
+BREAK	Restore the previous profile; do not log in
+
+FTP BOOKMARKS (press G, select profile, then B)
+ENTER	Go there; reconnect if profile differs
+A	Save current path
+DELETE	Remove selected bookmark
+BREAK	Return to profiles
+
+Bookmarks are stored in CFG file after each profile
+
+GLOBAL CFG SETTINGS (before profiles)
+There are only two at the moment, Use 0 or 1 as a value:
+Autoconnect	perform automatic connection upon Sara start
+KeepWifi	kepp Wifi On/Off upn Sara 's quit
+
+
+
+C) ITEM FILTERING
+B	Edit name mask; empty ENTER turns mask off
+SS+B	filter only directories; repeat to turn type off
+CS+B	filter only files; repeat to turn type off
+*	Any number of characters in the mask
+?	One character in the mask
+	Examples: *.tap, sara*, *demo*.tap (case insensitive)
+	Mask matches the whole name. Type and mask combine.
+	The filter survives R and directory changes.
+	NLST supports name masks only (type is unknown).
+	Full LIST pauses filtering; use LIST abbr for filters.
+
+
+D) INPUT LINE
+Lft/Rgh	Move the cursor
+DELETE	delete before the cursor
+GRAPH	Delete the character at the cursor
+EDIT	Clear the whole input field
+ENTER	Accept value
+BREAK	Cancel and keep the previous value
+TR.VID.	Also cancels input
+
+
+
+
+
+4) OTHERS
+
+ITEMS LONGER THAN A SCREEN
+Extensions stay fixed at right (eg. TAP, AY, SCR, etc)
 X/Z scroll only the body; '..' means more text to the right.
 Longer extensions scroll with the name.
-X / Z Scroll the name right / left
-Other key Leave scrolling and perform that key's action
-Z opens text only outside long-name scrolling.
 
-TEXT VIEWER (AFTER LOADING)
-Left Previous screen
-Right Next screen
-BREAK Return to Sarah
-
-ENTER opens TXT and POK files in the same viewer.
-For CFG or other files, use Z.
-Viewing downloads into memory; it does not save a file.
-Non-printable bytes appear as dots. TAB is one space.
-Files over 65535 bytes are shown only up to that limit.
-
-INPUT EDITOR
-Left/Right Move the cursor
-CS+0 Backspace: delete before the cursor
-CS+9 Delete the character at the cursor
-CS+1 (EDIT) Clear the whole input field
-ENTER Accept value
-BREAK Cancel and keep the previous value
-CS+3 Also cancels input
-
-2) WITH AN FTP CONNECTION
-
-O Log off
-S Show file size; enter the name
-U Upload a local file; enter its name
-CS+D Download a file by entering its name
-SS+D Download the default file
-C Send an FTP command
-R Read the directory again
-7 Create a directory
-
-WITH A LOADED DIRECTORY
-ENTER Open directory or supported file under cursor
-ESXDOS TAP/SNA/Z80/TRD/SCL launch after downloading
-SNAPLOAD and VDISK commands must be installed
-BREAK Go to the parent directory
-D Download marked files, or the item under cursor
-6 Rename the item
-DELETE Delete marked items, or the item under cursor
-Y / N Confirm / cancel deletion
-Z Download any file for viewing as text
+Any other key leaves scrolling and perform that key's action
 
 
 DURING TRANSFERS
-B Abort a running file download or upload
-Batch: file/total; LIST also shows bytes/total and percent.
-NLST needs no extra SIZE queries for batch statistics.
-The current file still shows its remaining bytes.
-Successful files are unmarked immediately on the visible page.
-The directory stays in RAM; no filename list uses the screen.
-BREAK Interrupt directory reception
+B	Abort a running file download or upload
+BREAK	Interrupt directory reception
 
-CFG PROFILE SELECTION
-G Open the profile list
-S / A / D Save settings / Add profile / Set default
-B Open bookmarks of the selected profile
-Up / Down Preview and select a profile
-ENTER Keep the profile and perform SS+L login
-BREAK Restore the previous profile; do not log in
-Y Reconnect when asked
-N / B Decline reconnecting
-
-DIRECTORY FILTER
-B Edit name mask; empty ENTER turns mask off
-SS+B Only directories; repeat to turn type off
-CS+B Only files; repeat to turn type off
-* Any number of characters in the mask
-? One character in the mask
-Examples: *.tap, sara*, *demo*.tap (case insensitive)
-Mask matches the whole name. Type and mask combine.
-FILTER below the listing shows the active selection.
-Counts, FIND, J and marking use visible items only.
-Hidden items lose their marks. Parent .. stays visible.
-The filter survives R and directory changes.
-NLST supports name masks only (type is unknown).
-Full LIST pauses filtering; use LIST abbr for filters.
-
-FTP BOOKMARKS (G, select profile, B)
-Up / Down Select a path
-ENTER Go there; reconnect if profile differs
-A Save current PWD for the current connection
-For another profile, type an absolute path
-DELETE Remove selected bookmark
-BREAK Return to profiles
-Stored as Bookmark=/path/ after Start= in sara.cfg.
-Changes save immediately; a full CFG is not written.
 
 UPLOAD CHOICES
-O Overwrite the existing file
-A Append to the existing file
-N Create a new file using STOU
-CS+1 Cancel file-exists choice
-B Abort
-Upload is still under development.
+O	Overwrite the existing file
+A	Append to the existing file
+N	Create a new file using STOU
+EDIT	Cancel file-exists choice
+B	Abort
 
-OPENING FILES (BS-DOS)
-ENTER on TAP downloads and extracts the program.
-Delete and Run follow SS+T / CS+T settings above.
-ENTER on SNA/Z80 downloads and starts NMI loader.
-Unsupported NMI: message and return.
-ENTER previews 6144/6912-byte screens.
-Press a new key to leave the screen preview.
+
+Wi-Fi/status related are cyan colour.
+
+Activity square colour (lower right corner):
+magenta= FIND
+yellow= filter
+cyan= Wi-Fi.
+
 
 Keep sara.hlp next to sara.cfg on the current disk.

@@ -157,8 +157,7 @@ text_page:
         cp      10
         jr      z,.newline
         cp      9
-        jr      nz,.ascii
-        ld      a,32            ; tab occupies one column
+        jr      z,.char         ; TAB: next eight-column stop, after wrap check
 .ascii  cp      32
         jr      c,.dot
         cp      127
@@ -175,13 +174,22 @@ text_page:
         ld      a,h
         cp      text_rows
         jp      z,text_unget    ; next char belongs to next page
-.emit   ld      a,(text_draw)
+.emit   ld      a,c
+        cp      9
+        jr      z,.tab
+        ld      a,(text_draw)
         or      a
         jr      z,.advance
         ld      a,c
         call    CHAR
 .advance ld     hl,(text_coords)
         inc     l
+        ld      (text_coords),hl
+        jr      .next
+.tab    ld      a,l             ; screen already cleared; advance over blank cells
+        or      7
+        inc     a
+        ld      l,a
         ld      (text_coords),hl
         jr      .next
 .cr     call    text_get         ; consume CRLF together, even across banks/pages

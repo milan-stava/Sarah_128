@@ -23,7 +23,8 @@ filter_edit_bank:
         call print_ez1
         ld de,filter_mask
         ld c,31
-        call input_line_edit_limit
+        ld a,6                 ; zluta vyzva i vstup
+        call input_colour_bank
         cp 4                    ; BREAK; prazdny ENTER naopak filtr vypina
         jp z,filter_cancel
         ld de,filter_mask
@@ -73,7 +74,7 @@ filter_apply_bank:
         or (hl)
         ret z                   ; vypnuty filtr nezpomaluje bezne nacteni
         ld (hl),e
-        ld a,55                 ; zluty PAPER, stejne misto jako modry Wi-Fi bod
+        ld a,55                 ; zluty PAPER, stejne misto jako cyan Wi-Fi bod
         ld (23295),a
         call item_position_reset_bank
         ld hl,0
@@ -260,36 +261,70 @@ filter_char:
 .end:   scf
         ret
 
-; Misto kratke napovedy pod adresarem trvale ukazat aplikovany filtr.
+; Leva polovina predposledniho radku. Dialog/prenos ma prednost.
 filter_status_bank:
+        ld a,(input_colour_active)
+        ld hl,batch_active
+        or (hl)
+        ret nz
+        ld hl,txt_adr_edit_zone1
+        ld de,spaces
+        call PRINTHL
+        ld a,7
+        call .colour
+        bit 0,(ix+1)
+        ret z
         ld a,(filter_mask)
         ld hl,filter_type
         or (hl)
-        ret z                   ; Z=puvodni napoveda menu
-        ld hl,txt_adr_dir_info+22
-        ld de,filter_label
-        call PRINTHL
+        ret z
+        bit 3,(ix+1)
+        jr z,.effective
+        ld a,(filter_mask)
+.effective:
+        or a
+        jr z,.text
         call filter_supported
-        ld de,filter_paused
+        ld a,6
+        call z,.colour
+.text:  call filter_supported
+        ld hl,filter_paused
         jr nz,.type
         ld a,(filter_type)
         bit 3,(ix+1)
         jr z,.known
         xor a
-.known: ld de,filter_all
+.known: ld hl,filter_all
         or a
         jr z,.type
-        ld de,filter_dirs
+        ld hl,filter_dirs
         dec a
         jr z,.type
-        ld de,filter_files
-.type:  call PRINT
-        ld de,filter_mask
-        call PRINT
-        ld a,1
+        ld hl,filter_files
+.type:  push hl
+        ld hl,filter_label
+        ld de,dir_print_buf
+        call cfg_emit_text
+        pop hl
+        call cfg_emit_text
+        ld hl,filter_mask
+        call cfg_emit_text
+        xor a
+        ld (de),a
+        ld hl,dir_print_buf+32
+        ld a,(hl)
         or a
-        ret
-
+        jr z,.print
+        ld (hl),0
+        dec hl
+        ld (hl),'~'             ; zkraceni jen na obrazovce, maska zustava cela
+.print: ld hl,txt_adr_edit_zone1
+        ld de,dir_print_buf
+        jp PRINTHL
+.colour:
+        ld hl,#5AC0
+        ld b,16
+        jp find_status_bank.colour
 filter_mask ds 32,0
 filter_type db 0                ; 0=vse, 1=adresare, 2=soubory
 filter_applied db 0
@@ -301,7 +336,7 @@ filter_pos dw 0
 filter_star dw 0
 filter_star_pos dw 0
 filter_cache_start dw 0
-filter_prompt db "Filter (*, ?), empty=off, BREAK=cancel:",0
+filter_prompt db "Filter: BREAK cancels, empty=off",0
 filter_unavailable db "Type needs LIST abbr; full LIST cannot filter names",0
 filter_label db "FILTER ",0
 filter_all db "*: ",0

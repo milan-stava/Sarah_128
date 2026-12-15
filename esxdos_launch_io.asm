@@ -4,6 +4,9 @@ M_TAPEIN  equ #8B
 M_EXECCMD equ #8F
 M_AUTOLOAD equ #90
 
+        IFDEF zx_next
+        INCLUDE "next_launch_io.asm"
+        ELSE
 esx_load_tap:
         call    set_3_5mhz
         ld      iy,#5C3A
@@ -51,7 +54,11 @@ esx_load_snap:
         rst     8
         db      M_EXECCMD
         ; Successful SNAPLOAD takes over. A return never enters TR-DOS.
+        ENDIF
 esx_launch_error:
+        IFDEF zx_next
+        di                      ; Sarah scans keys/frames explicitly
+        ENDIF
         ld      (esx_last_error),a
         pop     af              ; saved page; abandon the bank-6 launch helper
         call    PAGE128
@@ -61,3 +68,10 @@ esx_launch_error:
         xor     a
         ret
 esx_last_error db 0             ; native ESXDOS error (zero may be custom)
+        IFDEF zx_next
+next_launch_return:
+        pop af
+        call PAGE128
+        xor a
+        ret
+        ENDIF

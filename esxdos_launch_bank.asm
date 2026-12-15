@@ -2,6 +2,22 @@
 ; Entry: bank 6, successful download has left its actual local name in exp_name.
 ; All terminal ESXDOS calls run below #C000: the loader may change RAM paging.
 esx_launch_bank:
+        IFDEF zx_next
+        ; TAP takes over directly, snapshots are saved for the Browser.
+        or a
+        jp z,next_load_tap
+        cp 5
+        jp nc,esx_launch_error ; TRD/SCL require a separate TR-DOS personality
+        ld hl,txt_adr_edit_zone1
+        ld de,next_snapshot_saved
+        call PRINTHL
+        ld de,exp_name
+        call print_ez2
+        call akey
+        call clear_edit_zone
+        jp next_launch_return
+next_snapshot_saved db "Snapshot saved. Open it in NextZXOS Browser.",0
+        ELSE
         or      a
         jp      z,esx_load_tap
         ld      hl,esx_snapload_text
@@ -28,3 +44,4 @@ esx_launch_bank:
         jp      esx_load_snap
 esx_snapload_text db "snapload ",0
 esx_vdisk_text    db "vdisk 0 ",0
+        ENDIF

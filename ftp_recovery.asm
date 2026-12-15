@@ -43,7 +43,7 @@ ftp_recovery_begin:
         ld      a,(startup_cfg_pending)
         or      a
         jr      z,.profile_ready
-        ld      c,5
+        ld      bc,5            ; bez zive relace: take vychozi profil CFG
         call    menu_bank_call  ; pending startup CFG must precede recovery login
 .profile_ready:
         ld      sp,basic_end-2  ; discard calls belonging to the failed operation

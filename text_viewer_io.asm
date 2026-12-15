@@ -52,6 +52,7 @@ view_as_text:
         pop     af
         call    PAGE128
         call    print_whole_screen
+        call    get_status_ftp  ; same live Host/Login/STATUS refresh as SCR return
         bit     0,(ix+1)
         jr      z,.reload
         call    resume_directory_screen

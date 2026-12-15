@@ -156,6 +156,13 @@ batch_completed:
 
 ; Vyvolano po ulozeni bufferu; rest_len stale tiskne puvodni display_progress.
 batch_progress:
+        ld hl,#5AD0             ; Progress overlaps previous Found/Marked colours
+        ld a,7
+        ld b,16
+        call find_status_bank.colour
+        ld a,(batch_active)
+        or a
+        ret z
         xor a
         jr batch_show
 batch_finish:

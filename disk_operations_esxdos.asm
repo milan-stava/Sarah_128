@@ -30,7 +30,11 @@ SAVE: use these calls in listed order:
 ;vyhovuje např. db "12345678.tap",0, nebo "12345678tap",0 (oba pripady znamenaji totez), nebo "123456789ab",0, pak bude zalozen soubor "12345678.9ab"
 ;ale nevyhovuje	db "123456789tap",0
 
+        IFDEF zx_next
+exp_name ds 256                 ; LFN + terminator; must remain mapped during disk I/O
+        ELSE
 exp_name	ds 13
+        ENDIF
 
 
 fnum		dw #5555		;file number to be saved/loaded
@@ -146,6 +150,11 @@ fOpen:		ld de,(blen+2)		;find out len of file in secs
 		ld hl,(blen)
 		ld (rest_len),hl
 		ld (rest_len+2),de
+        IFDEF zx_next
+        ld c,23
+        call menu_bank_call     ; bank6 chooses a free LFN, never overwrites
+        jp sfh_cont
+        ELSE
 		ld	hl,1
 		ld	(esx_counter+1),hl
 		ld	a,l
@@ -247,6 +256,7 @@ fope_end	ex	de,hl			;vloz misto ppripony 0 na ukonceni souboru
 		ld	a,c
 		ld	(_2nd_run+1),a		;indikujeme, ze jdeme do druheho kola
 		jp	fopen_loop
+	ENDIF
 		
 		
 

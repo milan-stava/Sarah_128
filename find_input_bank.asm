@@ -2,7 +2,9 @@
 ; OUT: Z=cancel/empty, NZ=accepted; HL=INPBUFF, BC=length, IX preserved.
 find_input_bank:
         ld      de,find_cache
-        call    input_line_edit
+        ld      c,63
+        ld      a,3             ; magenta vyzva i vstup
+        call    input_colour_bank
         ret     z               ; BREAK/empty must not replace the previous query
         push    hl
         push    bc
@@ -12,12 +14,38 @@ find_input_bank:
         ld      (find_result_valid),a ; accepted query replaces old search state
         pop     bc
         pop     hl
-        ld      a,55            ; stejny zluty bod jako filtr, az po prijeti dotazu
+        ld      a,31            ; magenta bod hledani, az po prijeti dotazu
         ld      (23295),a
         or      a               ; NZ=accepted
         ret
 
 find_cache: defs 64,0            ; empty on startup, separate from CFG/help workspace
+
+; A=INK, C=limit, DE=puvodni text. Dva editacni radky na cernem PAPER.
+; Vysledek editoru AF/BC/DE/HL zachovan i pri BREAK/prazdnem ENTER.
+input_colour_bank:
+        ld (input_colour_active),a
+        push bc
+        call input_colour_rows
+        pop bc
+        jp input_line_edit_limit ; barva trva az do skutecneho uzavreni dialogu
+input_colour_active db 0
+
+input_closed_bank:
+        xor a
+        ld (input_colour_active),a
+        ld a,7
+        call input_colour_rows
+        bit 0,(ix+1)
+        ret z
+        jp find_status_bank
+input_colour_rows:
+        ld hl,#5AC0
+        ld b,16                ; pouze leva pulka vyzvy, Found/Marked nedotykat
+        call find_status_bank.colour
+        ld l,#E0               ; druhy radek: cele vstupni pole
+        ld b,31                ; posledni atribut patri indikatoru aktivity
+        jp find_status_bank.colour
 
 ; SS+I: dalsi shoda ulozeneho textu, bez zmen znacek a mark_counter.
 ; Vstup: platny adresar, banka 6. Vystup: cur_item_addr/page = shoda,
@@ -28,7 +56,7 @@ find_next_bank:
         ld a,(find_cache)
         or a
         ret z                   ; BC=0: caller opens ordinary FIND
-        ld a,55
+        ld a,31
         ld (23295),a
         call find_next_run
         call wifi_unwait
@@ -169,6 +197,7 @@ find_status_bank:
         ld a,(batch_active)
         or a
         ret nz
+        call filter_status_bank
         ld hl,txt_adr_edit_zone1+32
         ld de,spaces
         call PRINTHL
