@@ -20,6 +20,7 @@ update_download_file:
         call passive_receive_off
         ld a,program_page
         call PAGE128
+        call transfer_summary
         ld a,(transfer_flag)
         or a
         ret

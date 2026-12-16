@@ -1,3 +1,801 @@
+## 16. 12. 2026: Test TAP skoncil FF FFFE, verze pro sdileni
+
+Na Nextu funguje V a spusteni NEXu. ENTER na TAP v samostatnem build/SARA128.NEX se vratil s FF FFFE bez spusteni hry. FF neni chyba BASICu. Dalsi krok po commitu a pushi: porovnat stav BASICu po vyberu stroje s funkcni dvojici BAS + NEX, ponechat spousteni NEX beze zmen. G/B/A overeno v modelu, HW nepotvrzeno.
+
+## 16. 12. 2026: Dalsi test TAP pred commitem a pushem
+
+V build/SARA128.NEX druha prikazova radka s nazvem TAP ulozena do MMU stranky 46 na offset 0500 a obnovena na 4000 az po LOAD tapload.bas. Testy obou variant prosly i se smazanim obrazovky a BB89 v modelu. NEX spousteni nezmeneno. Dalsi krok: uzivatel zkusi AMAUR128.TAP, 0 pro USR0. Po vysledku chce commit a push bez ohledu na uspech TAP. Zachovat lokalni zmeny sara.cfg mimo commit.
+
+## 16. 12. 2026: Spousteni NEX na Nextu potvrzeno
+
+Uzivatel potvrdil uspesne spusteni NEX ze Sary po odstraneni uvozovek pro nexload. Zachovat tento zpusob predani. Dalsi krok: v build/SARA128.NEX overit ENTER na AMAUR128.TAP, volbu 0 (USR 0) a pripadny diagnosticky radek. G/B/A take ceka na HW overeni. Bez commitu.
+
+## 16. 12. 2026: G/B/A uklada aktualni PWD
+
+ADD bere cestu z aktualni relace i pri jinem vybranem profilu, bez rucniho dialogu. Bez spojeni nebo pri chybe PWD CFG nemeni. Banka 6 o 71 B mensi. Sestaveny obe TAP a Next vcetne build/SARA128.NEX. Testy zalozek 123 kontrol na kazdem DOS, model obou Next loaderu prosel. Dalsi krok: HW overit G/B/A v podadresari, stale ceka overeni TAP a NEX viz nize. Bez commitu.
+
+## 16. 12. 2026: R TAP BASIC CODE=0B FFFE pred nabidkou
+
+HW s prikazem v BB89 selhal jeste pred nabidkou. Novy build/SARA128.NEX vraci prikaz na 4000, oddeluje IDE_BASIC LOAD (L) od LET a GO TO (R), E znamena ERR_SP. Oba modely prosly vcetne simulace prepsani BB89. Dalsi krok: ENTER na AMAUR128.TAP, 0 pro USR0, zaznamenat nabidku a pripadny cely radek. NEX bez uvozovek zatim HW nepotvrzen. Bez commitu.
+
+## 16. 12. 2026: Bad filename a TAP FF po vyberu stroje
+
+HW hlasi NEXLOAD Bad filename, TAP cista nabidka a FF. V lokalnim CSpect TBBlue.img overen DOT/NEXLOAD v14 kopiruje argument vcetne uvozovek do F_OPEN, max 127 B. Nova build/SARA128.NEX predava jmeno bez uvozovek, delsi nazvy odmita spustit. TAP prikaz v BB89 jako dvojice, diagnostika R (RET) / E (ERR_SP), kod a PPC hex. Oba modely prosly. Dalsi krok: HW ENTER na SARA128.NEX a AMAUR128.TAP, 0 pro USR0, zaznamenat cely radek. Bez commitu.
+
+## 16. 12. 2026: NEXLOAD error 0, TAP stale nejde
+
+Na HW vraci nexload vlastni chybu. V build/SARA128.NEX ted bezprostredne volame M_GETERR B=1 IX=HL a vypisujeme text. Single TAP opet prime IDE_BASIC ROM2/RAM0, SP FF50 pod RAMTOP, vycisteni obrazovky. Model obou variant prosel vcetne vlastni chyby, HW neovereno. Dalsi krok: precist text a jmeno po ENTER na SARA128.NEX, u AMAUR128.TAP sledovat nabidku a start USR 0. Bez commitu.
+
+## 16. 12. 2026: SARA128.NEX chyba 15, TAP reset po volbe stroje
+
+Na HW NEXCHECK zeleny, SARA128.NEX chyba 15, u TAP nabidka s rozpadlymi spodnimi radky a reset po volbe. Novy build/SARA128.NEX prepina pred nexload RAM0, obnovuje IX, pri chybe zobrazi NEXLOAD error + kod a lokalni jmeno. Single TAP cisti obrazovku a pouziva M_P3DOS jako dvojice, prikaz stale #4000. Oba modely next_tap_menu.cjs prosly, skutecny OS neoveren. Dalsi krok: ENTER na SARA128.NEX a AMAUR128.TAP, zaznamenat presne hlaseni a start po volbe USR 0. Bez commitu.
+
+## 16. 12. 2026: NEXCHECK na skutecnem Nextu uspel
+
+Uzivatel potvrzuje zeleny okraj a svetle zelenou plochu, presne odpovida NEXCHECK (#04 a #64). ENTER a .nexload overeny na testovacim NEX. Dalsi krok po resetu: ve stejne sestave SARA128.NEX zkusit ENTER na AMAUR128.TAP, overit nabidku a spusteni hry. Bez commitu.
+
+## 16. 12. 2026: soubezny test spousteni NEX a TAP
+
+Predchozi single po SPACE atributy. Do build/SARA128.NEX i dvojice SARA128.BAS + SARAMENU.NEX pridan ENTER pro .NEX, M_EXECCMD nexload se skutecnym exp_name. Single TAP pouziva opet prikaz na #4000 se skrytymi atributy a primo IDE_BASIC bez PAUSE. Dvojice ponechava TAP na BB89 pres M_P3DOS. Predchozi dvojice ulozena build/verified-tap. Testy next_tap_menu.cjs a --single prosly pro obe pripony, ROM je modelovana. Dalsi krok: z FTP ENTER na build/NEXCHECK.NEX (zelena, reset) a na AMAUR128.TAP (nabidka), zacit single. V naposled fungovalo. Bez commitu.
+
+## 16. 12. 2026: po CLEAR zustaly atributy, samostatny NEX zkousi primo ROM2
+
+Uzivatel hlasi visici atributy bez BASIC OK. V build/SARA128.NEX ted IDE_BASIC primo CALL 01C0 s ROM2/RAM0, pred volanim azurovy okraj, prvni BASIC prikaz BORDER 4, PAUSE 0, pak puvodni LOAD tapload.bas s adj=1. Pri navratu obnovi ROM3 pro ERR_NR. Model obou variant prosel, dvojice stale stejna. Dalsi krok: na Nextu ENTER, pri zelenem okraji klavesa, zaznamenat konecnou barvu a nabidku.
+
+## 16. 12. 2026: atributy, bila a reset pred ERR_NR
+
+Samostatny NEX na HW nezobrazil diagnostiku. build/SARA128.NEX nyni pred LOAD v IDE_BASIC vykona CLEAR 65367, CLS, PRINT BASIC OK - press a key a PAUSE 0. Model predani a chyboveho navratu prosel. Dalsi krok: na Nextu ENTER na TAP, zjistit zda se pred resetem ukaze BASIC OK, pripadne stisknout klavesu a sledovat nabidku. Funkcni dvojice SARA128.BAS + SARAMENU.NEX zachovana.
+
+## 16. 12. 2026: V v samostatnem NEX funguje, TAP resetoval
+
+Po IDE_BASIC byl explicitni JP next_exit, zda se doslo az k nemu neni znamo. Aktualni build/SARA128.NEX nastavuje RAMTOP 65367, SP EF00 a ERR_SP s vlastnim navratem. Pri navratu ukaze cerveny okraj a TAP BASIC ERR_NR=xx. Model --single overil i vypis 0B. Dalsi krok: na Nextu spustit novy samostatny NEX, ENTER na AMAUR128.TAP, zjistit nabidku, presny kod ci reset. Dvojice BAS+NEX zustava overena.
+
+## 16. 12. 2026: samostatny build/SARA128.NEX pripraven
+
+Uzivatel potvrdil V u BAS+NEX. Jednosouborova sestava -Dnext_single --sym=build/single.sym assembly_next.asm, PC/SP BFC0, IDE_BASIC bere SP z RAMTOP minus 256. Q reset. Test tests/next_tap_menu.cjs --single a model Browseru prosly. Dalsi krok: spustit primo SARA128.NEX na Nextu, V, SPACE a ENTER na AMAUR128.TAP, overit nabidku a start. Otestovana dvojice zustava. Bez commitu.
+
+## 15. 12. 2026: nabidka TAP i Amaurote potvrzeny na Nextu, oprava VRAM
+
+Uzivatel potvrdil nabidku i uspesny start Amaurote. Pred nabidkou dva horni mikroradky poskodil zapis prikazu na #4000. Novy build/SARAMENU.NEX obsahuje pouze dve zmeny adres #4000 na #BB89, delka stejna, build/SARA128.BAS shodny. Test next_tap_menu.cjs kontroluje vsech 6912 B VRAM az do M_P3DOS a hranici pri 255B nazvu. Dalsi krok: na karte vymenit jen SARAMENU.NEX, spustit SARA128.BAS, overit cisty prechod do nabidky a start hry. Bez commitu.
+
+## 15. 12. 2026: test systemoveho TAP menu pres NextBASIC
+
+Uzivatel chce primo nabidku spusteni TAP, druha 48K hra predtim prosla. Sestava -Dnext_tap_menu --sym=build/tapmenu.sym assembly_next.asm. Na SD do stejne slozky build/SARA128.BAS a build/SARAMENU.NEX, spustit BAS. NEX PC=0 + USR 49088 uchova BASIC SP, RAM0 a workspace. Po stazeni pres ENTER IDE_BASIC spousti c:/nextzxos/tapload.bas s f$=exp_name, adj=1 a GO TO 1 podle druhe akce browser.cfg. Test tests/next_tap_menu.cjs overil hlavicku, vstup a prikaz po hranici ROM. Overeny i standardni a Browser buildy. Dalsi krok: HW overit zobrazeni nabidky po ENTER na AMAUR128.TAP, pak 128K. Zatim bez commitu.
+
+## 15. 12. 2026: 48K hra funguje
+
+Uzivatel hlasi funkcni 48K hru po domluve o testu pres ENTER a testovaci TAP z Browseru v USR 0. Presny rezim M_AUTOLOAD zatim nepotvrzen. Dalsi krok: porovnat totozny AMAUR128.TAP v Browseru v rezimech 48K, USR 0 a 128K, vcetne vysledku po uvodnim obrazku. V funguje.
+
+## 15. 12. 2026: navrh systemove nabidky TAP
+
+Uzivatel navrhuje otevrit nastaveni TAP pred nahranim. Oficialni master nextzxos/browser.cfg spousti tapload.bas s f$ a adj=0 (ENTER) nebo adj=1 (SS+ENTER), GOTO 1. Overit nabidku na NextZXOS 2.08 pres SS+ENTER a moznost predani z NEX do NextBASIC. Zatim bez zmeny spousteni. V funguje.
+
+## 15. 12. 2026: V funguje, RAMTEST hlasi Nonsense in BASIC 10:5
+
+Uzivatel potvrdil V. Hlaseni odpovida RAMTEST.TAP, jehoz paty prikaz radku 10 je SAVE! SRTST128 CODE 50000,6912. Nelze z toho urcit presny rezim ROM ani pricinu u jinych her. Amaurote pouziva obdobny prikaz. Dalsi krok: spustit stejnou ulozenou RAMTEST.TAP ze systemoveho Browseru NextZXOS po resetu, porovnat s ENTER. Zachovat funkcni mapovani VRAMDISK pro V.
+
+## 15. 12. 2026: AMAUR128.TAP, VRAMDISK.NEX
+
+Uzivatel uvadi drivejsi uspech her. Lokalni AMAUR128.TAP 90861 B, 12 bloku XOR OK. BASIC pred detekci 128K pouziva SAVE! a LOAD! SCREEN$, pak USR 36924, banky 1/4/6 a USR 26600. Originalni Sara take pouzivala banky RAMdisku, pricina neprokazana. V build/VRAMDISK.NEX logicke 1/3/4 presunuty do 17/18/19, 6/7 zustavaji 20/21. Model vsech bank a Browser/TAP prosel. Dalsi krok po cistem startu Nextu ENTER AMAUR128 a V. Pokud selze, build/RAMTEST.TAP overi SAVE!/LOAD! na RAMdisku SRTST128, zaznamenat posledni vypis. Bez commitu.
+
+## 15. 12. 2026: CODECHK na HW zeleny
+
+Uzivatel potvrdil zelenou. Po TAPCHECK uspel i LOAD CODE pres #C000, USR 32768 a kontrola 20480 B. Pro dalsi rozbor potrebujeme konkretni selhavajici TAP nebo jeji cestu a vysledek spusteni stejne stazene kopie z Next Browseru. Pricina u hry nepotvrzena. V po obnove mapovani VHIGH dosud neovereno.
+
+## 15. 12. 2026: TAPCHECK na HW spustil BASIC
+
+Uzivatel vidi TAP START OK. Jednoduchy BASIC pres ENTER uspel. Hra s atributy/resetem zatim neurcena. build/CODECHK.TAP testuje CLEAR 32767, LOAD CODE od 32768 a RANDOMIZE USR 32768, kontrola 20 KiB vzoru. Delky a XOR vsech 4 bloku overeny. Dalsi krok: stejnym postupem pres FTP spustit CODECHK, zelena uspech, cervena chyba vzoru, pak reset. Zjistit nazev selhavajici hry a overit V.
+
+## 15. 12. 2026: TAPSTEP zelena, atributy a reset. Obnoveno mapovani VHIGH
+
+Uzivatel potvrdil azurovou i zelenou, po SPACE atributy a reset bez fialove, V take selhalo. Zkousi jinou hru nez pri drivejsim uspechu. M_TAPEIN uspel, misto selhani po nem nezname. build/SARA_BROWSER.NEX opet banky 20/21, MMU3 32 a SP BFC0 podle VHIGH, vcetne cerneho okraje a spolecneho UI. Shoda hlavicky s VHIGH, model proslo. Pripraven build/TAPCHECK.TAP (autostart 10, CLS, PRINT, PAUSE 0, overeny delky a XOR). Dalsi krok: nahodit TAPCHECK na FTP, ENTER v SARA_BROWSER.NEX pred V, overit TAP START OK a zvlast V. Zatim bez commitu.
+
+## 15. 12. 2026: VBANK8 opet atributy, TAPSTEP.NEX
+
+Stejna hlavicka a banky nestacily. Diagnosticky build/TAPSTEP.NEX (-Dnext_browser_direct -Dnext_tap_trace) ma po ENTER azurovy okraj pred M_TAPEIN a ceka SPACE, po uspesnem pripojeni zeleny a ceka SPACE pred M_AUTOLOAD. Cervena chyba pripojeni, fialova navrat z autoloadu, obe cekaji reset. Overen strojovy kod, mimo diagnostiku shoda s VBANK8. Dalsi krok: zjistit posloupnost barev na HW a kdy nastanou atributy.
+
+## 15. 12. 2026: VBANK6 reset, VBANK8.NEX
+
+Uzivatel hlasi reset misto atributu. VBANK8.NEX vraci banku 21 na 8. Proti VBANK6 overeny presne 4 bajty 001A/0027/008B/2A5F. Celych 512 B hlavicky shodnych s ORIGINAL, test skutecneho strankovani, model Browseru a TAP prosel. Drive selhaval Browser s bankou 8. Dalsi krok: HW VBANK8 nejprve ENTER bez V, po novem startu samostatne V. Pricina resetu zatim neprokazana.
+
+## 15. 12. 2026: VBASE atributy, binarni porovnani a VBANK6.NEX
+
+00441a0 znovu sestaven v build/compare00441, shodny hash s ORIGINAL. VBASE ma v 41 B next_load_tap jen 7 odlisnych bajtu relokaci, pred M_TAPEIN vsak mapuje fyzickou 20 misto 6. Hlavicka 2/6/8 -> 2/20/21, vstup 8 -> 21. VBANK6.NEX se lisi proti VBASE pouze na offsetech 0018,0026,2A5B (banka 20 zpet na 6). Model overil take realne OUT z PAGE128, volani Browseru a TAP. HW pricina neprokazana. Dalsi krok: VBANK6 ENTER pred V, pak V a SPACE. Pokud V selze, zaznamenat. Bez commitu.
+
+## 15. 12. 2026: VBASE.NEX s puvodnim spoustenim TAP
+
+Uzivatel chce preskocit ORIGINAL. VBASE.NEX je kopie build/SARA_BROWSER.NEX. Oba zdrojove soubory spousteni TAP totozne s 00441a0. Sarah opet od #6000 v RAM5 a SP #6000, jen V pouzije SP BFC0, zalohu #5E00-5FFF a obraz BASICu na MMU3 strance 32. Vyssi banky 20/21 zachovany. Model overil navrat z Browseru i po prepisu spodniho zasobniku a obe TAP sluzby. Dalsi krok: HW VBASE ENTER pred V, pak V a SPACE a ENTER. Uspech na HW zatim nepotvrzen.
+
+## 15. 12. 2026: VROM stale atributy, kontrolni ORIGINAL.NEX
+
+Uzivatel hlasi atributy i ve VROM. Z commitu 00441a0 vyjmut build/ORIGINAL.NEX bez V, git hash-object souhlasi 34e0675c23a1b5c1bc57ca439ead344d96a1f0c8. Soucasna standardni SARA_NEXT.NEX se lisi kvuli spolecnym upravam. Dalsi krok: na stejnem Nextu otevrit v systemovem Browseru TAP ulozenou VROM, pak zkusit stejnou FTP polozku pres ENTER v ORIGINAL.NEX, zjistit presny soubor a vysledky. Dosud chybi srovnani na stejnem souboru.
+
+## 15. 12. 2026: VLOAD TAP selhal, VROM.NEX a jednotna davka 1/1
+
+Jednotlivy download sdili batch_show a batch_finish, vcetne update, 100 % az po uspechu. Proti VLOAD banka 6 -5 B, pevna cast experimentu vcetne TAP -25 B. build/VROM.NEX je kopie SARA_BROWSER.NEX. Odstraneno kopirovani RAM5, pred M_TAPEIN fyzicka banka 6 a pred M_AUTOLOAD banka 0. Sestaveny 4 varianty, 671 kontrol statistik pro kazdou standardni platformu, model Browser/TAP a 1009 kontrol updatu pro kazdy DOS prosly. Dalsi krok: HW VROM, stejna TAP pres ENTER pred V i po V. Pri selhani porovnat se standardni SARA_NEXT.NEX a overit ulozenou TAP v Browseru. Bez commitu.
+
+## 15. 12. 2026: VSTACK stale atributy, VLOAD.NEX a spolecne UI
+
+VSTACK na HW nespustil TAP. Build/VLOAD.NEX je kopie SARA_BROWSER.NEX s V, cernym okrajem a pokusem obnovit pri ENTER rozlozeni puvodniho NEX. Kopie #6000 do RAM5, zaloha MMU 33 pro navrat po chybe, RAM0 a SP #6000 pred M_TAPEIN. Model overil wrapper a chybove navraty, samotny start TAP na HW neoveren. Ve vsech sestavach procenta jednotliveho downloadu z blen/rest_len (100 po save_close), bile hodnoty File/Start/Host/User/Pass, zelene popisky. 669 kontrol pro kazdou standardni variantu, sestaveni vsech ctyr variant proslo. SARA_NEXT.NEX je standard se spolecnym UI bez V. Dalsi krok: na Nextu VLOAD pres ENTER na stejne TAP pred V a po V, overit i barvy a procenta. Bez commitu.
+
+## 15. 12. 2026: VTAP ukazuje atributy, VSTACK.NEX
+
+VTAP na HW nespustil TAP, uzivatel vidi atributy. VSTACK.NEX pro obe sluzby TAP docasne nastavi SP #6000 jako v puvodni verzi, pri navratu obnovi SP a MMU3. Model overil SP #5FFE uvnitr RST a navrat z obou sluzeb, Browser a border. Dalsi krok: stejna TAP pres ENTER pred V a po V, zjistit pripadnou odlisnost. HW pricina nepotvrzena.
+
+## 15. 12. 2026: VHIGH Browser na HW funguje, VTAP.NEX
+
+Uzivatel potvrdil Browser ve VHIGH, po navratu bily okraj a ENTER nespusti TAP. V build/VTAP.NEX (kopie noveho SARA_BROWSER.NEX) vracime cerny okraj a TAP handoff je na A87A, pred M_TAPEIN a M_AUTOLOAD mapuje MMU3=11, pri chybe obnovi 32. Model Browseru, okraje a obou navratu TAP prosel. Dalsi krok: HW ENTER pred V i po V/SPACE, overit okraj a umisteni souboru. Zatim bez commitu.
+
+## 15. 12. 2026: VBANK nepomohl, VHIGH.NEX
+
+Uzivatel hlasi nic. VHIGH je kopie experimentalniho SARA_BROWSER.NEX, logicke 6/7 presunuty na fyzicke 20/21 pro test vlivu prepisu 6/8. Overena hlavicka bank 2,20,21, vstup 21, obsah banky 20, model wrapperu a shoda stabilniho NEX. Pricina neprokazana. Dalsi krok: na Nextu VHIGH, po startu V, pri uspechu SPACE a download. Rozlisit zda nabehne Sara a zda se otevre Browser.
+
+## 15. 12. 2026: VPAIR zamrzl pred startem, VBANK.NEX
+
+BRWPROBE ma vstupni banku 0, Sara 8. Experimentalni sestava nuluje #DFFD z pevne RAM pri startu i pred IDE_BROWSER. Model s hornimi bity nastavenymi na 1 prosel pro uspech i chybu, stabilni NEX totozny. Na HW zustava pricina nepotvrzena. Build/VBANK.NEX je kopie noveho SARA_BROWSER.NEX bez startovaciho Browseru. Dalsi krok: spustit VBANK, V, SPACE a overit download.
+
+## 15. 12. 2026: VSYS selhal stejne, porovnani VPAIR.NEX
+
+Experimentalni PAGE128 a tabulka presunuty z BFE0 na AC50 ve VPAIR, souvislost s chybou nepotvrzena. Build/VPAIR.NEX vola stejny vstup Browseru pred startem a pres V, po SPACE pokracuje do Sary. Pri prvnim vyberu zustat u SARA.CFG, pak otestovat V a druhou slozku. Sestaveni bez chyb, model bez startovaciho volani prosel, stabilni NEX totozny. Zbyva HW test obou vstupu.
+
+## 15. 12. 2026: VTEST dosel az pred IDE_BROWSER
+
+Na HW zluty okraj, kratce azurovy a pak bily, poskozeny File/Start, posledni radek V-locl. Navrat z API nepotvrzen. Novy build/VSYS.NEX uklada #5B00-#5FFF do MMU stranky 33 pri startu a pred API obnovuje obsah, SP BFC0 a porty jako BRWPROBE. Sestaveno bez chyb, kontrola bootstrapu prosla, stabilni NEX totozny. Dalsi krok: V, SPACE, pri otevreni Browseru SPACE, zjistit barvu a resetovat. Jen diagnostika.
+
+## 15. 12. 2026: VTEST.NEX
+
+Uzivatel nezaznamenal Opening local Browser. Build/VTEST.NEX sestaven bez chyb. Po V zluty okraj pred tiskem, ceka na SPACE a pusteni, pak azurovy pred IDE_BROWSER. Po navratu zelena/cervena a reset. Dalsi krok: overit na Nextu, zda V vyvola zluty okraj a po SPACE Browser.
+
+## 15. 12. 2026: vysledek diagnostiky Browseru zatim nerozlisen
+
+Uzivatel po nabidnuti SARA_BRTRACE.NEX hlasi „porad nic“. Neni potvrzeno, zda bezel diagnosticky NEX, zda V zobrazilo Opening local Browser, zda okraj zmenil barvu nebo se Browser otevrel. Dalsi krok: upresnit projev po V; teprve podle nej zvolit kontrolu obsluhy V nebo vstupu/navratu IDE_BROWSER.
+
+## 15. 12. 2026: oddeleni MMU3 nepomohlo, diagnostika navratu Browseru
+
+Uzivatel hlasi neuspech SARA_BROWSER.NEX s oddelenou pameti. Projev zatim neupresnil. Sestaven build/SARA_BRTRACE.NEX (-Dnext_browser_direct -Dnext_browser_trace), 0 chyb a varovani. V nastavi tesne pred volanim IDE_BROWSER azurovy okraj. Po navratu se sestava zamerne zastavi se zelenou plochou (Carry=1) nebo cervenou (Carry=0), jeste pred obnovou Sary. Publikovana SARA_NEXT.NEX je beze zmeny. Dalsi krok: spustit SARA_BRTRACE.NEX, V, pokud se Browser otevre, SPACE; zaznamenat jestli se otevrel a jak vypadal okraj nebo plocha po navratu. Pro ukonceni diagnostiky reset.
+
+## 15. 12. 2026: BRWPROBE na Nextu uspel, oddelena pamet Sary
+
+Uzivatel na realnem Nextu potvrdil navrat po SPACE a zelenou obrazovku BRWPROBE. Zelena znamena Carry=1 po IDE_BROWSER. V experimentalnim build/SARA_BROWSER.NEX je kod Sary na #6000 v MMU3 strance 32, pri volani Browseru se obnovi stranka 11 a po navratu opet 32. Historie adresaru je presunuta mimo BASIC workspace. Oba buildy a modelovy test uspesneho i chyboveho navratu prosly. Publikovana SARA_NEXT.NEX je bajtove stejna. Dalsi krok: na Nextu spustit novy build/SARA_BROWSER.NEX, stisknout V, vybrat slozku a potvrdit SPACE, overit navrat na stejnou FTP polozku a stahnout maly soubor do vybrane slozky. Presna pricina predchoziho selhani zatim nepotvrzena.
+
+## 15. 12. 2026: oddeleny zasobnik nepomohl, minimalni BRWPROBE.NEX
+
+Uzivatel hlasi stejne chovani SARA_BROWSER.NEX s SP BFC0 jako pri prvnim pokusu. Pripraven test build/BRWPROBE.NEX, samostatne prime IDE_BROWSER bez Sary, FTP, klavesove smycky a jejiho prekresleni. ROM2/RAM7/SP BFC0, A=0, stejna tabulka a napoveda. Po SPACE vyplni atributy zelene (API uspesne) nebo cervene (API vratilo chybu), potom ceka na reset. Sestaveno bez chyb. Dalsi krok: zkusit BRWPROBE z Browseru. Selhani izoluje chybu na NEX/ROM podminky; uspech povede k porovnani stavu a navratu se Sarou. Publikovana verze beze zmeny.
+
+## 15. 12. 2026: Browser prime volani, oddeleny zasobnik a V-locl
+
+Prvni SARA_BROWSER.NEX na HW po V poskodil jeden radek a zobrazil F, navrat nebyl mozny. Presna pricina nepotvrzena. V experimentalnim buildu presunut zasobnik Sary z #6000 na #BFC0 mimo BASIC workspace, vcetne startu a chybovych navratu. Vyhrazena min. rezerva #200. Popisek v menu zkracen podle uzivatele na V-locl. Build a modelovy test primeho wrapperu prosly. Publikovana SARA_NEXT.NEX je bajtove stejna. Dalsi krok: zkusit novy build/SARA_BROWSER.NEX z Browseru a V, potvrzeni SPACE a ulozeni do mistni slozky, nebo zaznamenat presny neuspech.
+
+## 15. 12. 2026: oddeleny NEX test primeho IDE_BROWSER
+
+Na zadost uzivatele overena dokumentace IDE_BROWSER a oficialni .browse (ten pouziva M_P3DOS). Samostatny build/SARA_BROWSER.NEX (-Dnext_browser_direct) V vola #01BA primo z ROM2 s fyzickou RAM7, IY=#5C3A a pevnym SP pod #BFE0. Tabulka 2,'*:',FF, A=0. Po navratu obnovi ROM3/mapovani, nacte aktualni jednotku, prekresli cached FTP, pripadne ukaze disk error. Test tests/next_browser_direct.cjs pres skutecny strojovy kod a model ROM pokryl uspech i chybu. Standardni SARA_NEXT.NEX je totozny s publikovanym commitem. Dalsi krok: na Nextu spustit SARA_BROWSER.NEX, V, vybrat slozku, SPACE, overit navrat a ulozeni maleho downloadu. Pri neuspechu presny projev. Zatim bez commitu a bez realneho overeni.
+
+## 15. 12. 2026: Next milnik publikovan 00441a0
+
+Commit 00441a0 v origin/fix-ftp-directory. Uzivatel potvrdil TAP pres ENTER, upload 360 kB a restart Q na realnem Nextu. Regrese 90 behu, 1238087 kontrol, 0 selhani. Lokalni vychozi profil, logy a testovaci Z80 nejsou v commitu. Kriticka dalsi priorita: vybrat cilovou SD slozku ze Sary pres systemovy Browser, vratit se na stejnou pozici FTP a overit ulozeni do vybrane slozky. Predchozi V pokusy na HW zamrzly; prime spousteni SNAP zustava odlozeno. Priorita zapsana take v publikovanem NEXT.md a commitu.
+
+## 15. 12. 2026: Q na Nextu opet restartuje, maly upload potvrzen
+
+Uzivatel potvrdil uspesny upload po zmene davek na 256 B; zkousi vetsi soubor. Na jeho zadost vraceno puvodni Q-quit do klavesove smycky a napovedy. V SARA_NEXT.NEX po standardnim uklidu vola stavajici next_exit a restartuje Next. Navrat do BASICu, V a prime spousteni SNA/Z80 zustavaji odlozene. Vsechny tri buildy prosly bez chyb/varovani. Dalsi krok: overit novy NEX, Q reset a upload pres 16KB. Bez commitu.
+
+## 15. 12. 2026: Next upload s prazdnym souborem, limit davky a ACK timeout
+
+Uzivatel na samostatnem NEX hlasi, ze STOR zalozi soubor delky 0 a prenos nepokracuje. Nalezena cesta bez limitu pri cekani na SEND OK. Next nyni odesila AT+CIPSEND vadavkach max256 B misto2048 a pri chybejicim ACK vrati chybu48, B dale funguje. Pricina, proc konkretni ESP nedokoncil puvodni upload, zatim neni potvrzena. BD/CPU takt a BIOS nemeneni, BSDOS/ESXDOS zachovavaji stary limit i chovani ACK. Vsechny sestavy prelozeny bez chyb/varovani. Test next_upload 4 kontroly: sestaveny splitter 769 B -> 256/256/256/1, shoda payloadu, ACK timeout a B. Dalsi krok: novy SARA_NEXT.NEX a upload maleho souboru; pri neuspechu presny kod a posledni text z ESP/Sary. Bez commitu.
+
+## 15. 12. 2026: navrat k jedine Next sestave SARA_NEXT.NEX
+
+Na vyslovnou zadost uzivatele odstraneny experimenty s IDE_BROWSER/V, navratem Q do BASICu a spoustenim SNA/Z80. Odstraneny BAS zavaděce, kontextovy kod, testovaci probes, diagnostika a jejich vystupy. Zbyva jediny Next program SARA_NEXT.NEX (49664B). Q a V v Nextu bez obsluhy, TAP se spousti primo, SNA/Z80 se ulozi a vypise se lokalni jmeno. Interni recovery pri selhani startu zachovava reset. BSDOS/ESXDOS zpusob ukonceni i spousteni beze zmen. Ostatni opravy portu zachovany. Preklad vsech 3 variant bez chyb/varovani, regrese 89behu / 1238083kontrol / 0selhani. Dalsi krok: uzivatel otestuje novou SARA_NEXT.NEX na Nextu, az potom commit. Nasledne pokus o zobrazeni Browseru; spousteni snapshotu odlozeno na dalsi verzi.
+
+## 15. 12. 2026: navrat bez obrazovkoveho kodu, diagnostika v atributu
+
+Uzivatel pri V/Q nevidel zmeny barvy okraje; vysledek puvodni diagnostiky neprokazny. Q i snapshot nyní obnovuji stav z pevne RAM nad #8000 misto zkopirovane rutiny #4200. V odstraneno cekani na uvolneni klavesy a M_P3DOS C=7 pouziva pevny docasny SP misto SP v prepinane pameti. Sestaven build/SARANEXT.BAS s -TraceNextReturn. Barevna znacka v pravem dolnim policku obrazovky (ne border): cervena pred obnovou/V swap, zluta po mapovani Q nebo pred IDE_BROWSER pro V, zelena tesne pred RET u Q nebo tyrkysova po navratu API u V. Dalsi krok: zkusit V a Q samostatne a pri neuspechu zaznamenat barevne policko. Znovu overit ENTER SNA/Z80 kvuli presunu sdilene cesty. Realne odstraneni zamrznuti nepotvrzeno.
+
+## 15. 12. 2026: barevna diagnostika zamrznuti V a Q
+
+Realny Next: V vypise Opening local Browser a nepokracuje; Q zustane viset s pruhy nahore, nejde o potvrzeny reset. Aktualni build/SARANEXT.BAS sestaven s -TraceNextReturn. V: cervena pred vymenou workspace, zluta pred IDE_BROWSER, tyrkysova po navratu ROM. Q: cervena vstup do kopirovane rutiny, zluta po obnove RAM0/workspace, zelena po obnove registru tesne pred RET. Preklad vsech variant uspesny. Dalsi krok: na Nextu spustit novy SARANEXT.BAS zvlast pro V a Q a zaznamenat konecnou barvu okraje. Bez -TraceNextReturn standardni build zadne diagnosticke zmeny okraje nedela.
+
+## 15. 12. 2026: opakovany neuspech V a Q na realnem Nextu
+
+Uzivatel hlasi, ze nejede ani V ani Q po instrukci k prekopirovani. Build/SARANEXT.BAS o velikosti49642B overen: obsahuje EXT BAS, V-local folder i Opening local Browser a vlozene banky jsou shodne se SARABAS2.NEX. Neni zatim potvrzeno, zda jsou tyto znaky videt na testovanem Nextu, ani zda Q skutecne prejde do boot menu nebo jen zamrzne. O tyto presne projevy pozadano. Zadny dalsi spekulativni build. Dalsi krok: podle viditelnych markeru lokalizovat V pred volanim IDE_BROWSER / uvnitr ROM a Q pred / po obnove kontextu.
+
+## 15. 12. 2026: V nereaguje a Q resetuje, rozliseni sestav a diagnostika
+
+Na realnem Nextu uzivatel hlasi V bez reakce a Q reset. Neni zatim jiste, zda bezel aktualni BAS build. Novy SARANEXT.BAS a dvojice zobrazi NEXT BAS v titulku, standalone NEXT bez BAS. Hlavni smycka v BAS variantach prijima v i V, pred Browserem ukaze Opening local Browser... a ceka jen na uvolneni klavesy. Build vsech variant, porovnani payloadu a swap test4 prosly. Zadna nova oprava Q: aktualni build obnovuje BASIC registry, realny vysledek zatim nejasny. Dalsi krok: prepsat na SD presne build/SARANEXT.BAS, potvrdit NEXT BAS/V-local folder, V a hlasku nebo Browser, pak Q a PRINT 1.
+
+## 15. 12. 2026: V otevre nativni NextZXOS Browser pro mistni slozku
+
+Implementovano v SARANEXT.BAS a dvojici SARA128.BAS + SARABAS2.NEX, s napovedou V-local folder. V vola IDE_BROWSER pres M_P3DOS pouze pro navigaci, SPACE vraci aktualni slozku. Pred volanim se vymeni workspace 5B00-7FFF se zalohou NextBASICu, obnovi se fyzicka RAM0 a BASIC SP/I. Po navratu se workspace vymeni zpet, obnovi Sara SP a stranka, obnovi DefaultDrive z OS, prekresli stav a cached FTP adresar. Standalone NEX klavesu nema. Sestaveni vsech variant a modelovy test swapu 4 kontroly prosly. Realny IDE_BROWSER z teto varianty zatim neoveren. Dalsi krok: V, prejit do existujici mistni slozky, SPACE, stahnout maly soubor, overit ulozeni a zachovani FTP pozice. Q z predchozi opravy stale k HW overeni.
+
+## 15. 12. 2026: Q na HW resetuje, obnova registru BASICu
+
+Uzivatel hlasi, ze Q skonci resetem. V BASIC variante vede Q do obnovy, nikoli do explicitniho resetu. Nalezena konkretni mezera: drive se obnovoval SP/RAM, ale ne registry volajiciho BASICu. Novy symetricky ramec uklada/obnovuje hlavni a alternativni registry, IX/IY a I. Jednosouborovy loader navic zachova registry pres diskove cteni pred vstupem BFC0. Preklad vsech variant a shoda payloadu overena; oprava resetu na HW dosud neoverena. Dalsi krok: prekopirovat nove build/SARANEXT.BAS, spustit z Browseru, Q a PRINT 1; take znovu overit ENTER na snapshotu. Standalone NEX dale resetuje.
+
+## 15. 12. 2026: Q vraci rizeni do NextBASICu v BAS variantach
+
+SARANEXT.BAS a dvojice SARA128.BAS + SARABAS2.NEX po standardnim uklidu Q sdileji obnovu BASIC SP, RAM0 a workspace se startem snapshotu. Q preskoci IDE_BASIC a vrati se do volajiciho BASICu s IM1/EI. Standalone SARA_NEXT.NEX bez ulozeneho kontextu stale resetuje. Sestaveny vsechny varianty, overen skok Q ve vystupnim NEX a shoda vlozeneho payloadu v jednom souboru. Hardware: otestovat Q a dalsi prikaz v BASICu, pak novy start a ENTER SNA/Z80. Jednosouborovy start dosud nepotvrzen.
+
+## 15. 12. 2026: jednosouborova SARANEXT.BAS pripravena
+
+build-all.ps1 vytvari build/SARANEXT.BAS. Autostart NextBASIC spusti REM zavaděc, ten z pevne RAM otevre stejne pojmenovany soubor jen ke cteni, preskoci BASIC telo a nacte banky2/6/8. Pri chybe cteni nesmi spustit castecny obraz. Spusti overeny BASIC kontextovy vstup #BFC0. Overeno prekladem, kontrola +3DOS hlavicky a obou BASIC radku, pripojene banky bajtove shodne s overenou SARABAS2.NEX. Skutecny Next zatim neoveren. Dalsi krok: z Browseru spustit SARANEXT.BAS pod timto jmenem, overit start, download a ENTER SNA/Z80/TAP. Dvojice SARA128.BAS + SARABAS2.NEX zustava overenou zalohou. CFG/HLP jsou samostatne.
+
+## 15. 12. 2026: start z Browseru a snapshoty potvrzeny, dotaz na jeden soubor
+
+Uzivatel potvrdil funkcnost SARA128.BAS + SARABAS2.NEX z Browseru a spousteni snapshotu. Pta se na jednosouborovou distribuci. Moznost: BASIC kontejner s pripojenymi daty a vlastnim loaderem bank, ktery zachova NextBASIC kontext stejne jako aktualni cesta. Zatim pouze navrh, bez zmen fungujicich artefaktu. Pri realizaci zachovat prenos i ENTER pro TAP/SNA/Z80 a otestovat na skutecnem Nextu.
+
+## 15. 12. 2026: zavadec SARA128.BAS pro Next Browser
+
+build-all.ps1 nyni vytvari build/SARA128.BAS a build/SARABAS2.NEX. BASIC autostart radek 10 provadi CLEAR 65367 a .nexload SARABAS2.NEX:RANDOMIZE USR 49088 v jednom radku. Overen build vsech variant, +3DOS delka/soucet/autostart/ukonceni a NEX PC/SP/vstup BFC0. Zavaděc zatim netestovan na HW; rucni stejna cesta a ENTER SNA/Z80 potvrzeny na NextZXOS2.08. Dalsi krok: oba soubory vedle sebe na SD, z Browseru spustit SARA128.BAS, overit start a jeden ENTER na SNA/Z80. Standardni SARA_NEXT.NEX zustava samostatny build, bez snapshot handoffu. Bez commitu/pushe.
+
+## 15. 12. 2026: ENTER na SNA i Z80 overen na NextZXOS 2.08
+
+Uzivatel potvrdil i Z80 v SARABAS2.NEX: jedno ENTER stahne a primo spusti snapshot. SNA potvrzena predtim na stejne sestave. Funkcni start Sary je CLEAR 65367 a jako jeden radek .nexload SARABAS2.NEX:RANDOMIZE USR 49088. Zbyva pohodlny zavaděc pro bezne spousteni z Browseru a jeho overeni na Nextu. Standardni standalone SARA_NEXT.NEX tento BASIC kontext nema.
+
+## 15. 12. 2026: ENTER na SNA funguje na realnem Nextu
+
+Uzivatel potvrdil, ze SARABAS2.NEX spustena z NextBASICu spojenym radkem po ENTER na wolf2004level2-KM.sna soubor stahla a hra nabehla. Overeno kompletni predani IDE_BASIC/SPECTRUM s obnovenym kontextem, bez rucniho Browseru. Z80 v teto sestave zatim nepotvrzen. Standardni SARA_NEXT.NEX ma nadale ulozeni pro rucni Browser, primo spousti pouze TAP. Dalsi krok: stejne overit Z80 a potom zabalit spolehlive spusteni Sary pro bezne pouziti.
+
+## 15. 12. 2026: SARABAS2 uspesne startuje z NextBASICu
+
+Uzivatel na realnem Nextu potvrdil start Sary po CLEAR 65367 a spojenem radku .nexload SARABAS2.NEX:RANDOMIZE USR 49088. Pri samostatnem .nexload se driv objevilo OK a dalsi vstup nereagoval. Dalsi krok: v jiz bezici Sare ENTER na wolf2004level2-KM.sna, sledovat dokonceni prenosu a automaticky start, potom overit Z80. Samotne predani ze Sary zatim nepotvrzeno.
+
+## 15. 12. 2026: SARABAS2 se vrati s OK, pak nereaguje
+
+Uzivatel hlasi OK po .nexload, potom zamrznuti pred USR. Zdroj .nexload ve vetvi PC=0 vraci po uklidu bez explicitniho EI; neni dolozeno, zda je to skutecna pricina na jeho verzi. Bez dalsi zmeny binarky: otestovat z cisteho NextBASICu CLEAR 65367 a pote jako jeden radek .nexload SARABAS2.NEX:RANDOMIZE USR 49088. Dot command podle API bere dvojtecku jako terminator. Pokud neprojde, nahradit .nexload vlastnim nactenim bank s ulozenim kontextu, ne dalsim posunem SP naslepo.
+
+## 15. 12. 2026: navrat .nexload potrebuje pevny docasny SP
+
+SARABASIC spadl pri druhem prikazu .nexload, pred USR. Zdroj nexload.asm nacita SP z hlavicky i pri PC=0 a vola uklid, ktery remapuje horni RAM pred navratem. Pri SP=0 se navratova adresa uklada na #FFFE do prepinane banky. SARABAS2.NEX proto nastavuje docasny SP #7FF0 v pevne RAM. Overen preklad a hlavicka. Dalsi test stejny postup s nazvem SARABAS2.NEX a cerstvym BASICem. Standardni SARA_NEXT.NEX se nemenil.
+
+## 15. 12. 2026: SARABASIC test jednoho ENTER pro snapshot
+
+Sestaven build/SARABASIC.NEX (assembler -Dnext_basic_entry). NEX s PC=0 nacist v cerstvem NextBASICu: CLEAR 65367, .nexload SARABASIC.NEX, RANDOMIZE USR 49088. Stub zalozuje 5B00-7FFF do fyzicke banky16, zachova BASIC SP a fyzickou banku0 (Sara logickou 0 mapuje na fyzickou17). Po ENTER SNA/Z80 a uspesnem downloadu vytvori SPECTRUM se skutecnym lokalnim jmenem, obnovi BASIC stav z obrazovkoveho trampolinu a vola IDE_BASIC C=0 jako overeny CTXHIGH. Jde o oddelenou experimentální sestavu. Overen preklad a PC=0, banky0/5 nenahravany a vstup BFC0. Skutecny Next jeste nutno otestovat. Standardni NEX a obe TAP znovu sestaveny bez experimentu. Dalsi krok: overit na cistemu Nextu nejprve start Sary, pak ENTER Wolfenstein SNA a Z80.
+
+## 15. 12. 2026: CTXHIGH na skutecnem Nextu spustil Wolfenstein SNA
+
+Uzivatel potvrdil uspech po CLEAR 65367, LOAD CTXHIGH.BIN CODE 65408 a RANDOMIZE USR 65408 v NextBASICu. Overena cesta ze strojoveho kodu: zachovany BASIC SP, prikaz SPECTRUM v #4000, M_P3DOS C=0 s IDE_BASIC. Uspech nepotvrzuje samostatne pricinu puvodniho Out of memory. Dalsi krok: start Sary z NextBASICu s ulozenim kontextu pred prevzetim RAM a obnova pred volanim IDE_BASIC se skutecnym jmenem stazeneho souboru; overit ENTER SNA i Z80. Produkcni NEX zatim bez integrace.
+
+## 15. 12. 2026: BASICCTX out of memory, probe s RAMTOP Browseru
+
+BASICCTX test hlasil Out of memory, presna faze neznama. CLEAR 32767 zbytecne omezoval RAM. CTXHIGH.BIN pouziva CLEAR 65367 jako Browser, CODE nad RAMTOP na 65408 a pred IDE_BASIC zkopiruje prikaz pod BFE0. Preklad uspesny. Dalsi krok: zadat CLEAR, LOAD a RANDOMIZE oddelene v NextBASICu a zjistit, ktery prikaz pripadne selze. Produkcni Sara beze zmeny.
+
+## 15. 12. 2026: cil ENTER spustit SNA/Z80, test zachovaneho NextBASICu
+
+Uzivatel pozaduje jedno ENTER jako u TAP. Rucni Browser pouze docasne reseni. Zdroj oficialniho nexload.asm potvrzuje destruktivni start pres RST20. Pripraven build/BASICCTX.BIN,  vstup pres CLEAR 32767: LOAD ... CODE 32768: RANDOMIZE USR 32768 z NextBASICu; IDE_BASIC C=0 s puvodnim SP a SPECTRUM pro overeny SNA. Overen preklad. Produkcni Next zachovava stabilni ulozeni. Pokud probe funguje, dalsi krok je NextBASIC loader a navratovy most zachovavajici BASIC stav pred prevzetim RAM Sarou.
+
+## 15. 12. 2026: Browser z NEX na HW spadl, navrat ke stabilni variante
+
+NextZXOS 2.08 po volani IDE_BROWSER zobrazi atributy ve spodnich trech radcich, obraz Sary zustane a program prestane reagovat. Presna pricina v ROM nezjistena. Volani IDE_BROWSER odstraneno z produkcni sestavy. SNA/Z80 se ulozi a vypise se lokalni jmeno, spustit lze po rucnim otevreni Browseru. TAP puvodni cestou. Tri buildy prosly bez chyb, cilene 141 kontrol. Dalsi krok pro prime spousteni: reprodukce s ROM NextZXOS v debuggeru nebo samostatny vstup spusteny z NextBASICu se zachovanym kontextem, merit pred zmenou produkcniho NEXu.
+
+## 15. 12. 2026: Next Browser po stazeni snapshotu
+
+SARA_NEXT.NEX po uspesnem ENTER downloadu SNA/Z80 otevre IDE_BROWSER pres M_P3DOS, C=7, s pravidly SPECTRUM pro SNA/Z80. Uživatel vybere soubor a potvrdi ENTER. SPACE/BREAK obnovi obrazovku a adresar Sary. Tri sestavy bez chyb, modelovy test 155 kontrol vcetne uspesneho predani, zruseni, chyby a TAP. Skutecna ROM neoverena. Dalsi krok: na NextZXOS 2.08 zkusit otevreni Browseru, BREAK a pak spusteni Wolfenstein SNA po druhem ENTER.
+
+## 15. 12. 2026: SPECTRUM v NextBASICu potvrzen
+
+Uzivatel potvrdil, ze rucni SPECTRUM s wolf2004level2-KM.sna v NextBASICu snapshot spusti. Prime IDE_SNAPLOAD a pomocne NEX/TAP cesty selhaly. Hledat platne predani ze Sary do NextBASICu; samotny prikaz i soubor jsou overene. Produkcni build zatim uklada snapshot pro Browser.
+
+## 15. 12. 2026: SNAPBAS na Nextu neuspel
+
+Uzivatel: SNAPBAS.NEX opet BAD FILE NUMBER, doprovodny TAP snapshot nespusti. Podezreni na klasicky 128 BASIC misto NextBASICu zatim nepotvrzene. Samotny MERGE/LET/GO TO existuje i v klasickem BASICu, ale SD cesta a systemovy snapload.bas vyzaduji NextZXOS/NextBASIC. Zadny dalsi build v tomto kroku. Dalsi izolace: v NextBASICu (polozka hlavniho menu, nikoli TAP/NEX) zkusit primo SPECTRUM s presnym nazvem snapshotu ve stejnem adresari. Produkcni Sara uklada kopii funkcni z Browseru.
+
+## 15. 12. 2026: test systemoveho snapload.bas
+
+BASPROBE.NEX hlasil BAD FILE NUMBER. BASPROBE.TAP se nahral, SNA nespustil. Novy build/SNAPBAS.NEX a build/SNAPBAS.TAP testuji MERGE c:/nextzxos/snapload.bas a predani f$, adj=0, GO TO 1. TAP checksums overeny, produkcni NEX zatim bez integrace. Spustit SNAPBAS.NEX z Browseru vedle TAP a puvodniho SNA. Pri chybe zaznamenat hlasku i cislo radku.
+
+## 15. 12. 2026: test predani snapshotu pres NextBASIC TAP
+
+Sestaveny build/BASPROBE.NEX a build/BASPROBE.TAP z tests/next_basic_snapshot_probe.asm, oba XOR soucty overeny. NEX pouziva M_TAPEIN/M_AUTOLOAD, TAP ma autostart radek SPECTRUM s wolf2004level2-KM.sna. Oba soubory dat vedle snapshotu, z Browseru spustit BASPROBE.NEX. Cerveny okraj znamena chybu pripojeni TAP, modry navrat z autoloadu. Pokud hra nabehne, dalsi krok je generovat TAP s ulozenym nazvem v Sare. Produkcni Sara zatim zustava u ulozeni a Browseru.
+
+## 15. 12. 2026: stazeny snapshot funguje z Browseru
+
+Uzivatel po testu aktualni Next sestavy potvrdil, ze snapshot funguje. Test byl veden jako stazeni v Sare a spusteni ulozene kopie z NextZXOS Browseru. Prima podpora ENTER pro start SNA/Z80 zustava otevrena. SNA_PROBE uz neni treba opakovat.
+
+## 15. 12. 2026: SNA probe potvrzuje BAD FILE NUMBER, bezpecny navrat
+
+Uzivatel spustil izolovany NEX probe a dostal BAD FILE NUMBER. FTP a bezici Sara tedy nejsou nutne k vyvolani chyby. Oficialni browser.cfg predava SNA/Z80 do snapload.bas v NextBASICu. Presna pricina selhani prime API cesty zatim nezjistena.
+
+Aktualni Next sestava po ENTER stahne SNA/Z80, vypise skutecny lokalni nazev a odkaz na NextZXOS Browser a vrati se do Sary. Pri chybe stazeni zpravu nezobrazi. Prime spousteni SNA/Z80 neni dokonceno, TAP funguje puvodni cestou. Probe zustava v tests. Vsechny tri buildy prosly bez chyb. Next test 141 kontrol pokryva navrat a TAP handoff. Dalsi krok: zprovoznit a overit predani do systemoveho zavadece v platnem kontextu NextBASICu. Aktualni NEX k overeni zpravy na HW.
+## 15. 12. 2026: izolovany test zavadece SNA
+
+Sestaven build/SNA_PROBE.NEX z tests/next_snapshot_probe.asm. Spustit z Browseru vedle wolf2004level2-KM.sna. Pouziva stejne ROM2/RAM7, IY a SP jako Sara, bez FTP a zapisu na SD. Rozlisit uspech, BAD FILE NUMBER, nebo modry okraj (API se vratilo, A ulozeno v native_error). Build 0 chyb/varovani, ROM beh zatim neoveren. Lokalni CSpect a TBBlue.img nalezeny v D:\zx_original\1zx\emul\CSpect. Produkcni NEX beze zmeny v tomto kroku.
+
+## 15. 12. 2026: navrat K/help hotov, SNA BAD FILE NUMBER stale nevyresen
+
+Uzivatel potvrdil TAB8 a navrat z TXT vieweru. Pozadal o stejny navrat
+horniho statusu z K/help. Zaroven SNA STALE konci BAD FILE NUMBER i po
+prime IDE_SNAPLOAD. Neopakovat tvrzeni, ze posledni uprava snapshot opravila.
+
+Hotovo: help_bank.restore_ui vola novou help_restore_status v bance6.
+Obnovi Speed (skutecny index IX+7, ne pozadovany IX+2), Host, Login,
+STATUS2..5 nebo '?' pokud neni znam. Jen lokalni ulozene hodnoty, zadny
+novy AT prikaz: K ma zustat funkcni i offline/pri neodpovidajicim ESP.
+Po navratu se dal obnovenym puvodnim kodem vykresli adresar a kurzor.
+Platne pro BSDOS/ESXDOS/Next, +55B banka6, +0B pevna RAM.
+
+Overeno: 3 sestavy bez chyb/varovani; uplna sada89behu/1238074kontrol,
+0selhani: tests/help-status-regression-results.json. UI test266kontrol
+(vc.host/login/status, znamy/nezn.init, skutecnyUART14 proti pozadovanemu16,
+a zakaz sitovych dotazu); local_help test sleduje obnovu i po chybejicim
+souboru. Vystupy NEX a obe TAP aktualni. BIOS nemenen. Bez commitu/pushe.
+
+SNA reprodukcni soubor uzivatel poskytl:
+D:\zx_original\sarah\w   (247 dirs)\Wolfenstein 2004 (KM)\wolf2004level2-KM.sna
+Soubor jen precten, nemenit. Delka131103, 128K SNA, PC=#A1A1,
+#7FFD=#13 (RAM3), TRDOSflag0, SP=#5FE0, IM2; zakladni struktura sedi.
+SHA256 E3B879070B02791E0965858FA82B6A477C062E70FFED87618C1A5439EF222B22.
+Uzivatel uvadi ze tentyz SNA/Z80 z Browseru funguje. NextZXOS2.08.
+Nejde o dukaz chyby FW/souboru. M_P3DOS i primaROM2 cesta zeSary selhaly.
+Nebyla delana dalsi spekulativni zmena launcheru. Primy loader stale
+next_launch_io.asm z predchoziho kroku; SNA/Z80 HW vysledek NEUSPECH.
+
+Dalsi krok: overit novy navrat K naHW; samostatne pokracovat v rozboru
+SNA predani s timto konkretnim souborem. Potreba skutecny NextZXOS ROM
+prubeh nebo minimalni reprodukce rozdilu Browser/NEX/Sara, zejmena stav
+DOS workspace/otevrenych handlu a RAM mapovani. Dosavadni testy emuluji
+OS endpoint, proto BAD FILE NUMBER nemohou vyloucit. Nelze vydavat
+pricinu za nalezenou nebo opravu za overenou. Zadny background proces
+ani agent tento rozbor neprovadi po ukonceni tahu.
+## 15. 12. 2026: REGRESE Next start STATUS4 - opravene mazani RX
+
+Uzivatel: novy Next build zustal pri startu naSTATUS4, Wifi setup funguje.
+Nalezena a reprodukovana konkretni regrese z rozsirovani LFN TX bufferu:
+clear_RX_buf pouzival buffers_len/2-1. Po zvetseni TX128->272 pocital
+RX jako200 misto128 bajtu, tedy nuloval i prvnich72 bajtu TX. Pritom
+connect_to_ftp_server ma uz v TX sestaveny CIPSTART parametr a teprve
+pak vola clear_RX_buf. Server tedy nedostal pripraveny prikaz. Stejna
+chyba zasahovala i PASV a dalsi cesty cistici RX. Neni to zmena BIOSu/FW.
+
+Oprava: BC=TX_buf-RX_buf-1, symbolicka skutecna delka RX, bez pridani
+jedineho bajtu kodu. BSD/ESX stejne binarni operandy jako drive.
+Audit vyskyty buffers_len: dalsi vypocet pulky v aktivnim kodu nenalezen.
+
+Overeno: 3 sestavy bez chyb/varovani; next_platform.test.js108kontrol.
+Novy regresni test provadi skutecne connect_to_ftp_server az po volani
+cipstart_connect; s puvodnim operandem mazani reprodukuje prazdny TX,
+po oprave zachova presne 0,"TCP","sarah.speccy.cz",21 CRLF. RX kompletne
+nulovy, konec TX nezmenen. Fullsuite89/1237972 je z predchoziho kroku;
+po teto jedine zmene operandu spusten cileny Next test, ne cely fullsuite.
+NEX znovu sestaven, stale49664B. Ostatni rozpracovane zmeny zachovany.
+
+Dalsi krok: uzivatel nahradi SARA_NEXT.NEX a po resetu overi prihlaseni
+zeSTATUS4 a LIST. Pak stale zbyva HW overit prima IDE_SNAPLOAD SNA/Z80,
+LFN/kolize, TAB8 a navratTXT/Progress z predchoziho checkpointu.
+Commit/push neproveden ani vyzadan.
+## 15. 12. 2026: Next LFN/snapshot, TAB8, navrat TXT a barvy Progress
+
+Nove potvrzeni uzivatele: NextZXOS2.08. TAP ze Sary funguje, font/cisla
+jsou OK. Z80 i SNA naopak opusti Saru a skonci BASIC hlasenim BAD FILE
+NUMBER; stejny soubor z Browseru funguje. Neobvinovat FW ani soubory.
+
+Hotove lokalni zmeny (VSE znovu sestaveno, bez commitu/pushe):
+1. next_load_snap uz NEPOUZIVA M_P3DOS. Prima CALL #00FD IDE_SNAPLOAD
+   s ROM2/RAM7 (#7FFD/BANKM=7), IY=#5C3A, HL=#FF jmeno, BC=0;
+   SP zustava pod#6000 misto OS TSTACK. Navrat chyby obnovi ROM3 (16)
+   a puvodni banku/IX pres esx_launch_error. TAP handoff nezmenen.
+   TOTO JE OPRAVA PREDANI K OVERENI, ne potvrzena pricina BAD FILE NUMBER.
+   Realna ROM nebyla emulovana, hardware musi znovu otestovat uzivatel.
+2. Next exp_name256 misto13, TX_buf272 misto128 pro plny FTP prikaz.
+   Jmena downloadu do255 bajtu vcetne mezer/pripony, bez8.3 zkraceni.
+   DIR128_COPY_NAME_TO_DE v Nextu odmita >255 pred zapisem. Rucni upload
+   editor limit63. BSD/ESX puvodni limity beze zmeny.
+   next_filename_bank.asm (banka6): copy a kolize 00001_jmeno, 00002_...
+   U nejdelsich koliznich jmen zustane poslednich249 bajtu, aby bylo misto
+   na6b prefix. F_STAT chyba jina nez5=neexistuje nevede k F_OPEN.
+   Pocitadlo se nesmi pretocit. Prevod cisla pouziva existujici HL2ASCII.
+3. TAB ve spolecnem ASCII/TXT/HLP vieweru posouva na dalsi nasobek8,
+   NE pevnych8 mezer. Uzivatel to po 'ne moment' vyslovne upresnil.
+   Vyuziva vymazanou obrazovku, jen posune souradnici po kontrole wrap.
+   +13B banka6, zadna data/stav navic, spravne PageUp/PageDown.
+4. Navrat z FTP TXT vieweru vola po print_whole_screen take get_status_ftp,
+   stejne jako SCR: obnoveny zivy Host/Login/STATUS. +3B pevna RAM.
+   Lokalni K/help timto novym AT dotazem nezmenen, nesmi zaviset na siti.
+5. Progress cisla byla cervena kvuli atributum z Marked na stejne pozici.
+   display_progress vzdy vola bank6 batch_progress, ta prebili pravou
+   polovinu radku22 a jen pri batch_active vytiskne souhrn davky.
+   Upload/jediny soubor tedy nema falesny batch udaj. CYAN5AFF zachovan.
+   +15B banka6, -4B pevna RAM. Po prenosu puvodni cleanup vraci Found/Marked.
+
+Overeno: 3buildy0chyb/0varovani; uplna sada89behu/1237972kontrol/0selhani,
+ tests/next-lfn-tabs-regression-results.json. next_filename.test4582kontrol
+(vc.max255, mezery, vice tecek, opakovane kolize, ochrana bufferu, RETR255).
+next_launch.test132 overuje skutecne predani native API a obnovu ROM/banky
+pri chybe, nikoli beh snapshotu. Text viewer test337930 v kazde klasicke
+variante, TAB na vsech sloupcich a strankovani. Progress barvy test pro
+BSD/ESX/NEXT vcetne samostatneho prenosu a zachovani CYAN.
+BIOS SHA256 stale CB2B2937AF2B6BA573615E8246F5A941B9D7274FC7305D5149F05D51FDFDEA43.
+
+Velikosti proti predchozimu checkpointu: Next pevna RAM A7E4->A8BD +217B,
+banka6 221A->22A8 +142B. Z toho spolecne UI zmeny -1B pevna/+28B bank6;
+BSD biosA74B, bank6len2711; ESX biosA7B5, bank6len2255. NEX49664B.
+Sestaveny SARA_NEXT.NEX a obe SARA_*_LOADER.tap jsou aktualni.
+
+Dalsi presny krok: uzivatel otestuje novy NEX po resetu: SNA/Z80 (stejne
+jako z Browseru), dlouhy nazev na SD a druhy download tehoz souboru,
+TAB ve vieweru a navrat Host/Login/STATUS, bila cisla Progress i po Marked.
+Pokud BAD FILE NUMBER trva, nutny skutecny ROM/loader trace nebo dalsi
+konkretni zkoumani; neprezentovat modelove testy jako uspech realneho loaderu.
+Spoustime jen TAP/Z80/SNA; NEX/TRD/SCL nejsou na Nextu spousteny. TXT/POK
+jsou text a6144/6912B obrazovky jsou prohlizeny. Zadny commit/push vyzadan.
+## 15. 12. 2026: Next cisla/indikator a predani Z80/TAP - novy build k testu
+
+POTVRZENO UZIVATELEM NA NEXTU: po minule oprave RX davky adresar funguje,
+ soubor se take uspesne stahne na SD. Neplatil tedy stary checkpoint,
+ ze realny vysledek opravy jeste nezname. Nove hlasene chyby: cisla pri
+ downloadu rozsypana, CYAN indikator nesviti; Z80 po ENTER nebezi (stejny
+ snapshot z Browseru funguje), TAP po ENTER bila obrazovka.
+
+Hotovo v tomto kroku:
+- asc32_n znovu ld a,'0' misto cpu_speed_register (Next=7, nikoli ASCII48).
+  Test skutecneho Next kodu pred opravou padal, po oprave transfer_stats650.
+- input_colour_rows druhy radek31 atributu: #5AFF zustava indikatoru.
+  passive_receive_on/off zapina/vypina wifi bod, upload jej take zapina.
+- Next launcher samostatny next_launch_io.asm pod #C000, priprava jmena
+  v bank6. Z80/SNA: IDE_SNAPLOAD00FD pres M_P3DOS94, HL'=#FF terminated
+  jmeno v INPBUFF, C=7; nepouziva legacy .snapload.
+- TAP: M_TAPEIN beze zmeny jmena, pred M_AUTOLOAD obnovi #7FFD=16,
+  BANKM=16, IM1/EI. Chyba obnovi DI, ulozenou banku a IX. Jde o opravu
+  predpokladu predani; uspech samotne ROM/hry NENI HW overen.
+- Next TRD/SCL zatim vraci disk error15 (bez volani legacy vdisk a #3D00).
+  BSDOS/ESXDOS launcher nezmenen. BIOS v zadne variante nemenit.
+- Opravena nalezena kolize: CIPRECVMODE explicit ERROR nyni53, busy pri
+  detekci rychlosti zustava50. Predchozi port omylem pouzival50 pro oba.
+
+Overeno: 3 sestavy bez chyb/varovani. Cela sada88behu/1230879kontrol,
+0selhani: tests/next-launch-regression-results.json. Next launch test128
+kontrol overuje skutecne sestaveny kod az po OS hooky, nikoli ROM.
+UI test226 kontrol vcetne zachovani indikacniho atributu.
+Z80 model zpristupnuje kopii alt registru pro overeni M_P3DOS HL'.
+
+Velikost oproti predchozi RX sestave: Next bios_start A7F5->A7E4 (-17B
+pevna RAM), program_page_len223C->221A (-34B bank6). BSD/ESX +9B pevna
+RAM za volani indikatoru, bank6 beze zmeny delky. NEX stale49664B.
+Aktualni vystupy: SARA_NEXT.NEX, SARA_ESX_LOADER.tap, SARA_BSDOS_LOADER.tap.
+Posledni zmena komentare k chybovym kodum prisla po buildu, nema vliv na bin.
+
+Dalsi presny krok: uzivatel nahradi SARA_NEXT.NEX a po resetu otestuje
+CYAN pri LIST/downloadu, citelna cisla, ENTER na stejnem Z80 a TAP.
+Pokud TAP zustane bily, zjistit NextZXOS verzi a dohledat skutecny
+M_AUTOLOAD/ROM prubeh; model pouze overuje predani, pricina bile obrazovky
+neni primo zachycena. Zadne tvrzeni, ze hra uz byla na HW opravena.
+NEXT.md popisuje omezeni a API referenci. Vse lokalni, commit/push NEPROVEDEN
+ani nebyl v tomto kroku vyzadan. Zachovat vsechny predchozi rozpracovane zmeny.
+## 15. 12. 2026: Next timeout48 po150 - oprava limitu UART davky
+
+Realny test uzivatele: po150 Here comes the directory listing cca40s
+cekani, pak error48. Stejne na sarah serveru i domacim FTP; chybejici
+CFG/HLP pri prvnim pokusu nevysvetluje tento prijem. Pricina na jeho HW
+zatim NENI primo zachycena terminalem.
+Nalezena konkretni slabina portu: Next ma dle manualu512B RX FIFO,
+ale SARA zadala az2048B a prubezne parsovala data, ignorovala overflow.
+To umoznuje ztratu bajtu a nasledny timeout. Test s omezenym FIFO
+reprodukuje nedokonceny stary2048B prenos pri doruceni cele odpovedi pred
+ctenim; novy256B prenos v tomtez modelu zachova vsechny bajty.
+
+Oprava pouze zx_next: download_length=#100 (adresar i soubory);
+ftp_read_byte kontroluje CY BIOSu, pri overflow chyba52. error_handler
+preda52 do ftp_recovery_failed: zneplatneni spojeni/adresare, hlaska,
+navrat na klavesnici, bez cekani na chybejici data. BIOS ani timeouty
+nezmeneny. Pevna RAM Next +13B (bios_start A7E8->A7F5), bank6 +0B,
+zadny dalsi datovy buffer. BSDOS/ESXDOS zachovavaji2048B davky.
+
+Overeno: 3buildy bez chyb/varovani; cela sada86behu,1230047kontrol,
+0selhani. Novy tests/next_receive.test.js:7031kontrol, limit0..65535,
+binarni data s AT-like textem, konecneOK, hraniceFIFO a overflow i kdyz
+neni platnybajt. Modelove z80 volani BIOSu bez vlozeneho binarniho BIOSu
+opraveno tak, aby slo na verejny vstup, ne adresu0; pridano cteni253B.
+SARA_NEXT.NEX prebuild49664B. NEXT.md aktualizovan. Vse lokalni,
+commit/push nezadan. Nemenit to na tvrzeni, ze realny pad je jiz overene
+vyresen: to musi potvrdit uzivatel.
+Dalsi krok: nahradit NEX naNextu, spustit po resetu, zopakovat LIST
+naobouserverech. Zaznamenat uspech/error48/error52 a poslednihlasku.
+Pokud48pretrva, proverit konkretni FW/GMR a AT tok: dokumentace zna
+odlisne CIPRECVDATA oddelovace, parser Sary zatim podporuje puvodni
++CIPRECVDATA,<len>:<data>. Dialekt nebyl v tomto kroku menen.
+## 15. 12. 2026: prvni Next NEX pripraven k hardwarovemu testu
+
+Hotovo: assembly_next.asm sestavuje stejny zdroj jako BSDOS/ESXDOS.
+SARA_NEXT.NEX ma 49664 B, NEX1.2, banky2/6/8. Bootstrap z bank8 kopiruje
+#6000..#7FFF a nesmaze NextZXOS systemove promenne v dolni bank5.
+next_platform.asm mapuje logickou bank7 do fyzicke8, fyzicka7 zustava
+NextZXOS diskovym sluzbam. Aplikace ma dale 8 logickych bank (128K).
+Grafika puvodni, nadpis NEXT. Diskova vrstva sdilena ESXDOS RST08 API.
+CPU porty pres platform_cpu.asm: NextReg07, timeout pro28MHz; cteni
+aktualni rychlosti pro timeout z bitu5..4. Upload Next zachovava overeny
+baud (BIOS nema get_baud a nepodporuje2304000). BIOS698B presna kopie,
+SHA256 CB2B2937AF2B6BA573615E8246F5A941B9D7274FC7305D5149F05D51FDFDEA43.
+Next update vybira treti jmeno a vyzaduje .NEX, napr SARA21NX.NEX.
+Explicitni ERROR na CIPRECVMODE ve VSECH verzich dostane chybu50 a text
+CIPRECVMODE failed. Upgrade WiFi FW. + cekani na klavesu. Busy/timeout
+zustavaji odlisene. Hlaseni v bank6, BIOS nezmenen.
+DULEZITE: Q v prvnim NEX po normalnim uklidu RESTARTUJE Next. Stary
+BASIC navrat je pro NEX neplatny; uzivateli vysvetleno. Podrobnosti NEXT.md.
+
+Dokonceny i drive rozpracovane UI opravy: FIND drzi magenta pri hledani,
+FILTER je vlevo na predposlednim radku (max32 znaku, dlouha maska oznacena~,
+ulozena zustava cela), Found/Marked vpravo. Dialog/prenos ma prednost.
+I/B/J maji BREAK napovedu. BSD TAP volby jsou na poslednim radku.
+O maze spravne bitmapu #4000 misto chybne textove souradnice pred titulkem.
+
+Overeno: vsechny3 buildy bez chyb/varovani; cela sada85behu,
+1223016kontrol, 0selhani. Po posledni pouze textove zmene titulku NESX->NEXT
+opakovany build vsech3 a Next102kontrol prosly. Next testy kontroluji
+NEX obsah, provedeni bootstrapu, MMU/pary8K bank, registry, CIPRECVMODE,
+nezmeneny baud uploadu a manifest. UI testy overuji presne16pixelradku
+mazani titulku, zachovani ROM, filter vlevo a barvy vpravo.
+Realny Next/SD/ESP ani Next emulator NEBYL spusten: tyto testy nejsou
+potvrzeni fungujiciho realneho disku/site. Spousteni stazenych her ma
+zatim sdilene ESXDOS mosty, rovnez vyzaduje overeni na NextZXOS.
+
+Build: powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
+V rootu jen2TAPy+1NEX. Docasne build/ ignorovano .gitignore.
+Bank6 delky: BSD #26F5, ESX #2239, Next #223C. Vse lokalni; commit/push
+NEZADAN a NEPROVEDEN. Uzivatelovy sara2.hlp/zobrazeni klaves.txt zachovany.
+Dalsi krok: uzivatel spusti SARA_NEXT.NEX pres NextZXOS Browser/.nexload,
+overi CFG, detekci Wi-Fi a maly adresar, pak maly download a obsah naSD;
+pote velky adresar pres vsechny banky, hromadny download/upload a Q.
+## 14. 12. 2026: Next - zahajena implementace, pouze sestavovaci zaklad
+
+Uzivatel schvalil Next, soucasnou grafiku, logicke 128K banky, vystup NEX
+ a hlaseni pri odmitnuti CIPRECVMODE (nikoli parsovani GMR).
+Pridano assembly_next.asm: spolecny zdroj, symbol zx_next, bank6.
+WifiBios21_NX.bin z dodane cesty zkopirovan beze zmen; podmineny INCBIN
+v sarah_ftp_client.asm. Kontrolni preklad Next: 0 chyb, 0 varovani.
+Toto NENI hotovy port ani spustitelny NEX. Build zatim NEX negeneruje.
+Zbyva oddelit CPU porty #783B/#793B (start, speed_management, quit,
+s20, ftp_read_byte), Next casovani 28MHz, WiFi identifikace N,
+NEX inicializace/ukonceni a overeni diskoveho API, update treti soubor,
+CIPRECVMODE hlaseni a testy vsech variant. Dosavadni UI zmeny zachovany,
+jejich overeni stale rozpracovane. Nic necommitnuto ani pushnuto.
+Dalsi krok: platformni CPU pristupy a NEX lifecycle; nepovazovat pouhy
+uspesny preklad za potvrzeni funkce na Nextu.
+## 14. 12. 2026: priprava portu Next - dodan Wi-Fi BIOS
+
+Domluveno: prednost ma Next pred kopirovanim adresaru. Zachovat soucasnou
+klasickou grafiku a spolecny zdroj BSDOS/ESXDOS/Next, samostatny build Next
+s vystupem NEX. Platformni rozdily oddelit, spolecne opravy sdilet.
+Dodan D:\zx\projekty\wifi\Wifi Bios\ver21\zx-next\runable\WifiBios21_NX.bin.
+Overeno: 698 B, vedle jsou zdroj a REVIEW_2.1.md. ABI +00..+22;
+max index 14 (2 Mbaud), get_baud_rate nepodporovan, wifi_off no-op.
+BIOS nemenit. Je treba audit instalace/relokace, detekce rychlosti,
+eLeMeNt CPU portu #783B, strankovani, ESXDOS diskove vrstvy a NEX startu.
+Port dosud neni implementovan ani overen na Nextu.
+Predchozi UI opravy I/B/J, FILTER a titulku po O jsou rozpracovane;
+pred jejich oznacenim za hotove zkontrolovat diff a dokoncit testy.
+Dalsi krok: dokoncit kontrolu rozpracovaneho UI a pripravit Next build
+nad spolecnym zdrojem. Zadny novy commit/push nebyl zadan.
+## 14. 12. 2026: zkraceni timeoutu odlozeno na pokyn uzivatele
+
+Uzivatel rozhodl pripojovani zatim ponechat. Timeouty, obsluha
+preruseni i BIOS zustavaji beze zmen; nerealizovat 3s limit ani EI/HALT.
+Bily stav LIST/NLST + abbr/full a predchozi hotove upravy zustavaji.
+Dalsi krok: vyckat na dalsi zadani; commit/push dosud nezadan.
+
+## 14. 12. 2026: bezpecnost pripojovani a navrh EI/HALT
+
+Uzivatel uprednostnuje bezpecnost pred okamzitym navratem po 3 s;
+pta se na timeout bez smysluplne AT odpovedi a 150x EI/HALT.
+Overeno start_ldir DI a prijem pomoci polling rece_byte; neni dolozena
+vlastni bezpecna ISR pro toto cekani. 150 period je cca3 s jen pri50Hz;
+proste zapnuti preruseni nesmi zavest ROM handler do tohoto behu a HALT
+nesmi zastavit prubezne odbavovani UART. Nastaveni timeoutu zatim nezmeneno.
+Stavajici parser rozlisuje presne OK/ERROR/busy a ostatni udalosti;
+localni cekani je omezene, timeout48 ale spousti obnovu, takze celkova
+reakce muze byt delsi. Dale neni bezpecne zamichat pozdni terminalni
+odpoved CIPSTART s odpovedmi na prikazy obnovy.
+Dalsi krok: pripadny kratky limit vyresit oddelene od synchronizace ESP,
+s nezavislym casovanim a bez zmeny BIOSu/prenosovych timeoutu. Prozatim
+zadna zmena pripojovani; predchozi bily LIST/NLST a vse ostatni zachovano.
+
+## 14. 12. 2026: bily stav LIST/NLST, timeout k doreseni
+
+Hotovo: poslednich 8 znaku na tretim radku napovedy (LIST/NLST +
+abbr/full) ma bily INK. Ostatni klavesy zelene. Oba TAPy sestaveny
+bez chyb/varovani; menu test BSD1038/ESX1062 prosel vcetne N/SS+N.
+Prirustek +10 B RAM6 na oba DOSy, pevna RAM beze zmen.
+
+Pozadavek na 3s timeout pripojeni zatim NEIMPLEMENTOVAN. Zjisteno:
+cipstart_connect -> check_module_answer -> at_wait_event -> ftp_read_byte.
+ftp_read_byte pouziva CPU-scaled polling 8/16/32/46 (nikoli hodiny),
+error48 navic vede do ftp_recovery_begin s dalsimi AT a reconnectem.
+Starsi ESP8266 CIPSTART nema parametr connection timeout (keepalive
+neni timeout); prosty kratsi polling muze nechat ESP uprostred prikazu.
+Nelze bez mereni tvrdit, ze cely dosavadni pozorovany cas je jen v ESP.
+Uzivateli polozena otazka: po 3s rychle hlaseni/navrat mistnich klaves,
+ale blokovat dalsi sitove akce do dokonceni odpovedi ESP na pozadi,
+nebo zatim ponechat cekani. Odpoved dosud neprisla. Nemenit globalni
+prenosove timeouty ani BIOS; pro pripadnou implementaci potreba mereneho
+limitu a bezpecneho docteni pozdniho CONNECT/OK/ERROR bez zameny odpovedi.
+Dalsi krok: dokoncit domluvu o timeoutu a az pote implementovat zvolene
+chovani. Predchozi zmeny zachovany, vse lokalni bez commitu/push.
+
+## 14. 12. 2026: varianta 2 klavesove napovedy zapojena
+
+Na zadost uzivatele implementovana varianta 2 ze zobrazeni klaves.txt.
+Tri zelene radky: spojeni/profily; soubory/prenosy; prace s adresarem.
+K-help zkraceno na K-hlp, aby za mezerou zustal vpravo osmiznakovy
+LISTabbr/LISTfull/NLSTabbr/NLSTfull (sloupce 56..63, nula-based).
+Dosavadni tisk na sloupci 55 by prepisoval konec K-help; pozice opravena.
+T-strt a CS/SS/T-TAP jsou pouze v BSDOS, v ESXDOS skryte. Bezne
+masky dostupnosti prelozeny na nove pozice, bez zmen skutecnych klaves.
+NLST nabizi B-filtr podle nazvu, prefix CS/SS pro typ se skryva.
+
+Napoveda pod adresarem posunuta z +22 na +20, ma 44 znaku:
+R-Rr 6-Rn 7-MD BR-UD SS/I-find DEL SPC J-jmp
+Posunuta i oblast filtru a jeji atributy; pocty maji 20 znaku.
+Pred Files odstranena jedna nadbytecna mezera; pocty se nezkracuji.
+Testy overuji soubehy ctyrmistnych poctu v mezich bufferu adresare.
+Found/Marked a jejich ochrana zustavaji zachovane.
+Uzivatelovy sara2.hlp a zobrazeni klaves.txt nezmeneny; sara.hlp doplnen.
+
+Velikost proti predchozimu kroku: RAM6 +0 B oba DOSy, pevna RAM -1 B.
+BSD bios_start #A719, ESX #A783; program_page_len #265D/#21A1.
+Oba TAPy sestaveny bez chyb/varovani. Test menu BSD1005/ESX1029;
+kompletni regrese 82 behu, 1221442 kontrol, 0 chyb.
+Log tests/menu-layout2-regression-results.json pouze lokalni.
+Dalsi krok: vizualne overit novou napovedu, LIST/NLST pri prepinani,
+kontextove skryvani a rozdil BSDOS/ESXDOS. Commit/push stale nezadan.
+
+## 14. 12. 2026: navrh noveho helpu a tri radky klaves
+
+Precteny uzivatelovy sara2.hlp (4675 B) a zobrazeni klaves.txt.
+Uzivatel potvrzuje: zelene nabizet pouze pouzitelne klavesy.
+Zatim pouze posouzeni, soubory ani program se nemenily. Doporuceni:
+varianta 2 sdruzuje spojeni/profily, soubory/prenosy a praci s vypisem;
+radky maji 64/59/56 znaku vcetne mezer. Kratky radek pod adresarem
+ma nyni limit 42 znaku, pozor na navrzenych 44. V helpu doplnit presny
+format [Settings] a klic=hodnota, rozlisit pouhe FTP od platneho vypisu,
+vratit vysvetleni Found/Marked a uvodni CS/SS. Zatim nenasazeno jako sara.hlp.
+Dalsi krok: domluvit konecnou variantu rozlozeni a pripadne implementovat.
+Predchozi lokalni zmeny zachovany; stale bez commitu/push.
+
+## 14. 12. 2026: potvrzeni obecneho pravidla Found/Marked
+
+Uzivatel znovu zduraznil: zavreni dialogu nesmi odstranit Found/Marked.
+Overeno, ze spolecna oprava clear_edit_zone je v aktualnim kodu i obou
+TAPech z 11.12.; znovu prosly transfer_stats testy 650 kontrol na kazdy DOS.
+Bez dalsi zmeny kodu nebo velikosti. Dalsi krok: vizualni overeni na stroji;
+pokud mizeni pretrva, zjistit konkretni dialog a zpusob jeho ukonceni.
+Vsechny predchozi lokalni zmeny zachovany; stale bez commitu/push.
+
+## 11. 12. 2026: obecne zachovani Found/Marked pri zavreni dialogu
+
+Uzivatel pozaduje zachovani pocitadel obecne, nejen pro I/J/B.
+Oprava primo v clear_edit_zone: po vymazani obou vstupnich radku pri
+platnem adresari zavola stavajici prn_mark_items. Obnovi Found/Marked
+vcetne magenta/cervene; batch_active stale brani prepisu prubehu prenosu.
+Navrat A=0/Z zustava zachovan a bankovy most obnovuje puvodni banku.
+Tato oprava se tyka klasicke BSDOS/ESXDOS verze, HGFX zatim beze zmen.
+
+Prirustek +11 B pevne RAM, +0 B RAM6. BSD bios_start #A71A,
+ESX #A784; program_page_len #265D/#21A1 beze zmen.
+Oba finalni TAPy sestaveny bez chyb/varovani. Test transfer_stats650
+na kazdy DOS obsahuje realne clear_edit_zone z bank 0/3/6, platny/neplatny
+adresar, aktivni/neaktivni prenos a overeni textu i barev pocitadel.
+Cela regrese: 82 behu, 1221136 kontrol, 0 chyb.
+Log tests/dialog-status-regression-results.json pouze lokalni.
+Dalsi krok: vizualne overit I/J/B s ENTER/BREAK a dalsi dialogy pri
+aktivnich Found/Marked. Vse stale lokalni, commit/push nezadan.
+
+## 11. 12. 2026: J-go v napovede opet zelene
+
+Na zadost uzivatele odstraneno zvlastni zlute barveni napovedy J-go.
+Vstupni dialog J zustava zluty, napoveda je zelena jako ostatni klavesy.
+Oba TAPy sestaveny bez chyb/varovani, menu test BSD852/ESX876 prosel.
+Uspora 8 B RAM6 na oba DOSy, pevna RAM beze zmen.
+Dalsi krok: vizualni overeni. Zmeny stale lokalni, bez commitu/push.
+
+## 11. 12. 2026: oprava prebarvovani Found/Marked editorem
+
+Hotovo lokalne: input_colour_rows barvi pouze levou pulku vyzvy
+(#5AC0..#5ACF) a druhy vstupni radek (#5AE0..#5AFF).
+Prava polovina s Found/Marked (#5AD0..#5ADF) se nemeni ani pri
+otevreni, ani pri zavreni editoru. Plati pro filtr, FIND i J.
+Vyzva filtru zkracena na "Filter (*, ?), empty=off:", aby ani text
+nezasahoval do pocitadel; BREAK funguje jako predtim.
+
+Oba TAPy sestaveny bez chyb/varovani. Testy filter153 a find_input2010
+na kazdy DOS bez chyb; zahrnuji magenta/cervene atributy Found/Marked
+behem zadavani a po potvrzeni, zruseni i prazdnem vstupu.
+Oproti predchozimu kroku RAM6 -7 B diky kratsi vyzve, pevna RAM +0 B.
+BSD program_page_len #2665, ESX #21A9; bios_start #A70F/#A779 beze zmen.
+Dalsi krok: vizualne overit filtr pri existujicim Found/Marked.
+Predchozi zmeny zachovany; stale bez commitu/push.
+
+## 11. 12. 2026: barevne zadavani FIND a filtru (lokalne)
+
+Hotovo: vyzva i vstupni radek FIND magenta, filtr a J zlute, cerny PAPER.
+Sdileny wrapper input_colour_bank v RAM6 vola puvodni editor; po ENTER,
+BREAK i prazdnem vstupu vraci oba radky na beznou bilou. Zachovava
+AF/BC/DE/HL vysledku editoru, limit 63 pro FIND, 31 pro filtr a 5 pro J. Take napoveda J-go je zluta.
+Found/Marked se dal obnovuji puvodnimi rutinami po akci. Ostatni vstupy
+se nemeni. Help aktualizovan, predchozi lokalni zmeny zachovany.
+
+Prirustek proti predchozimu kroku: +44 B RAM6 na oba DOSy, +0 B pevne.
+BSD program_page_len #2640 -> #266C, ESX #2184 -> #21B0;
+bios_start stale #A70F / #A779. Oba TAP buildy bez chyb/varovani.
+Testy find_input 2010, filter 145, item_position 54175 na kazdy DOS;
+menu BSD873/ESX897. Filter vcetne barev pri
+editaci a obnoveni po potvrzeni/zruseni/prazdnem vstupu prosly oba DOSy.
+Plna regrese nebyla pro tuto drobnou upravu opakovana.
+Dalsi krok: vizualne overit I, B a J, take BREAK a navazujici bezny dialog.
+Commit/push zatim nezadan; vsechny dosavadni zmeny stale lokalni.
+
+## 11. 12. 2026: globalni A/W v CFG, Save App vyrazeno (lokalne)
+
+Uzivatel schvalil presun pouze A/W do CFG. Save App nema jit pouzit,
+ale zdroje maji zustat pro obnoveni; ostatni rucni volby zustavaji.
+Hotovo: zacatek sara.cfg ma [Settings], Autoconnect=1, KeepWifi=1.
+Hodnoty 0/1; sekce pred profily, plati globalne. Presne nazvy klicu,
+bez komentaru na stejnem radku. Stare CFG bez sekce ponecha stavajici
+volby. Chybne/chybejici hodnoty se ignoruji. Profilove radky se za
+settings nepovazuji. G/S/A/D zachovaji uvodni sekci beze zmen.
+Volby se nactou jednou pri startu i pri zive relaci, jeji profil se
+neprepise; jen bez relace se aplikuje Default=1. Settings se edituji
+v CFG, ne pres A/W na hlavni obrazovce. Obnova po chybe take predava
+rezim bez relace a zachovava jednorazovy startup_cfg_pending.
+
+V-Save App a oba INCLUDE jsou zakomentovane; save_app_io.asm,
+save_app_bank.asm i puvodni testy zustavaji pro pripadne obnoveni.
+Ostatni klavesove funkce vcetne LIST/NLST a TAP prepinacu zustaly.
+A/W/V odstraneny z napovedy a jeji pozice upraveny. Help aktualizovan.
+BIOS nezmenen. Zachovany vsechny predchozi lokalni barevne upravy.
+
+Uspora proti uzivatelem overene verzi ze zacatku tohoto kroku:
+BSD: pevna RAM -181 B (bios_start #A7C4 -> #A70F), RAM6 -155 B
+(program_page_len #26DB -> #2640), celkem -336 B.
+ESX: pevna RAM -196 B (#A83D -> #A779), RAM6 -210 B
+(#2256 -> #2184), celkem -406 B. Uz zahrnuje novy parser CFG.
+TAP hlavni blok ma pevnou velikost, proto TAP soubory zmenseny pouze
+o RAM6: BSD 34722 -> 34567 B, ESX 33565 -> 33355 B.
+
+Overeni: oba buildy bez chyb/varovani; kompletni regrese 82 behu,
+1219802 kontrol, 0 chyb. Nove testy settings: presne booleany, CR/LF,
+stare CFG, ochrana ostatnich bitu/profilu, start offline i online;
+editace S/A/D zachova settings. Lokalni log tests/cfg-settings-regression-results.json.
+Dalsi krok: uzivatel zkusi Autoconnect=0/1 a KeepWifi=0/1 (vypnuti
+jen na prepinatelnem MB modulu), vcetne zive relace, a overi ze V jiz
+nic neuklada. Pouzit oba aktualni LOADER TAPy a upraveny CFG.
+Commit/push zatim nebyl zadan. Diagnosticke logy necommitovat.
+
+## 11. 12. 2026: zlute statistiky a oprava mizeni Found/Marked
+
+Hotovo lokalne, zatim bez commitu/push: Dirs/Files (take Items v NLST)
+a poradi polozky vpravo na radku File/Start jsou zlute. Predchozi paleta
+zachovana. BSDOS tap_options_show po FIND mazal oba editacni radky;
+po vykresleni TAP napovedy nyni pri platnem adresari obnovi Found/Marked.
+Guard batch_active zustava zachovan; opakovany idle nic neprekresluje.
+Pricina je dolozena kodem i novym testem navratu do BSD klavesove smycky.
+
+Prirustek tohoto kroku: BSD +25 B RAM6, ESX +18 B RAM6, pevna RAM +0 B.
+Celkem proti fcc7ff6: BSD +78 B (#268D -> #26DB), ESX +71 B
+(#220F -> #2256). bios_start beze zmen (#A7C4 / #A83D).
+Oba TAPy sestaveny bez chyb/varovani. Testy: tap_options BSD331,
+menu BSD921/ESX945, item_position 54175 na kazdy DOS bez chyb.
+Test menu overuje zlute statistiky i poradi; test TAP obnoveni obou
+pocitadel a jejich zachovani pri dalsim idle. BIOS nezmenen.
+Dalsi krok: vizualne overit oba zlute udaje a Found/Marked po I/SS+I
+zejmena na BSDOS. Commit/push az na pokyn uzivatele.
+
+## 11. 12. 2026: sjednoceni barev hlavni obrazovky (lokalne, necommitnuto)
+
+Hotovo: I/SS+I maji magenta bod, Wi-Fi cyan bod; radky 3-7 cyan,
+ovladani na radcich 18-22 zelene, prava cast radku 17 zelena/zluta.
+FILTER je zluty jen pri ucinnem filtru; vypnuty, LIST full nebo NLST
+s pouhym typovym filtrem nezustava zluty. Found magenta / Marked cervene
+beze zmen. Texty DEFB nemaji barevne ridici bajty: atributy se vyplnuji
+existujici rutinou find_status_bank.colour, nova obsluha pouze v RAM6.
+Pro budouci HGFX se zvoli vlastni vykresleni/paleta; tuto verzi nemenime.
+
+Velikost proti fcc7ff6: +0 B pod #C000, +53 B RAM6 na oba DOSy.
+BSD program_page_len #268D -> #26C2, bios_start stale #A7C4;
+ESX program_page_len #220F -> #2244, bios_start stale #A83D.
+Oba finalni TAPy sestaveny bez chyb/varovani. Overeny testy menu (vcetne
+prechodu aktivni/vypnuty/pozastaveny filtr), filter, transfer_stats,
+find_input na obou DOSech; git diff --check bez chyb. BIOS nezmenen.
+Help aktualizovan. Plna regrese nebyla pro tuto barevnou upravu opakovana.
+Dalsi krok: uzivatel vizualne overi SARA_BSDOS_LOADER.tap nebo
+SARA_ESX_LOADER.tap v emulu/na realnem stroji. Commit/push az na pokyn.
+
 ## 10. 12. 2026: schvaleny commit a push Found/Marked
 
 Uzivatel potvrdil vzhled magenty a pozadal commit s popisem a push.

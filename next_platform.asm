@@ -1,5 +1,13 @@
 ; Next adapter below #C000. Logical 128K layout stays unchanged.
-; Physical bank7 belongs to NextZXOS disk workspace: logical7 uses bank8.
+; Keep directory and transfer buffers out of NextZXOS RAMdisk banks 1,3,4,6.
+        IFDEF next_browser_direct
+next_ram_banks:
+        IFDEF next_tap_menu
+        db 22,17,2,18,19,5,20,21 ; keep BASIC's bank 0 and stack intact
+        ELSE
+        db 0,17,2,18,19,5,20,21
+        ENDIF
+        ENDIF
 next_page128:
         and 7
         or 16
@@ -7,9 +15,19 @@ next_page128:
         push bc
         push af
         and 7
+        IFDEF next_browser_direct
+        push hl
+        ld c,a
+        ld b,0
+        ld hl,next_ram_banks
+        add hl,bc
+        ld a,(hl)
+        pop hl
+        ELSE
         cp 7
         jr nz,.bank
         inc a
+        ENDIF
 .bank   add a,a
         ld bc,#243B
         push af
@@ -36,6 +54,10 @@ next_start:
         ld bc,#123B
         xor a
         out (c),a               ; no Layer2 writes over the disk ROM
+        IFDEF next_browser_direct
+        ld bc,#DFFD
+        out (c),a               ; clear high bank bits before selecting RAM0
+        ENDIF
         ld bc,#1FFD
         ld a,4
         out (c),a
@@ -57,3 +79,11 @@ next_exit:
         inc b
         out (c),a
 .wait   jr .wait
+
+        IFDEF next_browser_direct
+        ASSERT $ >= #8000
+        INCLUDE "next_browser_direct.asm"
+        IFDEF next_tap_menu
+        INCLUDE "next_tap_menu.asm"
+        ENDIF
+        ENDIF

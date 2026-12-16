@@ -1,8 +1,7 @@
 ; Souhrn davky, pouze banka 6. Zadny seznam jmen ani dalsi FTP prikazy.
 ; Meni AF/BC/DE/HL a alternativni registry, IX/IY zachovava.
-batch_init:
+batch_reset:
         xor a
-        ld (transfer_flag),a
         ld hl,batch_data
         ld de,batch_data+1
         ld bc,batch_data_end-batch_data-1
@@ -11,6 +10,11 @@ batch_init:
         inc a
         ld (batch_active),a
         ld (batch_sizes),a
+        ret
+batch_init:
+        call batch_reset
+        xor a
+        ld (transfer_flag),a
         call batch_first
 .scan:
         ; Prvni tri bajty zaznamu: delka a atributy. Cteni vraci RAM6.
@@ -130,6 +134,9 @@ batch_completed:
         ld hl,(mark_counter)
         dec hl
         ld (mark_counter),hl
+        call batch_count_file
+        jr batch_refresh
+batch_count_file:
         ld hl,(batch_done_files)
         inc hl
         ld (batch_done_files),hl
@@ -141,6 +148,8 @@ batch_completed:
         ld de,(blen+2)
         adc hl,de
         ld (batch_done+2),hl
+        ret
+batch_refresh:
         ; Jen viditelne atributy. Kurzor odpovida jeho skutecnemu radku,
         ; nikoli iteratoru downloadu, ktery muze byt v jine bance.
         call batch_refresh_attrs
@@ -154,6 +163,19 @@ batch_completed:
         call draw_cursor_row
         jp prn_mark_items
 
+; Jediny soubor je davka 1/1. SIZE jiz dodal delku do blen.
+download_progress:
+        ld a,(batch_active)
+        or a
+        jr nz,batch_progress
+        call batch_reset
+        ld (batch_files),a
+        inc a
+        ld (batch_active),a
+        ld hl,blen
+        ld de,batch_total
+        ld bc,4
+        ldir
 ; Vyvolano po ulozeni bufferu; rest_len stale tiskne puvodni display_progress.
 batch_progress:
         ld hl,#5AD0             ; Progress overlaps previous Found/Marked colours
@@ -166,6 +188,13 @@ batch_progress:
         xor a
         jr batch_show
 batch_finish:
+        ld a,(batch_active)
+        cp 2
+        jr nz,.show
+        ld a,(transfer_flag)
+        or a
+        call z,batch_count_file
+.show:
         ld a,1
 batch_show:
         ld (batch_final),a

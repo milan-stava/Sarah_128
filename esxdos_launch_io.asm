@@ -5,7 +5,9 @@ M_EXECCMD equ #8F
 M_AUTOLOAD equ #90
 
         IFDEF zx_next
+        IFNDEF next_tap_menu
         INCLUDE "next_launch_io.asm"
+        ENDIF
         ELSE
 esx_load_tap:
         call    set_3_5mhz

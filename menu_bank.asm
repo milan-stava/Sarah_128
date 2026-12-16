@@ -1,6 +1,12 @@
 ; All main-screen shortcuts, including local G/K on both DOS variants.
 ; Globalni A/W patri do CFG; zde zustavaji rucni klavesove funkce.
 print_menu_bank:
+        cp 25
+        jp z,download_progress
+        IFDEF next_browser_direct
+        cp 24
+        jp z,help_restore_status
+        ENDIF
         IFDEF zx_next
         cp 23
         jp z,next_unique_name_bank
@@ -55,6 +61,7 @@ menu_render_bank:
         ld b,160
         ld a,4
         call find_status_bank.colour
+        call menu_value_colours
         ld hl,#5ABC             ; stav LIST/NLST + abbr/full, nikoli klavesa
         ld b,4
         ld a,7
@@ -79,6 +86,11 @@ menu_render_bank:
         ld      de,menu3
         call    PRINTHL
         call menu_hide_unavailable
+        IFDEF next_browser_direct
+        ld hl,txt_adr_menu2+7
+        ld de,next_browser_hint
+        call PRINTHL
+        ENDIF
         call prn_lst_nlst_abbr_ful
         bit 0,(ix+1)
         call nz,find_status_bank
@@ -93,6 +105,58 @@ menu_directory_bank:
         ld      hl,txt_adr_dir_info+20
         ld      de,menu_dir
         jp      PRINTHL
+; Dva znaky sdileji atribut. Mezery kolem popisku oddeluji hodnoty.
+menu_value_colours:
+        ld hl,#5A20
+        ld b,64
+        ld a,7
+        call find_status_bank.colour
+        ld hl,#5A20
+        ld b,3
+        ld a,4
+        call find_status_bank.colour
+        ld hl,#5A40
+        ld b,3
+        call find_status_bank.colour
+        ld hl,var_name
+        call count_com_len
+        ld a,c
+        add a,8
+        ; Start: has six characters, so an odd offset spans four cells.
+        bit 0,a
+        push af
+        ld e,#20
+        call .label
+        pop af
+        jr z,.host
+        cp 58
+        jr nc,.host
+        ld (hl),4
+.host:
+        ld hl,host_url
+        call count_com_len
+        ld a,c
+        add a,8
+        push af
+        ld e,#40
+        call .label
+        ld hl,var_user
+        call count_com_len
+        pop af
+        add a,c
+        add a,8
+        ld e,#40
+.label:
+        cp 60
+        ret nc
+        srl a
+        add a,e
+        ld l,a
+        ld h,#5A
+        ld b,3
+        ld a,4
+        jp find_status_bank.colour
+
 ; Dostupnost napovedy bez FTP dotazu. Bity: FTP, adresar, filtr, znamy typ,
 ; BS-DOS, ridici spojeni. IX/IY zachovany; AF/BC/DE/HL se meni.
         IFDEF bs_dos
@@ -192,6 +256,9 @@ menu3 db "SS/N-LNLS CS/SS/B-fltr CS/SS/M-mark Z-view X-scrl K-hlp",0
 menu_dir db "R-Rr 6-Rn 7-MD BR-UD SS/I-find DEL SPC J-jmp",0
 menu_dir_len equ $-menu_dir-1
         ASSERT menu_dir_len <= line_length-20
+        IFDEF next_browser_direct
+next_browser_hint db "V-locl",0
+        ENDIF
 
 ; Plny adresar: DE = presny pocet NEPRECTENYCH bajtu aktualniho bloku.
 ; Nez posleme dalsi AT, zahodime binarni zbytek a docteme jeho OK.

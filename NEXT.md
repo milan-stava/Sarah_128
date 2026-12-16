@@ -1,3 +1,18 @@
+## Testovací verze pro Next z 16. 12. 2026
+
+Spusťte jediný soubor `build/SARA128.NEX`. Klávesa V otevře systémový Browser, SPACE potvrdí místní složku. ENTER stáhne a spustí soubor NEX. Tyto funkce prošly testem na Nextu. Pro NEXLOAD v14 používáme název bez uvozovek, nejvýše 127 bajtů v ASCII.
+
+Spouštění TAP v této verzi zůstává rozpracované. Při posledním testu se BASIC vrátil s hodnotami `FF FFFE` a hra nenaběhla. Dříve fungoval start Amaurote v režimu USR 0 přes dvojici `SARA128.BAS` a `SARAMENU.NEX` ze stejné složky. Spouští se soubor BAS.
+
+Pro sestavení vytvořte složku `build` a spusťte z kořene projektu příslušný příkaz.
+
+```
+sjasmplus -Dnext_single --sym=build/single.sym assembly_next.asm
+sjasmplus -Dnext_tap_menu --sym=build/tapmenu.sym assembly_next.asm
+```
+
+Následující popis platí pro původní variantu `SARA_NEXT.NEX` sestavovanou přes `build-all.ps1`.
+
 # Sára128 pro ZX Spectrum Next — první testovací sestavení
 
 Společný zdroj s BSDOS a ESXDOS, původní obrazovka 256×192 / 64 znaků.

@@ -454,7 +454,11 @@ wifi_port	equ #213b
 basic_end	equ #6000
 terminal_start	equ 30000
 start_address	equ #6000
+        IFDEF next_browser_direct
+stack           equ #BFC0
+        ELSE
 stack		equ start_address
+        ENDIF
 ;AP_list_start	equ terminal_start+terminal_len	;start of AP list in the memory goes right after terminal
         IFDEF zx_next
 ; Next RX FIFO ma512B. Doporucene davky musi ponechat rezervu pro AT/IPD.
@@ -467,7 +471,11 @@ download_length	equ #800
 line_length	equ #40		;length of line (for standart ZX=#40, for hires= different)
 ftp_dir_start	equ #C000
 loa_buf_end	equ 0
+        IFDEF next_browser_direct
+dir_list_start equ stack-#300
+        ELSE
 dir_list_start equ basic_end-128
+        ENDIF
 
 	IFDEF hgfx64x24
 ;HGFX pro zapis FDMA
@@ -575,7 +583,7 @@ start_ldir	di
         ld      a,1
         ld      (startup_cfg_pending),a ; survives a startup recovery stack unwind
 
-		ld	sp,basic_end
+		ld	sp,stack
 		ld	hl,key_loop		;navrat po uvodnim LIST; chyby skacou do error_handler_loop primo
 		push	hl
 
@@ -722,7 +730,7 @@ startup_connection:
         jr      kl10
 
 error_handler_loop              ; nove dno zasobniku i po asynchronnim 421
-        ld sp,basic_end
+        ld sp,stack
         ld hl,key_loop
         push hl                 ; JP login/LIST se musi vratit sem, ne na stary obsah
 		set	4,(ix+0)		;print info in speed management= YES
@@ -791,6 +799,10 @@ key_loop
         pop af
         cp      "k"
         call    z,help_show
+        IFDEF next_browser_direct
+        cp      "v"
+        call    z,next_browser_directory
+        ENDIF
         cp      "U"
         call    z,update_check
         cp      "b"
@@ -1995,7 +2007,8 @@ aft3		ld	bc,RX_buf+4		;length of file
 						;answer ok, now retrieve file
 
 fdf_main	ld	ix,flag1
-		call	display_progress
+        ld c,25
+        call display_progress_bank
 		ld	hl,(rest_len)		;main loop taking buffer by buffer
 		ld	de,(rest_len+2)
 		ld a,h
@@ -4001,6 +4014,10 @@ enter_directory
 		ld	a,(ix+item_extension-flag1)
 		cp  3				;0=TAP, 1=Z80, 2=SNA
 		jp 	c,enter_tap		;spolecny vstup pro TAP a SNA
+        IFDEF next_tap_menu
+        cp      extension_nex
+        jp      z,enter_tap
+        ENDIF
 		IFNDEF bs_dos
         cp      5               ; ESXDOS also mounts TRD and SCL after download
         jp      z,enter_tap
@@ -8036,6 +8053,7 @@ cipsend_lod	ld	hl,at_cipsend	;send "AT+CIPSEND="
 ; --- KONEC DOKUMENTACE CZ ---
 display_progress
         ld c,16
+display_progress_bank:
         call menu_bank_call     ; white progress field also for single-file/upload
 		ld	hl,txt_adr_progress+10
 		push	hl
@@ -8114,14 +8132,18 @@ pu		jp	clear_edit_zone
 ; Vystup: Po potvrzení vymaže editační oblast.
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; --- KONEC DOKUMENTACE CZ ---
-print_transfer_status
-		call	clear_edit_zone
+transfer_summary:
         ld a,(batch_active)
         or a
+        ret z
         ld c,18
-        call nz,menu_bank_call
+        call menu_bank_call
         xor a
         ld (batch_active),a
+        ret
+print_transfer_status
+		call	clear_edit_zone
+        call transfer_summary
 		ld	de,transfer
 		call	print_ez1
 		ld	a,(ix+23)
@@ -8409,7 +8431,7 @@ clear_ini_keyl	call	clear_edit_zone
 ; Vystup: Přechod na hlavní úroveň; bez návratu na původní místo.
 ; Meni: SP; vstup clear_ini_keyl také registry dle clear_edit_zone.
 ; --- KONEC DOKUMENTACE CZ ---
-initsp_keyloop	ld	sp,basic_end-2
+initsp_keyloop	ld	sp,stack-2
 		jp	key_loop
 
 fl2     ld h,high txt_adr_ftp_reports-2
@@ -9217,7 +9239,7 @@ gfn_digit db 0
 ;89a) Classify a valid name returned by get_item_name, without changing 89).
 ; IN: HL=name, BC=16-bit byte length, item_name_page=name's page-table pointer.
 ; OUT A: 0 TAP, 1 Z80, 2 SNA, 3 TZX, 4 SCR, 5 TRD, 6 SCL, 7 TXT, 8 POK,
-;        9 AY, 10 others (including missing, empty or unsupported extensions).
+;        9 AY, optional 10 NEX, extension_count for unsupported extensions.
 ; Preserves BC/DE/HL, IX/IY, alternate registers, original mapping/fdp_pointer.
 ; ASCII case insensitive; only an exact final .xxx or .ay suffix matches.
 ; Does not identify files versus directories: caller checks the result of 89).
@@ -9275,7 +9297,7 @@ get_extension:
         ld      c,a
 .compare:
         ld      hl,get_extension_types
-        ld      b,10
+        ld      b,extension_count
 .entry:
         ld      a,(hl)
         inc     hl
@@ -9294,7 +9316,7 @@ get_extension:
 .other:
         ld      b,0
 .found:
-        ld      a,10
+        ld      a,extension_count
         sub     b
 .done:
         ld      c,a
@@ -9314,6 +9336,11 @@ get_extension:
         jr      .next
 get_extension_code_len equ $-get_extension
 get_extension_types: db "tapz80snatzxscrtrdscltxtpok", "ay",0
+        IFDEF next_tap_menu
+extension_nex equ ($-get_extension_types)/3
+        db "nex"
+        ENDIF
+extension_count equ ($-get_extension_types)/3
 get_extension_len equ $-get_extension
 
 
@@ -10002,11 +10029,16 @@ bios_start
 */
 bios_len	equ $-bios_start
 	ASSERT $ <= #BFE0
+        IFDEF next_browser_direct
+        ASSERT $ <= dir_list_start ; reserve fixed RAM for history and stack
+        ENDIF
 
 
 	
 ;strankovaci bios
+        IFNDEF next_browser_direct
 		ORG	#BFE0
+        ENDIF
 
 ; Vstup:
 ;   A = cislo RAM stranky 0-7
@@ -10058,6 +10090,12 @@ PAGE128_RESTORE:
 ;last_ftp_dir_page	equ	3
 ftp_dir_page	defb	#FF,0,1,3,7,#FF	;sentinel on both sides for forward/backward movement
 fdp_pointer	defw	ftp_dir_page+1	;points to CURRENT mapped directory page entry
+        IFDEF next_tap_menu
+        ASSERT $ <= next_tap_command
+        ENDIF
+        IFDEF next_browser_direct
+        ASSERT $ <= dir_list_start
+        ENDIF
 dwnld_pag	equ	4
 ;download_page	defb	dwnld_pag
 program_page	equ	6		;zde budou PRINT, INPUT......

@@ -30,7 +30,8 @@ function makeCpu(code, bios, S, options={}) {
  if(pc===S.upl_tx_pace_loop)paceIterations++;
  const at=pc,op=m[pc++];
  switch(op){
- case 0x31:{const sp=word();stack.length=(0xf000-sp)/2;break;}
+ case 0x31:{const sp=word();stack.length=((options.stackBase||0xf000)-sp)/2;break;}
+ case 0xf9:stack.length=((options.stackBase||0xf000)-hl())/2;break;
  case 0xe7:stack.push(pc);pc=0x20;break; // RST #20 (BS-DOS service)
  case 0xcf:stack.push(pc);pc=0x08;break; // RST #08 (ESXDOS service byte)
  case 0x00:break;
@@ -101,7 +102,7 @@ function makeCpu(code, bios, S, options={}) {
  case 0xed:{
  const o=m[pc++];const port=bc();
    if(o===0x4a||o===0x5a||o===0x6a){let n=hl()+(o===0x4a?bc():o===0x5a?de():hl())+(cf?1:0);cf=n>65535;n&=65535;h=n>>8;l=n&255;z=n===0;}
-   else if(o===0x73){const addr=word(),sp=0xf000-2*stack.length;m[addr]=sp&255;m[addr+1]=sp>>8;}
+   else if(o===0x73){const addr=word(),sp=(options.stackBase||0xf000)-2*stack.length;m[addr]=sp&255;m[addr+1]=sp>>8;}
  else if(o===0x78){if(options.onIn&&((port&255)===0xfe||port===0x773b||port===0x0203||port===0x253b))a=options.onIn(port)&255;else{if(port!==0x793b&&port!==0x133b)throw Error("Unexpected status port");a=port===0x793b?(options.speed||0):status();}z=a===0;}
  else if(o===0x58){if(port!==0x143b)throw Error("Unexpected RX port");e=rx.shift();if(e==null)throw Error("Read empty UART");rxReads++;z=e===0;}
  else if(o===0x59){if(port!==0x133b)throw Error("Unexpected TX port");if(options.checkTxReady&&(lastStatus&2))throw Error("Write while UART busy");sent.push(e);txBusy=options.txHoldPolls||0;if(options.onTx)options.onTx(sent.length,rx);}

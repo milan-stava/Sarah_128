@@ -218,34 +218,19 @@ bm_draw:
         sub (hl)
         jp cfg_cursor_position  ; stejny celoradkovy kurzor jako v G
 
-; A: current PWD for the entry profile; another profile allows a typed path.
+; A: cestu urcuje ziva FTP relace, cilovy profil urcuje vyber v G.
 bm_add:
         ld a,(bm_count)
         cp 255
         jp z,.invalid
-        call bm_same_settings
-        jr nz,.manual
+        ld ix,flag1
         call ftp_ready
-        jr z,.manual
+        jr z,.unavailable
         call bm_pwd
-        jp c,.invalid
-        jr .ready
-.manual:
-        ld hl,bm_root
-        ld de,bm_path
-        ld bc,2
-        ldir
-        ld de,bm_path_prompt
-        call print_ez1
-        ld de,bm_path
-        ld c,63
-        call input_line_edit_limit
-        jr nz,.entered
-        or a
-        ret
-.entered:
-        call bm_copy_path
-        jp c,.invalid
+        jr nc,.ready
+.unavailable:
+        ld de,bm_cwd_error
+        jp bm_notice_back
 .ready:
         ld hl,(bm_start)
         ld (bm_end),hl
@@ -464,10 +449,8 @@ bm_activate:
 
 bm_key db "Bookmark=",0
 bm_prefix db 13,10,"Bookmark=",0
-bm_root db "/",0
 bm_title db "Bookmarks: ",0
 bm_help db "Up/Down Enter=Go A=Add Del=Delete BREAK=Back",0
-bm_path_prompt db "Absolute path for selected profile:",0
 bm_bad_profile db "Select a valid CFG profile first",0
 bm_invalid db "Invalid bookmark/path or too many bookmarks",0
 bm_duplicate db "Bookmark already exists",0

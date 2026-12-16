@@ -32,6 +32,7 @@ input_colour_bank:
 input_colour_active db 0
 
 input_closed_bank:
+        call menu_value_colours
         xor a
         ld (input_colour_active),a
         ld a,7

@@ -36,6 +36,20 @@ ok(show({done:256000,completed:11,final:true})==='Batch: 11/11 256000/256000 100
 ok(show({len:256000,rest:0})==='Batch: 1/11 256000/256000 99%','no 100 before success');
 ok(show({done:100000,completed:3,final:true})==='Batch: 3/11 100000/256000 39%','abort counts only completed files');
 ok(show({done:0,completed:11,total:0,final:true})==='Batch: 11/11 0/0 100%','all empty files completed');
+for(const [len,rest,expected] of [[100,100,0],[100,50,50],[100,0,99],[0,0,0],[0xffffffff,0x80000000,49]]){
+ u.m[S.batch_active]=0;
+ put(S.blen,len);put(S.rest_len,rest);output='';
+ u.call(S.download_progress);
+ ok(output.trim()===`Batch: 1/1 ${len-rest}/${len} ${expected}%`, 'single download: '+output);
+}
+output='';u.m[S.transfer_flag]=0;u.call(S.batch_finish);
+ok(output.trim()==='Batch: 1/1 4294967295/4294967295 100%','confirmed single download');
+u.m[S.batch_active]=0;put(S.blen,256000);put(S.rest_len,256000);
+u.call(S.download_progress);
+put(S.rest_len,245766);output='';u.call(S.download_progress);
+ok(output.trim()==='Batch: 1/1 10234/256000 3%','second buffer uses the same total');
+output='';u.m[S.transfer_flag]=1;u.call(S.batch_finish);
+ok(output.trim()==='Batch: 0/1 0/256000 0%','aborted single file is not counted');
 for(const active of [0,1]){
  u.m[S.batch_active]=active;u.m.fill(3,0x5ad0,0x5ad9);u.m.fill(2,0x5ad9,0x5ae0);
  u.m[0x5aff]=47;output='';u.call(S.batch_progress);
@@ -71,4 +85,18 @@ for(const original of [0,3,6])for(const valid of [0,1])for(const batch of [0,1])
  if(valid&&!batch)ok(c.m.slice(0x5ad0,0x5ad9).every(v=>v===3)&&c.m.slice(0x5ad9,0x5ae0).every(v=>v===2),'restored counters retain magenta/red');
 }
 function biosData(){return next?[]:fs.readFileSync('WifiBios21_MB_EL.cod');}
+for(const length of [0,5,10,15]){
+ for(const p of [S.var_name,S.host_url,S.var_user]){
+  u.m.fill(65,p,p+length);
+  u.m[p+length]=0;
+ }
+ u.call(S.menu_value_colours);
+ for(const [row,labels] of [[0x5a20,[[0,5],[8+length,6]]],[0x5a40,[[0,5],[8+length,5],[16+2*length,5]]]]){
+  const expected=Array(32).fill(7);
+  for(const [start,count] of labels){
+   for(let i=start;i<start+count;i++)expected[i>>1]=4;
+  }
+  ok(expected.every((colour,i)=>u.m[row+i]===colour),'profile labels and values '+length);
+ }
+}
 console.log({dos:next?'NEXT':esx?'ESX':'BSD',checks});

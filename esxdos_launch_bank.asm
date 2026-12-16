@@ -6,6 +6,10 @@ esx_launch_bank:
         ; TAP takes over directly, snapshots are saved for the Browser.
         or a
         jp z,next_load_tap
+        IFDEF next_tap_menu
+        cp extension_nex
+        jp z,next_load_nex
+        ENDIF
         cp 5
         jp nc,esx_launch_error ; TRD/SCL require a separate TR-DOS personality
         ld hl,txt_adr_edit_zone1
