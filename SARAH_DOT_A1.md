@@ -1,8 +1,8 @@
-# SARAH 128 DOT – release kandidát A2.2
+# SARAH 128 DOT – release kandidát A2.3
 
 ## Stav k 20. 12. 2026
 
-Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `31D8CF6BC04D372EC287C52DB09240F9FEB4F487064AEC1F78926CC64C73ECCD`.
+Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `95D2B582B289C6F88178DAE325D35E25A9C08E1779268EF78632AD36CDAC8F4B`.
 
 Zkopírujte ho do `C:/DOT/sarah` a v NextBASICu spusťte `.sarah`. Pro spuštění z Browseru může mít kopie příponu `.DOT`. Ve zvoleném místním adresáři používejte `SARA.CFG` a `SARA.HLP` jako dosud.
 
@@ -13,6 +13,7 @@ node tests/next_dot_a1.cjs --a2
 
 - TAP (včetně Amaurote), SNA, Z80 a NEX byly úspěšně spuštěny přímo ze Sáry na skutečném Nextu. TAP používá vlastní krátký pomocný BASIC, který se při spuštění smaže. Snapshoty a NEX používají systémová volání po ukončení DOT příkazu. Původní BASIC při spuštění hry může být nahrazen.
 - Ukončení Q a stahování byly potvrzeny na hardwaru již v etapě A1. Q používá skutečný návratový kontext DOT příkazu. V volá systémový Browser.
+- A2.3 respektuje `KeepWifi` při Q i spuštění hry. Při `KeepWifi=1` se živá FTP relace zachová a následující spuštění ji může využít. Při `KeepWifi=0` se odhlásí. Oprava opětovného přihlášení je potvrzena na skutečném Nextu.
 - Prodleva zhruba čtyř sekund před nahráváním TAP se projevuje také při spuštění téže hry přímo z Browseru NextZXOS.
 - Rezidentní DOT včetně zásobníku zabírá 3 196 B, banka 6 má 9 122 B. BSDOS, esxDOS i původní standardní NEX zůstaly při kontrolních sestaveních binárně shodné s předchozí verzí.
 - Sestavení bez `-Ddot_a2` zachovává diagnostickou etapu A1. Referenční DOTTEST24–27 a jejich modelové testy jsou zachovány pro další vývoj.

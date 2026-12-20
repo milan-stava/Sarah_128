@@ -32,6 +32,8 @@ next_exit_launch:
 next_close_ftp:
         ENDIF
         ld ix,flag1
+        bit 3,(ix+0)            ; KeepWifi=1: preserve the live FTP session
+        jr nz,.return
         call set_3_5mhz
         call ftp_control_ready
         jr z,.return

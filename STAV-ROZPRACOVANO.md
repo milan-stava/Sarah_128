@@ -1,3 +1,15 @@
+## 20. 12. 2026: SARAH DOT A2.3 - KeepWifi potvrzeno na HW
+
+Milan potvrdil, ze oprava v build/saraha23.dot funguje. Tento commit aktualizuje build/sarah na SHA256 95D2B582B289C6F88178DAE325D35E25A9C08E1779268EF78632AD36CDAC8F4B, pridava podminene zachovani relace pri Q i spusteni hry a modelovy test obou stavu KeepWifi. Oddelene sestaveni z vybranych zdroju je binarne shodne a preklad i model prosly. BSDOS/ESXDOS jiz KeepWifi respektovaly, tyto buildy se nemeni. Schvaleno commitnout a pushnout do origin/next-dot. Dalsi krok: finalni release test V/upload/CFG. Lokalni NEX experimenty a sara.cfg mimo commit.
+
+## 20. 12. 2026: Next DOT - zachovani FTP relace podle KeepWifi
+
+Milan upozornil, ze po kazdem opusteni Sary se musi znovu prihlasit. Pricina: next_close_ftp posilal QUIT a AT+CIPCLOSE=5 pri Q i startu hry bez ohledu na KeepWifi; lokalni CFG ma KeepWifi=1. Oprava: bit 3 flag1 preskoci celou uzaviraci sitovou rutinu pri KeepWifi=1, KeepWifi=0 zachovava puvodni ukonceni relace. OS cleanup, handly a strankovani se provadeji vzdy. Pri novem startu existujici get_status_ftp CIPSTATUS/NOOP zjisti, zda relace stale zije; pokud ji server mezitim uzavrel, normalni autoconnect. +6 B pod C000, ostatni platformy beze zmeny. build/saraha23.dot (49152 B, 10:07:13, SHA256 95D2B582B289C6F88178DAE325D35E25A9C08E1779268EF78632AD36CDAC8F4B), assembler 0 chyb/varovani; model tests/next_dot_a1.cjs --a2 overil Q i launch pro KeepWifi=0/1 a pripojeny/nepripojeny stav, predchozi testy prosly. Dalsi krok: na Nextu s KeepWifi=1 spustit ../saraha23.dot, Q a ihned znovu ./... podle instalace, sledovat CIPSTATUS/NOOP a zda se neodesila USER/PASS; pak stejne po hre, pokud server spojeni mezitim neuzavrel. Bez commitu/pushe, release 414ada9 zachovan.
+
+## 20. 12. 2026: Release kandidat A2.2 pushnut
+
+Push na vyslovny pokyn Milana probehl uspesne na origin/next-dot. HEAD a remote-tracking ref shodne: 414ada9f0142cef3919777eaab361aa935272456. GitHub: https://github.com/milan-stava/Sarah_128/tree/next-dot . Otestovany build/sarah je soucasti commitu; ostatni platformy beze zmeny, lokalni CFG a experimenty NEX nebyly odeslany. Dalsi krok: finalni HW test Q/V/upload/CFG, pripadne vydani release. Tento checkpoint je lokalni zapis po pushi.
+
 ## 20. 12. 2026: Release kandidat A2.2 ulozen v tomto commitu
 
 Commit na vetvi next-dot obsahuje pouze overeny DOT build, zdroje, referencni probe/testy a dokumentaci. Samostatne sestaveni z presne vybranych zdroju oproti 0730049 reprodukuje SHA256 31D8CF6BC04D372EC287C52DB09240F9FEB4F487064AEC1F78926CC64C73ECCD; druhy preklad 0 chyb/varovani. DOTTEST24 je bajtove shodny s originalem, modely A1/A2 a DOTTEST25-27 prosly. TAP prodleva overena take v nativnim Browseru, bez zmeny RC. Puvodni experimentalni NEX soubory a uzivatelsky sara.cfg zustavaji lokalni. Dalsi krok: push next-dot pouze na vyslovny pokyn, finalni HW test Q/V/upload/CFG.

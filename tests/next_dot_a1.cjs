@@ -254,6 +254,48 @@ for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
     assert.deepEqual(calls,[0x9a,0x9b]);
 }
 if(a2){
+    // Both terminal paths obey the configured KeepWifi flag. Only the
+    // disconnecting path may send QUIT and CIPCLOSE.
+    for(const launch of [false,true]){
+        for(const keepWifi of [false,true]){
+            for(const connected of [false,true]){
+                const calls=[];
+                const cpu=makeCpu([],[],{bios_start:0xe000},{hook(pc,r){
+                    if(pc===sym['vdot.set_3_5mhz']){
+                        calls.push('speed');
+                        return {ret:true};
+                    }
+                    if(pc===sym['vdot.ftp_control_ready']){
+                        calls.push('status');
+                        return {ret:true,z:!connected};
+                    }
+                    if(pc===sym['vdot.send_ftp_command']){
+                        calls.push('QUIT');
+                        assert.equal(r.hl,sym['vdot.ftp_quit']);
+                        assert.equal(r.de,221);
+                        assert.equal(r.a,0);
+                        return {ret:true,carry:false};
+                    }
+                    if(pc===sym['vdot.at_send_ok']){
+                        calls.push('CIPCLOSE');
+                        assert.equal(r.hl,sym['vdot.at_cipclose5']);
+                        return {ret:true,carry:false};
+                    }
+                    if(pc===0x2003||pc===0x2041){
+                        assert.equal(pc,launch?0x2041:0x2003);
+                        calls.push('exit');
+                        return {ret:true};
+                    }
+                }});
+                cpu.m.set(bin.subarray(8192,32768),0x6000);
+                cpu.m[sym['vdot.flag1']]=keepWifi?8:0;
+                cpu.call(sym[launch?'vdot.next_exit_launch':'vdot.next_exit']);
+                const expected=keepWifi?['exit']:connected?['speed','status','QUIT','CIPCLOSE','exit']:['speed','status','exit'];
+                assert.deepEqual(calls,expected);
+            }
+        }
+    }
+    console.log('DOT A2 Q and launch respect KeepWifi');
     const cases=[
         {type:0,name:'AMAUR128.TAP'},
         {type:0,name:'00001_Game name.TAP',collisions:12},
