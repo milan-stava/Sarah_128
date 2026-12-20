@@ -1,4 +1,8 @@
-## Testovací verze pro Next z 16. 12. 2026
+## Release kandidát DOT pro Next z 20. 12. 2026
+
+Aktuální samostatná verze je [build/sarah](build/sarah). Vložte ji do `C:/DOT/sarah` a spusťte `.sarah` z NextBASICu. Spuštění TAP, SNA, Z80 a NEX je ověřené na skutečném Nextu. Podrobnosti a příkaz k sestavení jsou v [dokumentaci SARAH DOT](SARAH_DOT_A1.md).
+
+## Historická testovací verze NEX z 16. 12. 2026
 
 Spusťte jediný soubor `build/SARA128.NEX`. Klávesa V otevře systémový Browser, SPACE potvrdí místní složku. ENTER stáhne a spustí soubor NEX. Tyto funkce prošly testem na Nextu. Pro NEXLOAD v14 používáme název bez uvozovek, nejvýše 127 bajtů v ASCII.
 

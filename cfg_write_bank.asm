@@ -32,14 +32,22 @@ cfg_disk_write_tmp:
         ld a,(DefaultDrive)
         ld ix,cfg_tmp_name
         ld b,FA_OVERWRITE
+        IFDEF next_dot
+        call dot_open_api
+        ELSE
         rst 8
         db F_OPEN
+        ENDIF
         ret c
         ld (cfg_esx_handle),a
         ld ix,cfg_file_here
         ld bc,(cfg_write_len)
+        IFDEF next_dot
+        call dot_write_api
+        ELSE
         rst 8
         db F_WRITE
+        ENDIF
         jr c,.failed
         ld hl,(cfg_write_len)
         or a
@@ -54,8 +62,12 @@ cfg_disk_remove:
         push hl
         pop ix
         ld a,(DefaultDrive)
+        IFDEF next_dot
+        call dot_unlink_api
+        ELSE
         rst 8
         db F_UNLINK
+        ENDIF
         ret nc
         cp 5                    ; ENOENT is the only tolerated failure
         ret z                   ; CP clears carry when A=5
@@ -65,8 +77,12 @@ cfg_disk_rename:
         push hl
         pop ix
         ld a,(DefaultDrive)
+        IFDEF next_dot
+        call dot_rename_api
+        ELSE
         rst 8
         db #B0                  ; F_RENAME: IX=old name, DE=new name
+        ENDIF
         ret
 cfg_tmp_name db "sara.tmp",0
 cfg_backup_name db "sara.bak",0

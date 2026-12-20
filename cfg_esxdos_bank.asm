@@ -6,19 +6,31 @@ cfg_esx_open:
         ld      a,#FF
         ld      (cfg_esx_handle),a
         xor     a
+        IFDEF next_dot
+        call dot_drive_api
+        ELSE
         rst     8
         db      M_GETSETDRV
+        ENDIF
         pop     ix
         ret     c
         ld      (DefaultDrive),a
         ld      b,FA_READ
+        IFDEF next_dot
+        call dot_open_api
+        ELSE
         rst     8
         db      F_OPEN
+        ENDIF
         ret     c
         ld      (cfg_esx_handle),a
         ld      ix,_11byte_buffer
+        IFDEF next_dot
+        call dot_fstat_api
+        ELSE
         rst     8
         db      F_FSTAT
+        ENDIF
         jr      c,.bad
         ld      hl,_11byte_buffer+7
         ld      de,blen
@@ -37,8 +49,12 @@ cfg_esx_read:
         ld      a,(cfg_esx_handle)
         ld      ix,cfg_file_here
         ld      bc,(flen)
+        IFDEF next_dot
+        call dot_read_api
+        ELSE
         rst     8
         db      F_READ
+        ENDIF
         jr      c,.bad
         ld      hl,(flen)
         or      a
@@ -61,8 +77,12 @@ cfg_esx_close:
         ld      a,#FF
         ld      (cfg_esx_handle),a
         pop     af
+        IFDEF next_dot
+        call dot_close_api
+        ELSE
         rst     8
         db      F_CLOSE
+        ENDIF
         ret
 .closed or      a
         ret

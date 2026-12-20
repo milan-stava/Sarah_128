@@ -4014,6 +4014,10 @@ enter_directory
 		ld	a,(ix+item_extension-flag1)
 		cp  3				;0=TAP, 1=Z80, 2=SNA
 		jp 	c,enter_tap		;spolecny vstup pro TAP a SNA
+        IFDEF next_dot
+        cp      extension_nex
+        jp      z,enter_tap
+        ENDIF
         IFDEF next_tap_menu
         cp      extension_nex
         jp      z,enter_tap
@@ -5670,7 +5674,11 @@ quit_program
 ;allok		ld	bc,0		;0= all ok (for return to BASIC)
 ;		push	bc
 
-quit		call	set_def_wifi_speed	;set speed 7 for easier work with uart terminal
+quit
+        IFDEF next_dot
+        jp next_exit
+        ENDIF
+        call set_def_wifi_speed	;set speed 7 for easier work with uart terminal
 		
 		bit	3,(ix+0)	;set Wifi on/off on exit
 ;		push	af
@@ -9336,6 +9344,10 @@ get_extension:
         jr      .next
 get_extension_code_len equ $-get_extension
 get_extension_types: db "tapz80snatzxscrtrdscltxtpok", "ay",0
+        IFDEF next_dot
+extension_nex equ ($-get_extension_types)/3
+        db "nex"
+        ENDIF
         IFDEF next_tap_menu
 extension_nex equ ($-get_extension_types)/3
         db "nex"
@@ -9817,7 +9829,15 @@ uploading_file	db "Uploading file... ",0
 press_b		db "Press B to cancel",0
 progress	db "Progress: ",0
 file_exist_txt	db "File exists. Overwrite/Append/New/aBbort?",0
+        IFDEF next_dot
+        IFDEF dot_a2
+title db "SARAH 128 DOT A2, ZX FTP client, Hood, "
+        ELSE
+title db "SARAH 128 DOT A1, ZX FTP client, Hood, "
+        ENDIF
+        ELSE
 title		db "SARAH 128 v2.0, ZX FTP client, Hood, 12/2021- 1/2026, "
+        ENDIF
 wifi_type	db #55	;here will be either "M" for MB wifi, or "E" for el wifi, final result will be eg. MBSD, or MESX or EESX.
 
 ;/*	IFDEF mb03
@@ -10010,7 +10030,11 @@ buffers_len	equ $-RX_buf
         INCLUDE "ftp_upload_baud.asm"
 
         IFDEF zx_next
+        IFDEF next_dot
+        INCLUDE "next_dot_platform.asm"
+        ELSE
         INCLUDE "next_platform.asm"
+        ENDIF
         ENDIF
 bios_start
         IFDEF zx_next

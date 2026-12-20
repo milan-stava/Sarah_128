@@ -3,7 +3,35 @@
 ; All terminal ESXDOS calls run below #C000: the loader may change RAM paging.
 esx_launch_bank:
         IFDEF zx_next
-        ; TAP takes over directly, snapshots are saved for the Browser.
+        IFDEF next_dot
+        IFDEF dot_a2
+        cp 3
+        jr c,.prepare
+        cp extension_nex
+        jr nz,.disabled
+.prepare:
+        call dot_prepare_launch_api
+        jp nc,next_exit_launch
+        ld de,next_dot_path_error
+        jr .notice
+.disabled:
+        ld de,next_dot_saved
+.notice:
+        ELSE
+        ld de,next_dot_saved
+        ENDIF
+        call print_ez1
+        call akey
+        call clear_edit_zone
+        jp next_launch_return
+        IFDEF dot_a2
+next_dot_saved db "Saved - format launch unavailable",0
+next_dot_path_error db "Saved - cannot launch this file/path",0
+        ELSE
+next_dot_saved db "Saved - launch disabled in DOT A1",0
+        ENDIF
+        ELSE
+        ; Only the standalone menu build launches snapshots directly.
         or a
         jp z,next_load_tap
         IFDEF next_tap_menu
@@ -21,6 +49,7 @@ esx_launch_bank:
         call clear_edit_zone
         jp next_launch_return
 next_snapshot_saved db "Snapshot saved. Open it in NextZXOS Browser.",0
+        ENDIF
         ELSE
         or      a
         jp      z,esx_load_tap

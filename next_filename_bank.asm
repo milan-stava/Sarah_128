@@ -23,8 +23,12 @@ next_unique_name_bank:
         ld a,(DefaultDrive)
         ld ix,exp_name
         ld de,_11byte_buffer
+        IFDEF next_dot
+        call dot_stat_api
+        ELSE
         rst 8
         db F_STAT
+        ENDIF
         jr nc,.exists
         cp 5
         ret z

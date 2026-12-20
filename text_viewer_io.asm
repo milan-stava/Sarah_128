@@ -14,8 +14,12 @@ help_read:
         ELSE
         ld ix,#C000
         ld bc,(flen)
+        IFDEF next_dot
+        call dot_read_api
+        ELSE
         rst 8
         db F_READ
+        ENDIF
         ENDIF
         jp text_receive.return
 

@@ -163,8 +163,12 @@ fOpen:		ld de,(blen+2)		;find out len of file in secs
 fopen_loop	ld	a,(DefaultDrive)
 		ld	ix,exp_name
 		ld	de,_11byte_buffer
+        IFDEF next_dot
+        call dot_stat_api
+        ELSE
 		rst	8
 		db	F_STAT
+        ENDIF
 		jp	c,sfh_cont	;C=file does not exist, do not bother with numeration, and continue		
 					;NC=file exist, you have to put a numeration in its name
 
@@ -368,8 +372,12 @@ fope1		pop	bc		;only to get rid off initial push
 sfh_cont        ld   a, (DefaultDrive)  ; get drive we're on
 		ld b,FA_OVERWRITE
              ld   ix,exp_name        ; ix = Pointer to file name (ASCIIZ)
+        IFDEF next_dot
+        call dot_open_api
+        ELSE
              rst  $08
              db   F_OPEN             ; open read mode
+        ENDIF
 	ld	c,4
 ;	jr c,central_err	;po zprovoznění smazat
 		jr	c,d_err
@@ -389,8 +397,12 @@ central_err	ld	b,a		;B=holds esxdos error code
 ;           Carry flag will be set if error.
 GetSetDrive:
              xor  a               ; A=0, get the default drive
+        IFDEF next_dot
+        call dot_drive_api
+        ELSE
              rst  $08
              db   M_GETSETDRV             
+        ENDIF
              ld   (DefaultDrive),a
              ret nc
 	ld	c,1
@@ -404,8 +416,12 @@ DefaultDrive db   0
 save_close
 fClose: 
              ld   a,(file_handle)           ; a  = file handler
+        IFDEF next_dot
+        call dot_close_api
+        ELSE
              rst  $08
              db   F_CLOSE
+        ENDIF
 	ret nc
 ;	ld	c,2
 ;	jr central_err	;po zprovoznění smazat
@@ -427,8 +443,12 @@ fRead:
              ld   ix, 16384          ; ix = address where to store what is read
              ld   bc, 6912           ; bc = bytes to read
              ld   a,(file_handle)      ; a  = the file handler
+        IFDEF next_dot
+        call dot_read_api
+        ELSE
              rst  $08
              db   F_READ             ; read file
+        ENDIF
 	jr c,d_err
              ret
 */
@@ -446,8 +466,12 @@ fWrite:
 sif1         ld   ix, basic_end      ; ix = memory address to save from
 sif2         ld   bc,#5555           ; bc = bytes to write
              ld   a,(file_handle)    ; a  = file handler
+        IFDEF next_dot
+        call dot_write_api
+        ELSE
              rst  $08
              db   F_WRITE            ; write file
+        ENDIF
         jp      c,disk_error
         ld      hl,(sif2+1)
         or      a
@@ -544,8 +568,12 @@ Jmeno defb "brambor.bin",0
 delete_file	call fClose
 		ld a,(DefaultDrive)
 		ld ix,exp_name
+        IFDEF next_dot
+        call dot_unlink_api
+        ELSE
 		rst 8
 		db F_UNLINK
+        ENDIF
 ;	ld	c,1
 ;	jr c,central_err	;po zprovoznění smazat
 		jr c,d_err
@@ -560,8 +588,12 @@ sfh		ld hl,#5555
 file_exist	ld   a, (DefaultDrive)  ; get drive we're on
 		ld b,FA_READ
              ld   ix,exp_name        ; ix = Pointer to file name (ASCIIZ)
+        IFDEF next_dot
+        call dot_open_api
+        ELSE
              rst  $08
              db   F_OPEN             ; open read mode
+        ENDIF
              ld	  (file_handle),a
 ;	ld	c,3  
 ;	jr c,central_err	;po zprovoznění smazat
@@ -575,8 +607,12 @@ fe_ok		xor a
 
 load_init	ld a,(file_handle)
 		ld ix,_11byte_buffer
+        IFDEF next_dot
+        call dot_fstat_api
+        ELSE
 		rst #8
 		db F_FSTAT
+        ENDIF
 
 ;	ld	c,4
 ;	jp c,central_err	;po zprovoznění smazat
@@ -614,8 +650,12 @@ load_file
         ld      ix,ftp_dir_start
 lf2     ld      bc,#5555
         ld      (lf3+1),bc
+        IFDEF next_dot
+        call dot_read_api
+        ELSE
         rst     8
         db      F_READ
+        ENDIF
         jp      c,disk_error
         ld      hl,(lf3+1)
         or      a

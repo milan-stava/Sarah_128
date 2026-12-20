@@ -6,7 +6,9 @@ M_AUTOLOAD equ #90
 
         IFDEF zx_next
         IFNDEF next_tap_menu
+        IFNDEF next_dot
         INCLUDE "next_launch_io.asm"
+        ENDIF
         ENDIF
         ELSE
 esx_load_tap:

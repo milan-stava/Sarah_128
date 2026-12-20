@@ -1,3 +1,191 @@
+## 20. 12. 2026: Release kandidat A2.2 ulozen v tomto commitu
+
+Commit na vetvi next-dot obsahuje pouze overeny DOT build, zdroje, referencni probe/testy a dokumentaci. Samostatne sestaveni z presne vybranych zdroju oproti 0730049 reprodukuje SHA256 31D8CF6BC04D372EC287C52DB09240F9FEB4F487064AEC1F78926CC64C73ECCD; druhy preklad 0 chyb/varovani. DOTTEST24 je bajtove shodny s originalem, modely A1/A2 a DOTTEST25-27 prosly. TAP prodleva overena take v nativnim Browseru, bez zmeny RC. Puvodni experimentalni NEX soubory a uzivatelsky sara.cfg zustavaji lokalni. Dalsi krok: push next-dot pouze na vyslovny pokyn, finalni HW test Q/V/upload/CFG.
+
+## 20. 12. 2026: Release kandidat, priprava commitu vetve next-dot
+
+Milan potvrdil, ze 4s prodleva pred TAP je i pri nahrani stejne hry z nativniho Browseru NextZXOS. Vznika po zmizeni Sary; kod nemenime. Schvaleno ulozit kandidata jako commit s popisem zmen od 0730049. Dodavany build/sarah je binarne shodny s HW overenym build/saraha22.dot. Do commitu patri DOT zdroje, podminene zmeny sdileneho jadra, reference/testy, dokumentace a canonical build/sarah; stare experimentalni NEX zmeny, sara.cfg a lokalni vysledky zustavaji mimo commit. Dalsi krok: overit reprodukovatelne sestaveni a commit; push pouze pokud Milan vyzada.
+
+## 20. 12. 2026: SARAH DOT A2.2 - vsechny ctyri formaty na HW funkcni
+
+Milan potvrdil build/saraha22.dot na realnem Nextu: TAP se spusti (pred startem cca 4 s), SNA/Z80 snapshoty i NEX funguji. Jedna binarka SARAH DOT je uspesna; mechanismus RST #20 overen take v cele aplikaci. Pri startu se ukoncuje FTP (QUIT a AT+CIPCLOSE=5), u TAP navic vytvari/nacita maly autostart BASIC. Pricinu 4 s z HW zatim neurcujeme, neni treba zasahovat do funkcniho loaderu. Diskutovano, ze dalsi spousteni stazenych DOT souboru lze pozdeji doplnit pres nativni M_EXECCMD po RST #20; nyni odlozit. Dalsi krok: zachovat A2.2, overit Q/Browser po poslednich zmenach, pripadne opakovany TAP a zda pomocny BAS zmizel. Commit/push pouze na pokyn Milana.
+
+## 20. 12. 2026: SARAH DOT A2.2 - integrace overeneho RST #20
+
+Milan potvrdil DOTTEST27 T (Amaurote), S i Z pres BASIC na HW. D (prime M_TAPEIN/M_AUTOLOAD) skoncil Nonsense in BASIC 2:9, muze byt 48K rezim; D se nepouziva. DOTTEST26 predtim potvrdil S i N, tedy native IDE_SNAPLOAD po opusteni DOT. Nova build/saraha22.dot (shodna build/sarah, 49152 B, 09:40:34, SHA256 31D8CF6BC04D372EC287C52DB09240F9FEB4F487064AEC1F78926CC64C73ECCD) pouziva v next_dot_launch.asm po FTP cleanupu, obnoveni mapy a uvolneni vsech bank uzavreni vlastniho DOT handle, skutečný ERR_SP, BC_SPACES a RST #20. TAP: relativni skutecne jmeno, generovany +3DOS BASIC s autostartem, vyhradne vytvoreny SARA00.BAS az SARA99.BAS dle kolizi, pridan dokumentovany ERASE radek 5 pro samo odstraneni pomocnika (tento krok jeste neoveren HW); pak puvodni radky 10/20 dot tapein/SPECTRUM LOAD. SNA/Z80: primy IDE_SNAPLOAD s FF terminatorem a raw +3DOS chybovym kodem. NEX: nativni nexload pres M_EXECCMD mimo DOT podle .run, HW jeste neoveren. Odstranena podminka prazdneho BASICu dle Milana. Q zachovava puvodni DOT RET. Resident DOT vcetne stacku 3196 B (proti A2.1 -1050 B); banka6 9122 B (-39 B), pevna aplikacni cast beze zmeny. Model A1 i A2 prosel vcetne obnovy mapy, uvolneni stranek, explicitniho close, RST20 pred spustenim, kolizi a chyb. A1 d5 SHA256 binarne shodne s HW overenym d5; izolovane sestavene BSDOS/ESXDOS/standardni NEX binarne shodne s HEAD. Preklad 0 chyb/varovani. Dalsi krok: Milan vlozi build/saraha22.dot na kartu, spusti ../saraha22.dot, ENTER na AMAUR128.TAP, SNA, Z80 a NEX, pote Q pri samostatnem startu. Pri chybe TAP zapsat presne hlaseni/line a zda zmizel SARA00.BAS. Bez commitu/pushe.
+
+## 19. 12. 2026: DOTTEST26 S i N uspesne na HW; TAP self-contained DOTTEST27
+
+Milan potvrdil oba S i N v DOTTEST26 na skutečnem Nextu, tedy i primy IDE_SNAPLOAD po RST #20 bez pomocneho BAS. T: File not found, BASIC zadny spousteci radek, následne potvrzeno, ze DT25T.BAS v aktualni slozce chybi. Neni to dosud dokaz selhani TAP mechanismu. Sestaven DOTTEST27.asm -> dottest27.dot (934 B, SHA256 589F481A1A21EDE20F275451DAEDB6A7223030181F6619707F5BA70E9BD3B109), T sam vytvori DT27T.BAS a po korektnim RST #20 vola M_AUTOLOAD mimo DOT, D zkusi prime M_TAPEIN/M_AUTOLOAD mimo DOT bez BAS. S/Z/B jsou dostupne stejnou cestou. Podminky ve zdroji DOTTEST25 zachovavaji originalni binarni SHA256. Model tests/dottest25.cjs --27 overil vytvoreni hlavicky, relokaci, exit pred loaderem, chyby i primy TAP; 0 chyb/varovani assembleru. Dalsi krok: vlozit dottest27.dot k AMAUR128.TAP, spustit ../dottest27.dot, nejdriv T a pote D. Jde o nezavisly test; Sara zatim beze zmen. Bez commitu/pushe.
+
+## 19. 12. 2026: DOTTEST25 autostart funguje, chyba pri prevzeti stroje; DOTTEST26
+
+Milan: T M_AUTOLOAD -> Bad file number 20:1; rucni RUN ihned po chybe stejnou TAP spusti. S Bad file number, ale spusteni stejneho DT25S.BAS primo z Browseru korektne spusti snapshot. Z (chybejici soubor) File not found. B prefix M_AUTOLOAD, zbytek nezachycen. Je potvrzeno, ze autostart BASIC programu funguje (T l.20), jeho obsah i herni soubory jsou funkcni, chyba se vyskytuje jen pri automatickem prechodu z DOT kontextu. V lokalnim oficialnim zdroji build/run-load.asm nalezen postup uzavreni vlastniho DOT handle, SP=(ERR_SP), BC_SPACES, kopie stubu, RST #20 s HL=start; provedeno v izolovanem DOTTEST26.asm, dottest26.dot (408 B, SHA256 49C53F6C99CD19F60F19D7097C64BD00B53B5845292A06CA57F20F07F502FA8C), bez uprav Sary. T/S/Z/B nactou jiz vytvorene DT25*.BAS, ale M_AUTOLOAD volaji mimo DOT; N vola IDE_SNAPLOAD mimo DOT. Chyby +3 API syrovym kodem. Model tests/dottest26.cjs overil relokaci, parametry, poradi exit/loader a chybove cesty; SjASMPlus 0 chyb/varovani. Dalsi krok: vlozit dottest26.dot do stejneho adresare jako DT25T.BAS/DT25S.BAS a hry; ../dottest26.dot, T a S, pokud S nepujde zkusit N. Bez commitu/pushe.
+
+## 19. 12. 2026: Prvni HW test DOTTEST25
+
+Milan: S -> Bad file number, T -> OPEN error 12 (hex #12 = 18, esx_eexist, DT25T.BAS uz existuje), Z -> File not found (GIHERO.Z80 ve slozce neni). Z nasvedcuje autostartu, zatim neni dolozen. Vyžadan vysledek B (PRINT) a LIST po chybe S. Dalsi krok: rozlisit chybu M_AUTOLOAD od chyby prikazu SPECTRUM. Pro opakovani T nejdrive smazat jen DT25T.BAS vytvoreny testem. Sara zatim beze zmen.
+
+## 19. 12. 2026: DOTTEST25 - dokumentovany diskovy M_AUTOLOAD
+
+Milan na realnem Nextu potvrdil, ze i original dottest24 skonci OK 0:1; relativni jmeno bez C:/ spusti hru az po rucnim RUN. Problem neni specificky pro obnovu kontextu Sary, referencni NEWPPC/NSPPC neprovadi autostart na tomto OS. Na zadost Milana sestaven samostatny DOTTEST25.asm -> dottest25.dot (789 B, SHA256 85D21F087038CE810D1589E5365FC9B73039DD87D35FADF047559A133EB37194), bez uprav Sary. Relativni cesty v aktualnim adresari. B = PRINT DOT25 AUTOSTART OK, T/S/Z stejne hry jako dottest24. F_OPEN #06 create-new, standardni +3DOS BASIC hlavicka 128 B s autostartem radku 10, F_WRITE, kontrola delky, F_CLOSE, M_AUTOLOAD #90 s HL jmeno a A=*. Vytvari DT25B/T/S/Z.BAS, existujici soubor neprepise, zamerne ponechava pro diagnostiku. Model tests/dottest25.cjs overil 4 hlavicky, obsah, checksum, poradi API a chyby; SjASMPlus 0 chyb/varovani. Dalsi krok: zkopirovat dottest25.dot do adresare s hrami, spustit ../dottest25.dot, B a pote T/S/Z (bez RUN); pokud opakovane, smazat jen prislusny testovaci BAS. Po vysledku rozhodnout o integraci. Bez commitu/pushe.
+
+## 19. 12. 2026: A2.1 automaticky start stale nefunguje na HW
+
+Milan potvrdil, ze A2.1 se chova stejne jako A2: vytvoreny BASIC lze spustit rucne, automaticky start chybi. Upresnil, ze Sara je samostatna aplikace, pri ENTER na hru neni potreba zachovavat predchozi BASIC program; Q ma dal pouzivat skutecny navratovy kontext. Dohodnuto zjednoduseni ochrany pri startu hry. Vyžadan referencni test originalu dottest24 na stejnem realnem Nextu po NEW; dosud byl autostart reference overen pouze v CSpectu. Podle vysledku odlisit chovani interpretu od chyby obnovy kontextu Sary. Lokalni API popisuje M_AUTOLOAD (#90) pro soubor BASIC na disku s autostartem, pokud referencni NEWPPC nefunguje. Zatim bez nove binarky, commitu/pushe.
+
+## 19. 12. 2026: A2 predava spravny BASIC, RUN rucne spusti TAP/SNA
+
+Milan potvrdil na HW z Browseru i NextBASICu, ze A2 ulozi spravny BASIC program a po rucnim RUN se TAP i SNA spusti, automaticky start zatim chybi. Rozdil oproti DOTTEST24: predtim instalace pred obnovou ulozenych registru. build/saraha21.dot 20:57:16 SHA256 60A0625B4CCBC7336725F2ADEE0764AFF643719D36FDB3557A09E66248A3B515 nyní nejdrive kompletne obnovi kontext, pak tail JP dot_install_program s presnym skutecnym vstupnim SP, konec HL=10, NEWPPC, NSPPC, XOR A, RET jako DOTTEST24. Model overil vstupni stack i sablony; preklad 0 chyb/varovani. Dalsi krok: z prazdneho NextBASICu ../saraha21.dot a ENTER na stejnou TAP/SNA bez RUN. Pokud stale selze, overit original dottest24 na stejnem realnem Nextu, protoze jeho autostart byl potvrzen jen v CSpectu. Bez commitu.
+
+## 19. 12. 2026: SARAH DOT A2 sestavena se spoustenim TAP/SNA/Z80/NEX
+
+- Milan na skutecnem Nextu potvrdil start d5, navrat Q z Browseru i NextBASICu a download, schvalil prechod k TAP a snapshotum a upozornil na NEX. A1 V/upload dalsi HW testy zatim nepotvrzeny. Funkcni d5 (E745C33C9DB5BB476B2EBD12E458E10CAC97AC54CAC5A134AA7E7E1E341F04AF) zachovana.
+- build/saraha2.dot (shodne build/sarah, 49152 B), 20:44:39 SHA256 BB60E8638881666CB4F7106AE6A78FF3FD91CE4837961D118CA5C484A1BA0345. Preklad --zxnext -Ddot_a2 --sym=build/dot-a2.sym --lst=build/dot-a2.lst assembly_next_dot.asm, 0 chyb/varovani (build/dot-a2-build.log). Jen jeden soubor pro beh.
+- next_dot_launch.asm v rezidentnim DOT: ENTER po uspesnem downloadu overi PROG=VARS, skutecny drive/CWD (F_GETCWD), exp_name a existenci F_STAT. TAP: tokenizovane 10 .tapein s absolutni cestou a 20 SPECTRUM LOAD. SNAP: 10 SPECTRUM s absolutni cestou. NEX: .nexload s aktualnim lokalnim jmenem bez uvozovek, limit 127 a kontrola default drive. Cesty max255 ASCII, zakazane ridici znaky, uvozovky/wildcards, neplatna cesta. Pri neprázdnem BASICu nebo chybe ulozeni nachysta hlasku v GUI a odmitne automaticky start. Po uspechu se dot_finish_launch dostane k osvedcenemu DOTTEST24 MAKE_ROOM az po FTP cleanup, uzavreni handlu, obnoveni mapy a uvolneni vsech vlastnich stranek, na skutecnem ulozenem BASIC SP. Znovu overuje prazdny program. NEX legacy M_EXECCMD ani M_AUTOLOAD/IDE_SNAPLOAD z NEX nepouziva.
+- Oproti prvni A1 pevna cast +10 B (19302 B, rezerva 4442 B), banka6 9161 B, rezidentni DOT vcetne bufferu/stacku 4246 B. Sestava bez -Ddot_a2 ponechava A1. Model tests/next_dot_a1.cjs --a2 prosel vcetne sablon 4 formatu, kolizi a mezer, neplatnych/ dlouhych cest, chybejiciho souboru, neprázdneho BASICu, obnovene mapy pred MAKE_ROOM a simulovane chyby nedostatku pameti. Model A1 take prosel. Vsechny tri standardni buildy znovu binarne shodne s HEAD.
+- Dalsi krok: Milan vlozi build/saraha2.dot do C:/TESTWIFI, z prazdneho NextBASICu ../saraha2.dot (nebo z Browseru). Prvni ENTER na PAGECHK.TAP, pak AMAUR128.TAP, wolf2004level2-KM.sna, GIHERO.Z80 a NEX. Zapsat presne projevy/chyby, HW jeste nepotvrzeno. Pri testu neprázdneho BASICu ma automaticky start odmitnout a soubor ponechat ulozeny. Q normalne. Zadne commit/push.
+
+## 19. 12. 2026: Q z NextBASICu potvrzen na HW
+
+Milan ma build/sarahd5 na karte jako C:/TESTWIFI/sarahd5.dot, nikoliv C:/DOT/sarahd5. Browser start a navrat Q potvrzen; v NextBASICu z aktualniho TESTWIFI funguje ../sarahd5.dot a Q vraci do NextBASICu. M_GETHANDLE pada v CSpectu, na HW spusteni z prejmenovane cesty doklada funkcni nacteni payloadu; explicitni fallback cesta zde neodpovida instalaci. Dalsi krok: opakovany start/Q a zachovani testovaciho BASIC programu/promenne; potom G/K/V a FTP. Zda cekani na klavesu je v BASICu neupresneno. Bez zmeny binarky, commit/push ani A2.
+
+## 19. 12. 2026: Q z DOT na HW vraci do Browseru
+
+Milan spustil d5 z Browseru a Q po dalsim stisku klavesy vraci do Browseru. Normalni Q cesta next_exit -> dot_finish -> dot_return neobsahuje akey. Pravdepodobne systemove pozastaveni po DOT akci Browseru; overit z NextBASICu primo .sarahd5 (pripadne .sarahd5.dot dle skutecneho jmena v C:/DOT). Zjistit zda ceka i zde a pripadny text promptu. Mistni browser.cfg DOT:../|; dokumentovano : navrat do menu, < Browser, ; BASIC. Zatim bez zmeny programu nebo systemove konfigurace.
+
+## 19. 12. 2026: SARAH DOT d5 se na skutecnem Nextu spustila
+
+Milan potvrdil uspesny start .sarahd5 na HW; stejna binarka v CSpectu padala 6/05. Konkretni cesta M_GETHANDLE/fallback na HW neni znama. Dalsi postup: Q do NextBASICu, 3 opakovane starty/Q, zachovani radku testovaciho BASICu a promenne LET a=12345, G/K, V+SPACE, FTP login/LIST, download a upload malych souboru, Q pri aktivni relaci. A2 zustava odlozena. Zadna zmena binarky, commit ani push.
+
+## 19. 12. 2026: Prace prerusena do testu doma
+
+Milan jde spat. Dalsi krok je test presne build/sarahd5 (49152 B, 00:16:50, SHA256 E745C33C9DB5BB476B2EBD12E458E10CAC97AC54CAC5A134AA7E7E1E341F04AF) na skutecnem Nextu, C:/DOT/sarahd5 a .sarahd5. V CSpectu stale stage 6 code 05. Jestli se rozbehne, overit Q, opakovany start, zachovani BASICu a FTP. Pokud chyba, zaznamenat celou hlasku. Browser.cfg v mistni distribuci obsahuje DOT:../|; po dokonceni A1 lze podporit spusteni souboru sarah.dot z Browseru. Zatim netestovat prejmenovane diagnosticke binarky, fallback je vazany na nazev. Zadny commit/push ani dalsi experiment dnes.
+
+## 19. 12. 2026: d5 opakovane 6/05, presun testu na skutecny Next
+
+CSpect lokalne 2.19.6.0 (2024). Ani M_GETHANDLE, ani otevreni explicitni cesty v bezne RAM zatim neuspech. Uzivatel navrhuje test na HW; dalsi krok: stejne build/sarahd5 z 00:16:50 do C:/DOT a .sarahd5 na skutecnem Nextu, porovnat fazi/chybu. Zatim bez dalsi upravy binarky.
+
+## 19. 12. 2026: stage 6 code 05
+
+Explicitni F_OPEN na d4 vraci soubor nenalezen. d5 predava HL i IX=#4000 a A=* s explicitni cestou C:/DOT/sarahd5 (docasne zalohuje a obnovi dotcenou VRAM), canonical C:/DOT/sarah. Obe sestavy a model prosly. build/sarahd5 00:16:50. Dalsi krok: spustit .sarahd5 a zaznamenat hlasku. Bez commitu.
+
+## 19. 12. 2026: stage 6 code 07 pri fallbacku
+
+Screenshot potvrzuje 6/07, muze byt vlastni validace BC nebo F_OPEN invalid filename. Vynechano parsovani BC, canonical build/sarah otevre explicitne C:/DOT/sarah, specialni build/sarahd4 (00:14:54, -Ddot_diag4) C:/DOT/sarahd4. Obe sestavy a model prosly. Dalsi krok: zkopirovat sarahd4 do C:/DOT a spustit .sarahd4. Bez commitu.
+
+## 19. 12. 2026: Opakovane stage 6 code 01, fallback F_OPEN/F_SEEK
+
+Presun M_GETHANDLE nepomohl. build/sarahd3 (shodne build/sarah), 00:12:54, pri chybe #8D pouzije dokumentovany vstupni BC (jednoduchy nazev do 8 znaku), otevre C:/DOT/<nazev> pres #9A a #9F nastavi offset 8192; vlastni handle zavre po payloadu nebo pri chybe. Stage 6 open, stage 9 seek. Preklad i model fallbacku/chyby prosly. Dalsi krok: spustit .sarahd3 z DOT, zaznamenat hlasku. Bez commitu.
+
+## 19. 12. 2026: Stage 6 code 01
+
+HW screenshot potvrzuje stage 6 code 01. M_GETHANDLE presunut pred IDE_BANK a pred zmenu SP, Carry pred volanim vynulovan. Code 01 muze byt i handle 1 pri zachovanem Carry, zatim nepotvrzeno. build/sarahd2 (shodne build/sarah), 00:10:29, preklad i model prosly. Dalsi krok: spustit .sarahd2, zaznamenat hlasku nebo start GUI.
+
+## 19. 12. 2026: Stejne stare hlaseni po vymene
+
+Binarka build/sarah 00:04:35 prokazatelne obsahuje pouze Sarah A1 stage, bez Sarah DOT A1 error. Vytvorena bajtove shodna kopie build/sarahd pro odlisnou cestu v C:/DOT. Dalsi krok: vlozit pri vypnutem emulatoru, spustit .sarahd, precist presny stage/code. Bez dalsi zmeny kodu.
+
+## 19. 12. 2026: Prvni HW test DOT A1 vraci vlastni chybu init
+
+Uzivatel hlasi Sarah DOT A1 error, 0:1. Interpret nasel DOT a vratil se po chybe. Pricina zatim nezjistena. build/sarah z 00:04:35, SHA256 66A1C0D31C659B47A8DD44414F3BBB1956841D62AB0EEE0E90F6E17C1D626BCE, doplnen vystup Sarah A1 stage N code XX: 1 DOSVERSION, 2 MMU2, 3 port Layer2, 4 display reg69, 5 IDE_BANK, 6 M_GETHANDLE, 7 F_READ, 8 kratke cteni. Model prosel, preklad 0 chyb/varovani. Dalsi krok: uzivatel vymeni soubor a posle presnou hlasku. Bez commitu.
+
+## 18. 12. 2026: SARAH DOT A1 sestavena, ceka na test Milana
+
+- Vetev next-dot, baseline 07300495, user zmeny NEX/CFG zachovany. Zadny commit ani push.
+- build/sarah 49152 B, SHA256 73EA11F63F85D95DA8E628567F0FE8A8E0970D31BB3771DEC2F50543845794DD. Sestaveni assembly_next_dot.asm --zxnext 0 chyb/varovani. Mapa a testovaci postup v SARAH_DOT_A1.md. Rezidentni DOT 1632 B vcetne stacku, pevne jadro 19292 B, rezerva 4452 B, banka6 9066 B, volna 7318 B.
+- DOTTEST24 rekonstrukce shodna s dottest24 (364 B, FC bez rozdilu). M_GETHANDLE pro payload, IDE_BANK 16 samostatnych stranek, residentni DOT HL diskove mosty, evidence vlastnich handlu, V pres M_P3DOS a puvodni mapu, Q pres skutechny SP, pokus QUIT/CIPCLOSE, obnova obrazovky, MMU, rychlosti a uvolneni. TAP/SNA/Z80/NEX ENTER jen ulozi a oznami vypnute spousteni. Experimenty NEX v DOT nepritomny.
+- Model tests/next_dot_a1.cjs prosel (nesousedici banky, castecnou alokaci, chybu handle/cteni/kratke cteni, Browser a obnovu puvodni RAM/obrazovky, vlastnictvi handlu). Standardni BSDOS, ESXDOS, Next NEX v izolovanem buildu binarne shodne s HEAD.
+- Dalsi krok: Milan zkopiruje build/sarah do C:/DOT/sarah na kopii SD obrazu, v CSpect NextBASIC .sarah, Q, opakovani a zachovani programu/promennych, potom GUI/FTP a KS3. Skutecny ROM/FTP beh dosud neoveren. STOP po A1, zadna integrace TAP/SNA/Z80 do potvrzeni.
+
+## 18. 12. 2026: Next DOT - audit A1, implementace zatim nedokoncena
+
+- Vytvorena vetev next-dot z 07300495d60ef36f878bb5eaa23fef31f4a26ace (spolecne jadro novsi nez 00441a0, vcetne oprav zalozek a statistik). Zachovany lokalni zmeny NEX experimentu, sara.cfg i vsechny nesledovane soubory. Zadny push ani commit.
+- DOTTEST24.asm bez DEVICE nelze sestavit SjASMPlus 1.20.3 (SAVEBIN vyzaduje emulaci). V build/DOTTEST24-rebuild.asm je kopie s uvodni DEVICE ZXSPECTRUM48. Sestaveni 0 chyb/varovani, fc.exe /b dottest24 dottest24-rebuilt: no differences encountered. Oba 364 B, SHA256 0F856C2C52BF12FBA819B83F9ED3F35B1F5BDE6C3165D14A13B87A2D5CD7484F. Originaly zachovany.
+- Lokalni dokumentace build/NextZXOS_and_esxDOS_APIs.pdf a odpovidajici next-api.odt, NextZXOS 2.08. DOT muze mit rezidentni kod v #2000-#3FFF, payload za offsetem 8192 se cte pres M_GETHANDLE/F_READ. IDE_BANK #01BD pres M_P3DOS alokuje/uvolnuje jednotlive 8KB stranky. V DOT kontextu se adresy esxDOS predavaji v HL misto IX. RST #20 ukonci DOT kontext, jak upozornuje dokumentace; aplikace vyzadujici navrat bez resetu musi mit bezpecnou navratovou strategii. Pro A1 navrh ponechat DOT aktivni, s vlastni rezidentni trampolinou a ulozenym skutecnym vstupnim SP.
+- Nutna uprava adapteru: soucasny next_platform mapuje logicke banky natvrdo. SARA bezi od #6000, stack #BFC0 a adresar/buffer/program bank6 v #C000. Pro DOT potrebuje 3+12 alokovanych 8KB stranek (logicke 0,1,3,4,6,7), zalohu obrazovky (dalsi 8KB, pokud zachovavame fyzickou RAM5). Skutecne ID evidovat po jednotlivych strankach, nikoli predpokladat sousedni dvojice. Soucasny IDE_BROWSER primo CALL #01BA v next_browser_direct.asm nelze prevzit do aktivniho DOT kontextu; dokumentovane M_P3DOS C=7 a vlastni navratovy most. Zkontrolovat F_OPEN/F_READ/F_WRITE/F_STAT/F_FSTAT/F_UNLINK/F_RENAME v disk_operations_esxdos.asm, cfg_esxdos_bank.asm, cfg_write_bank.asm, next_filename_bank.asm, text_viewer_io.asm.
+- Kriticka cast zatim nevyresena: bezpecny prechod mezi aplikacnim mapovanim a skutecnym kontextem NextBASICu pri OS volanich (stack, MMU, systemove promenne, data v bank6). Dokumentace potvrzuje odlisne ABI a omezeni, ale stavajici adapter toto neumi. Nesmime pouzit stare NEX experimenty ani tvrdit, ze pouhy wrapper pro HL nebo RST #20 zajisti zachovani BASICu.
+- Dalsi krok: dokoncit rezidentni DOT trampoline, alokacni/payload loader s rollbackem, dokumentovane diskove mosty s kontrolou mapovani a uzavirani handlu, Q/FTP cleanup a restore kontextu. Potom build a test A1. Zadny soubor sarah zatim nevytvoren, A1 nebyla dokoncena. TAP/SNA/Z80 A2 zatim neresit.
+
+## 16. 12. 2026: PAGECHK ze Sary zelena na Nextu
+
+Uzivatel potvrdil zelenou PAGECHK.TAP po nasazeni build/SARA128.NEX 15:23:12. BASIC, LOAD CODE a prepnuti bank 0/1 prosly. Zaloha build/verified-pagechk-3F020972/SARA128.NEX SHA256 3F02097219B393C1DB33328628D9D58D1C6C220FB997E0C3D44F2CDDE4E3F037. Dalsi krok: stejnou sestavou ENTER bez M na AMAUR128.TAP. Rezim USR 0 ani kompatibilitu hry zatim nelze ze zelene vyvodit. Bez commitu.
+
+## 16. 12. 2026: Primy TAP v samostatnem NEXu
+
+Po navrhu kolegy overeno M_TAPEIN + M_AUTOLOAD v API 2.08. Puvodni next_launch_io.asm uz kombinaci mel. Nova build/SARA128.NEX 15:23:12 pri ENTER po stazeni ukonci aktivni FTP, obnovi OS, pouzije aktualni disk * a exp_name. Pri chybe TAPEIN A=xx nebo AUTOLOAD A=xx. Podrzeni M na konci downloadu zachova puvodni experimentalni menu. Model --single prosel vcetne simulace obou chyb. Dalsi krok: ENTER bez M na PAGECHK.TAP a pak AMAUR128.TAP, zjistit barvy a hlaseni. Snapshoty odlozene. Bez commitu.
+
+## 16. 12. 2026: Snapshoty odlozeny na prani Milana, dalsi tema TAP
+
+- HW NextZXOS 2.08: stejny stazeny SNA z Browseru fungoval, drive fungoval i SNA/Z80 pri startu Sary pres BASIC. U samostatneho NEX selhava prime IDE_SNAPLOAD i skutecny DOT .run (uzivatel potvrdil i sestavu 15:06:51). Izolovany SNA_PROBE bez FTP drive hlasil stejnou chybu.
+- Sestavy 15:09:40 i 15:13:39: azurove bliknuti pred RST 8 / #94, pak cerny border a Bad file number. Ani SNAP C=x A=xx, ani BASIC ERR=xx pres vlastni ERR_SP se neobjevily. Skutecne A a Carry nezname, nelze tvrdit, ze A=1D nebo 0D. Model fdfm1 zavira soubor jednou. Pricinu jsme neprokazali.
+- Posledni lokalni build/SARA128.NEX 15:20:34 ma NAVIC neovereny test pri drzeni 1 pri startu pred diskovymi operacemi Sary a FTP. IDE_SNAPLOAD zkusi SRNO7F3A.SNA, pri neexistujicim souboru cekame SNAP C=0 A=17 hex (rc_nofile). Prosel jen model. Uzivatel nyni test delat nechce. Pred vydanim odstranit diagnostiku a neoznacovat snapy za funkcni. Bez noveho commitu, lokalni sara.cfg zachovat.
+- Dalsi krok: vyckat na postup spousteni TAP od kolegy, potom jej porovnat s NextZXOS 2.08 a dosavadnim kodem. Drzet jediny NEX, funkcni spousteni NEX a Browser V. Snapshoty dal neresit do nove domluvy.
+
+## 16. 12. 2026: Azurova, cerna, Bad file number bez vypisu A/C
+
+Na HW se neukazal navrat z M_P3DOS. Nova build/SARA128.NEX 15:13:39 pridava ramec ERR_SP na #BFBE a BASIC ERR=xx pro chybu pres BASIC, SNAP C=x A=xx pri navratu API, okamzity cerveny border pro obe cesty. Model obou cest prosel. Dalsi krok: stejny snapshot na Nextu, zaznamenat hlasku a border. Bez commitu.
+
+## 16. 12. 2026: Rozbor Carry a F_CLOSE, prima diagnostika A/C
+
+Navrh kolegy overen proti API 2.08. Model fdfm1 vola F_CLOSE jednou, pri CY smeruje na error_handler C=15. Drivejsi IDE_SNAPLOAD netlumocil chyby esxDOS. Jen build/SARA128.NEX 15:09:40 nyni opet primo #94/#00FD misto .run, azurovy okraj pred vstupem, po navratu cerveny + SNAP C=x A=xx. Simulace 1D/NC, 0D/C a 00/NC prosly. Dalsi krok: precist skutecny vystup na HW a porovnat stejnou kopii SNA z Browseru. Bez commitu.
+
+## 16. 12. 2026: BAD FILE NUMBER i pri IDE_SNAPLOAD, test skutecneho .run
+
+V binarce 13:40:57 overeno HL=BB89, FF, EXX, DE=00FD, C=7, IM1/EI, RST8/94 dle zaslaneho navrhu. HW Bad file number. Nova jednosouborova build/SARA128.NEX 15:06:51 predava SNA/Z80 pres M_EXECCMD run s uvozovkami, explicitne MMU2=10 a Layer2 off. Nad 63 B pouze ulozi (run.c name[64]). Test --single overil predani i RUN RETURN=1B v modelu. Dalsi krok: HW ENTER wolf2004level2-KM.sna, sledovat vypis .run ci kod. Bez commitu.
+
+## 16. 12. 2026: Samostatny NEX s IDE_SNAPLOAD
+
+Jen build/SARA128.NEX 13:40:57 (49664 B), zadna nova BAS dvojice. ENTER Z80/SNA po stazeni vola #00FD pres M_P3DOS C=7, jmeno s FF, obnovene sysvars a mapovani, NextReg 08 bit7. SP v RAM2, M_P3DOS se stara o TSTACK. Pri chybe SNAPLOAD ERROR=xx, pak reset. Preklad 0 chyb, model tests/next_tap_menu.cjs --single prosel vcetne simulovane chyby 1B. Dalsi krok: HW ENTER wolf2004level2-KM.sna a Z80, overit start ci kod. TAP stale nedoreseno. Bez commitu.
+
+## 16. 12. 2026: Overeni Shrekova tipu .run a .tapein
+
+Oficialni 2.08 revize 7224b604 dot/RUN v1.4 a dot/TAPEIN v1.1 overeny v build plus zdroje z88dk run-load.c a run-load.asm. TAP se pouze pripoji, v NextBASICu nasleduje LOAD t: a LOAD prazdneho jmena bez nabidky rezimu. Snapy SNA/Z80 pouzivaji IDE_SNAPLOAD 00FD pres M_P3DOS C=7, HL' jmeno s FF, .run obnovuje SP z ERR_SP a odemyka 7FFD. IDE_BASIC naopak C=0, SP mezi STKEND a RAMTOP. Kontrola Sary: obnovuje 5B00-5FFF a MMU3, nastavi ROM3 a RAM0 pred M_P3DOS, samostatny NEX vytvari vlastni ERR_SP. Dalsi krok: izolovane overit nativni SNAPLOAD, pro TAP zachovat volbu USR0, proverit stav BASICu. Bez zmeny programu.
+
+## 16. 12. 2026: BAS nabehl, N Statement lost po ENTER pred nabidkou
+
+Dvojice 13:16 startuje, chyba po volbe PAGECHK jeste pred menu. Nova build/SARAMENU.NEX 13:31:54 pouziva dve volani M_P3DOS, chrani druhou radku v MMU46 a zachyti vysledek L/R misto RET do nahrazeneho BASICu. BAS staci ponechat, samostatny NEX nezmenen. Oba modely prosly. Dalsi krok: vymenit SARAMENU.NEX, spustit pres BAS a overit PAGECHK, pripadne precist radek L/R. Bez commitu.
+
+## 16. 12. 2026: N Statement lost hned po startu BAS
+
+Uzivatel upresnil chybu pred startem Sary. Dvojice build/SARA128.BAS + build/SARAMENU.NEX 13:16:48 ma samostatny CLEAR, Loading SARAMENU.NEX a Starting Sarah, predani TAP na 4000 jako pri puvodnim uspechu. Model overil delky radku a predani, samostatny SARA128.NEX binarne nezmenen. Dalsi krok: spustit novou dvojici po resetu, zapsat posledni text a cislo radku nebo vyzkouset PAGECHK pres 0. Bez commitu.
+
+## 16. 12. 2026: Browser USR0 potvrzen, samostatna Sara R 0B FFFE
+
+PAGECHK.TAP pres SS+ENTER a 0 v Browseru zelena. Samostatny NEX 13:07:26 hlasi R 0B FFFE. Obe sestavy predavaji shodnou sablonu na BB89, overeno v binarkach i modelech. Dalsi krok: spustit SARA128.BAS vedle SARAMENU.NEX z 13:07:26, zkusit PAGECHK a 0, sledovat i zda se objevila nabidka. Bez zmeny binarek.
+
+## 16. 12. 2026: PAGECHK v Browseru zelena, srovnani vstupu
+
+Stejna stazena kopie PAGECHK.TAP v Browseru zelena. Obe sestavy z 13:07:26 nyni volaji M_P3DOS s radkou na BB89 bez zapisu do VRAM, testy prosly. Dalsi krok: build/SARA128.NEX -> PAGECHK pres ENTER a 0. Pokud selze, porovnat s build/SARA128.BAS + build/SARAMENU.NEX (spustit BAS) se stejnou volbou. Rozdil zustava v kontextu BASICu a SP. Bez commitu.
+
+## 16. 12. 2026: PAGECHK ze Sary zustava bily
+
+HW bila plocha, dole tri radky atributu, nahore nekolik cernych atributu a pixely. Bez potvrzeni BASICu, zadny zaver o strankovani. Zkontrolovany bloky TAP i autostart na radku 10. Dalsi krok: stejnou stazenou kopii PAGECHK.TAP po resetu otevrit v nativnim Browseru SS+ENTER a 0. Podle vysledku odlisit samotnou TAP od predani ze Sary. Aktualni NEX zatim nemenit.
+
+## 16. 12. 2026: PreserveNextRegs nepomohlo, test PAGECHK
+
+HW stale bila po vyberu. Prepinac vracen, build/SARA128.NEX binarne stejny jako pred experimentem. tests/tap_paging.asm generuje build/PAGECHK.TAP. Dalsi krok: z FTP ENTER a 0 v Sare, porovnat s nativnim Browserem. Azurovy border = BASIC, zelena = CODE a strankovani, cervena = CODE bez prepnuti bank, bila = bez potvrzeni startu BASICu. Bez commitu.
+
+## 16. 12. 2026: Bila obrazovka po vyberu stroje
+
+Na HW nabidka funguje, po volbe bila obrazovka. USR0.BIN 2.08 nastavuje bily okraj pred LOAD. Testovaci build/SARA128.NEX se od predchoziho build/before-preserve.nex lisi jen offsetem 134 (PreserveNextRegs 0 na 1), porovnano binarne. Model obou sestav prosel. Dalsi krok: po restartu zopakovat stejnou TAP a volbu, zaznamenat napis/pruhy nebo start hry. Zmena je experiment, ne potvrzena oprava. Bez commitu.
+
+## 16. 12. 2026: L 0B FFFE, overeni proti oficialnimu NextZXOS 2.08
+
+Z GitLab thesmog358/tbblue master stazeno build/NextZXOS_and_esxDOS_APIs.pdf a next-api.odt (text uvadi 2.08). Revize 7224b604 browser.cfg a build/tapload208.bas potvrzuji adj=1, GOTO 1 a vlastni tapein na radku 750. Stary obraz CSpect nepouzivat jako referenci. Samostatny build/SARA128.NEX nyni jedna radka z 4000 pres M_P3DOS jako funkcni dvojice, SP FF50 nad usr0.bin, bez druheho mountu a bez CLEAR uvnitr IDE_BASIC. Oba modely prosly. Dalsi krok: HW ENTER na AMAUR128.TAP, 0, sledovat start a navrat. Zatim bez commitu.
+
+## 16. 12. 2026: 0B FFFE po CLEAR
+
+Prvni radek CLEAR + LOAD byl primo ve VRAM, kterou muze CLEAR smazat. Novy build/SARA128.NEX ho cte z pevne RAM2 (.prefix), druhou radku chrani stranka 46. Oba modely prosly i se smazanim obrazovky pred docitanim LOAD. HW nepotvrzeno. Dalsi krok: zjistit pismeno pred kodem a overit nabidku na Nextu, porovnat skutecny BROWSER.CFG a TAPLOAD.BAS po dodani.
+
+## 16. 12. 2026: Samotne M_TAPEIN nestacilo
+
+HW hlasi stejnou chybu. V build/SARA128.NEX doplnen CLEAR 65367 pred LOAD stejne jako v BAS loaderu a lokalnim CSpect BROWSER.CFG. Model obou variant prosel. Lokalni obraz ma GOTO 10, funkcni dvojice adj=1 a GOTO 1, proto zatim ponechano druhe. Dalsi krok: porovnat TAPLOAD.BAS a BROWSER.CFG ze skutecne karty po dodani do build, pripadne otestovat zmenu CLEAR. Bez commitu.
+
+## 16. 12. 2026: Pripojit TAP pred nabidkou stroje
+
+Po pushi 0730049 zjisteno v lokalnim CSpect TBBlue.img, ze NEXTZXOS/BROWSER.CFG vola .tapein pred tapload.bas. Samostatny build/SARA128.NEX ted vola M_TAPEIN B=0 s exp_name pred predanim rizeni. Model otestoval poradi, skutecne jmeno i chybu pripojeni pred smazanim obrazovky. Dvojice i NEX testy prosly. Dalsi krok na Nextu: po restartu ENTER na AMAUR128.TAP, 0 pro USR 0, overit start hry a pak jinou 48K TAP. Zatim bez noveho commitu.
+
 ## 16. 12. 2026: Test TAP skoncil FF FFFE, verze pro sdileni
 
 Na Nextu funguje V a spusteni NEXu. ENTER na TAP v samostatnem build/SARA128.NEX se vratil s FF FFFE bez spusteni hry. FF neni chyba BASICu. Dalsi krok po commitu a pushi: porovnat stav BASICu po vyberu stroje s funkcni dvojici BAS + NEX, ponechat spousteni NEX beze zmen. G/B/A overeno v modelu, HW nepotvrzeno.
