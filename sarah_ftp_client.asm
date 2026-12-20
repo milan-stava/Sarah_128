@@ -9833,7 +9833,7 @@ uploading_file	db "Uploading file... ",0
 press_b		db "Press B to cancel",0
 progress	db "Progress: ",0
 file_exist_txt	db "File exists. Overwrite/Append/New/aBbort?",0
-title		db "SARAH 128 2.0, ZX FTP client, Hood, "
+title		db "SARAH 128 2.0, ZX FTP client, Hood, 12/21-12/26, "
 wifi_type	db #55	;here will be either "M" for MB wifi, or "E" for el wifi, final result will be eg. MBSD, or MESX or EESX.
 
 ;/*	IFDEF mb03

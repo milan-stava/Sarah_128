@@ -1,3 +1,23 @@
+## 20. 12. 2026: SARAH 128 2.0 RC A2.8 - datum potvrzeno
+
+Milan spustil aktualni saraha28.dot a potvrdil datum 12/21-12/26 v nadpisu. Schvaleno commitnout a pushnout stejnou upravu pro BSDOS, ESXDOS i Next DOT; vsechny tri binarky aktualni, oddelene sestaveni a model prosly. SHA256 Next 005FA638BCFDC5DF9311385BFFBA5F807C8BC314E8698394761C44AB4F1A5669. Dalsi krok: release 2.0 po pripadnem poslednim CS+U testu, lokalni NEX experimenty a sara.cfg zachovat.
+
+## 20. 12. 2026: Pricina chybejiciho data - predchozi A2.7
+
+Milan potvrdil, ze spustil saraha27.dot. Datum je az v aktualni saraha28.dot, bajtove shodne build/SARA20NX.DOT a build/sarah. Vsechny tri lokalni aktualni binarky jej obsahuji. Dalsi krok: vyzkouset 28/SARA20NX, nikoliv starsi 27. Bez zmeny kodu.
+
+## 20. 12. 2026: Datum neni videt pri HW testu - provereny binarky
+
+Milan hlasi, ze datum v nadpisu porad neni. Byte kontrola aktualnich build/sarah, build/saraha28.dot, SARA_BSDOS_LOADER.tap, SARA_ESX_LOADER.tap obsahuje presne SARAH 128 2.0, ZX FTP client, Hood, 12/21-12/26, + platforma; saraha27.dot oproti tomu datum nema. Adresa title #8D01, wifi_type az #8D32, title_len 53 a centrovani 5. Zatim neni dolozeno, kterou binarku na karte Milan spustil. Pripravena identicka kopie build/SARA20NX.DOT (005FA638BCFDC5DF9311385BFFBA5F807C8BC314E8698394761C44AB4F1A5669) pro snadnou identifikaci. Dalsi krok: rozlisit skutecne spustenou verzi a presny viditelny nadpis; pro .sarah vymenit C:/DOT/sarah. Zatim zadna dalsi zmena kodu/commitu/pushe.
+
+## 20. 12. 2026: SARAH 128 2.0 - datum v nadpisu A2.8
+
+Milan chce zachovat kratke datum od zacatku vyvoje do soucasnosti. Vsechny tri buildy maji vystredeny nadpis SARAH 128 2.0, ZX FTP client, Hood, 12/21-12/26, + platforma (53 znaku, sloupec 5), identicky podtrzeni. V koreni projektu aktualni SARA_BSDOS_LOADER.tap a SARA_ESX_LOADER.tap, Next build/saraha28.dot (shodna build/sarah, 49152 B, 21:09:51, SHA256 005FA638BCFDC5DF9311385BFFBA5F807C8BC314E8698394761C44AB4F1A5669). +13 B text, preklad 0 chyb/varovani, model DOT vcetne nadpisu prosel. Predchozi A2.7 pushnut a6db29c, A2.8 zatim lokalne. Dalsi krok: vizualni kontrola a CS+U, pripadne commit/push a release.
+
+## 20. 12. 2026: SARAH 128 2.0 RC A2.7 pushnut, Milan odchazi
+
+Commit a6db29cf1397546a519cd93443581ee0bd76374d s poslednimi opravami a centovanym nadpisem 2.0 je uspesne na origin/next-dot. HEAD a remote ref shodne. Otestovany build/sarah (saraha27.dot), SARA_BSDOS_LOADER.tap, SARA_ESX_LOADER.tap jsou v commitu; aktualizacni server zatim beze zmeny. Nove centrovani a CS+U prosly modelem, cekaji na posledni HW overeni. Dalsi krok po navratu: test CS+U se skutecnym .DOT, opticka kontrola nadpisu, pripadne vydat release 2.0. Instalace C:/DOT/sarah, C:/SARAH/SARA.CFG a SARA.HLP, FW 3.0.6 kompatibilni. Lokalni NEX experimenty a sara.cfg zachovany.
+
 ## 20. 12. 2026: SARAH 128 2.0 - RC A2.7 k vydani
 
 Milan potvrdil opravu SCR v A2.6 na realnem Nextu, schvalil commit/push a pozadal pred odchodem sjednotit nadpis na verzi 2.0 a vycentrovat. Nadpis SARAH 128 2.0, ZX FTP client, Hood, + platforma ma 40 znaku a zacina na sloupci 12, podtrzeni stejne. Sestaveny SARA_BSDOS_LOADER.tap, SARA_ESX_LOADER.tap, build/sarah (saraha27.dot, 49152 B, 20:22:05, SHA256 9AAA62AE5747CD662972C4E0BD3CB60503154E8AB5A14E01103570E0056994D6). Vsechny preklady 0 chyb/varovani; oddelene sestaveni shodne; model overil nadpis, 312 SCR kontrol pro kazdou platformu a vsechny DOT testy. Do tohoto commitu zahrnout zmeny od dfc4fca: V Browser, CS+U .DOT, SCR, nadpis 2.0, dokumentace instalace a FW 3.0.6, tri binarky. Stare NEX experimenty a sara.cfg ponechat lokalne. Dalsi krok: vyzkouset vzhled nadpisu, CS+U s realnym DOT na update serveru (server dosud nemenime), pote release.

@@ -302,11 +302,11 @@ if(a2){
             if(pc===sym['vdot.cls_9_lines'])return {ret:true};
             if(pc===sym['vdot.PRINTHL']){
                 assert.equal(r.de,sym['vdot.title']);
-                assert.equal(r.hl,(64-sym['vdot.title_len'])/2);
+                assert.equal(r.hl,Math.floor((64-sym['vdot.title_len'])/2));
                 return {ret:true};
             }
             if(pc===sym['vdot.CHAR']){
-                if(!underlines)assert.equal(r.hl,0x100+(64-sym['vdot.title_len'])/2);
+                if(!underlines)assert.equal(r.hl,0x100+Math.floor((64-sym['vdot.title_len'])/2));
                 assert.equal(r.a,34);
                 underlines++;
                 return {ret:true};
@@ -315,7 +315,7 @@ if(a2){
         cpu.m.set(bin.subarray(8192,32768),0x6000);
         cpu.m[sym['vdot.wifi_type']]=78;
         const title=Buffer.from(cpu.m.slice(sym['vdot.title'],sym['vdot.title']+sym['vdot.title_len'])).toString();
-        assert.equal(title,'SARAH 128 2.0, ZX FTP client, Hood, NEXT');
+        assert.equal(title,'SARAH 128 2.0, ZX FTP client, Hood, 12/21-12/26, NEXT');
         cpu.call(sym['vdot.print_title']);
         assert.equal(underlines,title.length);
     }

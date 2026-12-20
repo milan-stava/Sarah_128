@@ -1,8 +1,8 @@
-# SARAH 128 DOT – release kandidát 2.0 (sestavení A2.7)
+# SARAH 128 DOT – release kandidát 2.0 (sestavení A2.8)
 
 ## Stav k 20. 12. 2026
 
-Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `9AAA62AE5747CD662972C4E0BD3CB60503154E8AB5A14E01103570E0056994D6`.
+Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `005FA638BCFDC5DF9311385BFFBA5F807C8BC314E8698394761C44AB4F1A5669`.
 
 Zkopírujte ho do `C:/DOT/sarah` a v NextBASICu spusťte `.sarah`. Pro spuštění z Browseru může mít kopie příponu `.DOT`. Ve zvoleném místním adresáři používejte `SARA.CFG` a `SARA.HLP` jako dosud.
 
@@ -20,6 +20,7 @@ node tests/next_dot_a1.cjs --a2
 - Help, CFG a záložky již také prošly testy na skutečném Nextu. A2.5 upravuje ruční aktualizace CS+U pro formát `.DOT` ve třetím řádku manifestu. Výběr názvu a validace přípony jsou ověřeny modelovým testem.
 - A2.6 opravuje prohlížení SCR ve společném jádře BSDOS, esxDOS a Next. Po dobu stahování a zobrazování obrázku jsou vypnuty výpisy, posun FTP hlášení i zásah indikátoru Wi-Fi do obrazovky. Modelový test ověřil všechny přijaté obrazové bajty (6144 i 6912) ve všech třech sestaveních. Oprava SCR je potvrzena na skutečném Nextu.
 - A2.7 sjednocuje název vydání na SARAH 128 2.0 ve všech třech sestaveních. Nadpis i podtržení jsou vystředěné na 64znakovém řádku, zachovává se označení platformy.
+- A2.8 doplňuje do nadpisu zkrácené období vývoje `12/21-12/26`.
 - Prodleva zhruba čtyř sekund před nahráváním TAP se projevuje také při spuštění téže hry přímo z Browseru NextZXOS.
 - Rezidentní DOT včetně zásobníku zabírá 3 274 B, banka 6 má 9 122 B. Při migraci DOT byly BSDOS, esxDOS i původní standardní NEX binárně shodné s výchozí verzí až do společné opravy SCR. A2.6 přidává 8 B do pevné části všech tří aktuálních variant a obsahuje nové BSDOS a esxDOS loadery.
 - Sestavení bez `-Ddot_a2` zachovává diagnostickou etapu A1. Referenční DOTTEST24–27 a jejich modelové testy jsou zachovány pro další vývoj.
