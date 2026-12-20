@@ -427,8 +427,8 @@ todo:
 
 ;text address on the screen
 txt_adr_cwd		equ #0000
-txt_adr_header		equ #0005
-txt_adr_header_line	equ #0105
+txt_adr_header		equ (64-title_len)/2
+txt_adr_header_line	equ #0100+txt_adr_header
 txt_adr_speed_login	equ #0200
 txt_adr_host		equ #0300
 txt_adr_ftp_reports_trg_hgfx	equ #0020	;HGFX values, line 4= #0400, hgfx64x24, target ftp report line for scroll/ldir
@@ -3915,6 +3915,8 @@ download_screen	ld	(blen),de		;length of screen= counter (6144 or 6912)
 		scf
 		call	send_ftp_command_in_passive_mode
 
+		call	wifi_unwait		;clear indicator before receiving screen pixels
+		res 4,(ix+0)			;suppress all Sarah screen output during viewing
 		ld	hl,#4000
 		ld	(buff_add_float),hl
 
@@ -3932,14 +3934,13 @@ download_screen_abort
         call ftp_abort_transfer
         jr download_screen_restore
 download_screen_end
-        res 4,(ix+0)
         call ask_for_reply_in_passive_mode
         ld de,226
         or a
         sbc hl,de
         jp nz,ftp_frame_error
         call ftp_close_data
-        call passive_receive_off
+        call passive_receive_off_silent ; do not overwrite the SCR attribute
         call set_3_5mhz
         call akey1
 download_screen_restore
@@ -8189,6 +8190,8 @@ pts1		call	akey
 ; Poznamka: Zpracování řádků se liší pro klasickou a HGFX obrazovku.
 ; --- KONEC DOKUMENTACE CZ ---
 print_ftp_message
+        bit 4,(ix+0)            ; SCR viewer: suppress the scroll as well as print
+        ret z
 		push	hl			;HL=start address of message to print
 
 	IFDEF hgfx64x24
@@ -8883,6 +8886,7 @@ ask_for_reply_in_passive_mode
 ; --- KONEC DOKUMENTACE CZ ---
 passive_receive_off
         call wifi_unwait
+passive_receive_off_silent
 		ld	a,"0"		;recvmode=0
 		jr	passive_receive_switch
 
@@ -9829,15 +9833,7 @@ uploading_file	db "Uploading file... ",0
 press_b		db "Press B to cancel",0
 progress	db "Progress: ",0
 file_exist_txt	db "File exists. Overwrite/Append/New/aBbort?",0
-        IFDEF next_dot
-        IFDEF dot_a2
-title db "SARAH 128 DOT A2, ZX FTP client, Hood, "
-        ELSE
-title db "SARAH 128 DOT A1, ZX FTP client, Hood, "
-        ENDIF
-        ELSE
-title		db "SARAH 128 v2.0, ZX FTP client, Hood, 12/2021- 1/2026, "
-        ENDIF
+title		db "SARAH 128 2.0, ZX FTP client, Hood, "
 wifi_type	db #55	;here will be either "M" for MB wifi, or "E" for el wifi, final result will be eg. MBSD, or MESX or EESX.
 
 ;/*	IFDEF mb03

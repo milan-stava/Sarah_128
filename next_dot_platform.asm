@@ -55,10 +55,16 @@ next_close_ftp:
 next_browser_directory:
         ld a,(PAGE128_STATE)
         push af
+        call set_3_5mhz
         call #2026
         di
-        pop af
+        pop bc                  ; saved page in B, retain Browser AF
+        push af
+        xor a
+        out (#FE),a             ; Sarah's black border
+        ld a,b
         call PAGE128
+        ld ix,flag1
         call GetSetDrive
         ld ix,flag1
         call cls_4000
@@ -68,5 +74,10 @@ next_browser_directory:
         call menu_bank_call
         bit 0,(ix+1)
         call nz,resume_directory_screen.cached
+        pop af
+        jr c,.done              ; +3DOS Carry=success
+        ld c,a
+        call display_error_number
+.done:
         xor a
         ret

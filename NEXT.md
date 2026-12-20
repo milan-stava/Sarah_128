@@ -2,6 +2,32 @@
 
 Aktuální samostatná verze je [build/sarah](build/sarah). Vložte ji do `C:/DOT/sarah` a spusťte `.sarah` z NextBASICu. Spuštění TAP, SNA, Z80 a NEX je ověřené na skutečném Nextu. Podrobnosti a příkaz k sestavení jsou v [dokumentaci SARAH DOT](SARAH_DOT_A1.md).
 
+## Doporučená instalace / Installation
+
+```text
+C:/DOT/sarah
+C:/SARAH/SARA.CFG
+C:/SARAH/SARA.HLP
+```
+
+V NextBASICu přejděte do adresáře `C:/SARAH` a zadejte `.sarah`. Pokud spouštíte `sarah.dot` přímo z Browseru, mohou všechny tři soubory ležet společně v této složce. Volba V–local mění aktuální místní adresář pro diskové operace včetně následného čtení a ukládání CFG a help. Ruční aktualizace CS+U očekává jako třetí název souboru v manifestu příponu `.DOT` a stahuje jej do aktuálního místního adresáře. Po ukončení Sáry můžete aktualizovaný soubor zkopírovat do `C:/DOT/sarah` bez přípony.
+
+In NextBASIC, select `C:/SARAH` as your working directory and run `.sarah`. The executable is installed in `C:/DOT/`; the configuration and help are loaded from your current directory. Alternatively, place `sarah.dot`, `SARA.CFG` and `SARA.HLP` together and start the DOT file from the Browser. V–local changes the working directory. CS+U downloads the Next `.DOT` update to that directory, which you can install as `C:/DOT/sarah` after quitting SARAH.
+
+## Důležité – firmware Wi-Fi modulu / Wi-Fi firmware requirement
+
+Sára128 vyžaduje kompatibilní AT firmware v modulu ESP8266 (ESP-01) s podporou pasivního příjmu TCP, tedy příkazů `AT+CIPRECVMODE`, `AT+CIPRECVLEN?` a `AT+CIPRECVDATA`. Starší firmware tyto příkazy nemusí podporovat. Espressif přidal pasivní příjem do řady Non-OS AT 1.7.0.0. [Poznámky k vydání ESP8266 Non-OS SDK 3.0](https://github.com/espressif/ESP8266_NONOS_SDK/releases/tag/v3.0).
+
+**Ověřený firmware na skutečném Nextu má označení 3.0.6.** Fungovat mohou také starší verze, pokud podporují uvedené příkazy a odpovídají požadovanému formátu odpovědí.
+
+Před prvním spuštěním ověřte firmware pomocí WiFi Setup nebo `AT+GMR`. Příkaz `AT+CIPRECVMODE?` musí vrátit platný stav a `OK`. Současná Sára očekává `+CIPRECVDATA,<délka>:<binární data>`. Firmware s odpovědí `+CIPRECVDATA:<délka>,<data>`, kterou uvádí dokumentace ESP-AT 2.1, tato sestava nepodporuje. Při explicitním odmítnutí `AT+CIPRECVMODE` Sára zobrazí chybu 53 a `CIPRECVMODE failed. Upgrade WiFi FW.` [Dokumentace ESP-AT 2.1 pro ESP8266](https://docs.espressif.com/projects/esp-at/en/release-v2.1.0.0_esp8266/AT_Command_Set/TCP-IP_AT_Commands.html).
+
+### English
+
+SARAH 128 requires a compatible ESP8266 AT firmware supporting passive TCP reception (`AT+CIPRECVMODE`, `AT+CIPRECVLEN?`, `AT+CIPRECVDATA`) and the `+CIPRECVDATA,<length>:<data>` response format. Older ESP-01 firmware may need updating before using SARAH. Check your AT version with `AT+GMR` or WiFi Setup. Error 53 (`CIPRECVMODE failed. Upgrade WiFi FW.`) indicates that the module rejected the required receive-mode command. Use firmware intended for your exact ESP module and flash size.
+
+The firmware reported as 3.0.6 on the test Spectrum Next is confirmed to work. Earlier firmware may also work if it supports the required commands and response format.
+
 ## Historická testovací verze NEX z 16. 12. 2026
 
 Spusťte jediný soubor `build/SARA128.NEX`. Klávesa V otevře systémový Browser, SPACE potvrdí místní složku. ENTER stáhne a spustí soubor NEX. Tyto funkce prošly testem na Nextu. Pro NEXLOAD v14 používáme název bez uvozovek, nejvýše 127 bajtů v ASCII.

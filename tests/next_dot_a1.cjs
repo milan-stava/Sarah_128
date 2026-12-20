@@ -21,7 +21,7 @@ src=src.replace('300000000','1000000')
     .replace('case 0xcf:', 'case 0xdf:stack.push(pc);pc=0x18;break;case 0xcf:')
     .replace('case 0xf9:', 'case 0xe3:{const n=stack.pop();stack.push(hl());h=n>>8;l=n&255;break;}case 0xf9:')
     .replace('case 0x31:', 'case 0x33:if(m[pc++]!==0x33)throw Error("Unpaired INC SP");stack.pop();break;case 0x31:')
-    .replace('if(o===0x4a||', 'if(o===0x57){a=0;z=true;pv=true;}else if(o===0x7b){const addr=word();stack=addr===0x5c3d?[65535]:savedStacks.get(addr).slice();}else if(o===0x4a||')
+    .replace('if(o===0x4a||', 'if(o===0x56){}else if(o===0x57){a=0;z=true;pv=true;}else if(o===0x7b){const addr=word();stack=addr===0x5c3d?[65535]:savedStacks.get(addr).slice();}else if(o===0x4a||')
     .replace('m[addr]=sp&255;m[addr+1]=sp>>8;', 'm[addr]=sp&255;m[addr+1]=sp>>8;savedStacks.set(addr,stack.slice());');
 vm.runInThisContext(src);
 function line(n,body){
@@ -41,12 +41,13 @@ function verifyTapBasic(file,name,helper){
     assert.equal(file[127],file.subarray(0,127).reduce((a,b)=>a+b,0)&255);
     assert.deepEqual(file.subarray(128),expected);
 }
-for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
+for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
     const orig=[11,4,5,0,1], mmu=orig.slice(), allocated=[],freed=[];
     const pages=new Map(),screen=Buffer.alloc(6912,0x71);
     for(let i=0;i<5;i++)pages.set(orig[i],Buffer.alloc(8192,0x30+i));
     const pageIDs=Array.from({length:16},(_,i)=>200-i*3);
     let reg=0,reads=0,entered=false,api=0,installed=false,exited=false,commandClosed=false;
+    let browserAllocated=false,browserCleared=false,browserCalled=false,browserReclaimed=false;
     const launch=fail>=25;
     const type=fail===27?0:fail===28?10:2;
     const name=type===0?'AMAUR128.TAP':type===10?'NEW GAME.NEX':'00001_Game name.SNA';
@@ -63,7 +64,32 @@ for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
                 return {jump:pc+3};
             }
             if(pc===0x18){
-                assert(launch);
+                const romAddress=r.m[r.stack.at(-1)]+256*r.m[r.stack.at(-1)+1];
+                if(!launch){
+                    assert.deepEqual(mmu,orig);
+                    assert.equal(r.iy,0x5c3a);
+                    assert.notEqual(fail,-2);
+                    const length=sym.browser_text_end-sym.browser_text;
+                    r.stack[r.stack.length-1]+=2;
+                    if(romAddress===0x30){
+                        assert.equal(r.bc,length);
+                        assert.equal(browserAllocated,false);
+                        browserAllocated=true;
+                        return {ret:true,de:progAddr};
+                    }
+                    if(romAddress===0xd6b){
+                        assert(browserAllocated);
+                        browserCleared=true;
+                        r.m.fill(0,0x4000,0x5b00);
+                        return {ret:true};
+                    }
+                    assert.equal(romAddress,0x19e8);
+                    assert(browserCalled);
+                    assert.equal(r.hl,progAddr);
+                    assert.equal(r.bc,length);
+                    browserReclaimed=true;
+                    return {ret:true,a:99,carry:fail===23}; // ROM may clobber AF
+                }
                 assert.equal(r.stack.length,2); // BASIC error stack, RST
                 assert.deepEqual(mmu,orig);
                 assert.deepEqual(freed,allocated);
@@ -112,12 +138,16 @@ for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
                 }
             if(op===0x94){
                     if(r.de===0x1ba){
+                        assert(browserAllocated&&browserCleared);
                         assert.deepEqual(mmu,orig);
                         assert.equal(r.bc&255,7);
                         assert.equal(r.iy,0x5c3a);
-                        assert.equal(r.alt[4]*256+r.alt[5],0x4000);
+                        assert.equal(r.alt[4]*256+r.alt[5],progAddr);
+                        assert.equal(r.alt[2]*256+r.alt[3],progAddr+sym.browser_help-sym.browser_text);
+                        assert.deepEqual(Buffer.from(r.m.slice(progAddr,progAddr+sym.browser_text_end-sym.browser_text)),bin.subarray(sym.browser_text-0x2000,sym.browser_text_end-0x2000));
+                        browserCalled=true;
                         r.m.fill(0x15,0x4000,0x5b00);
-                        return {ret:true,carry:true};
+                        return {ret:true,carry:fail!==23,a:fail===23?23:0};
                     }
                     assert.equal(r.de,0x1bd);
                     assert.equal(r.bc&255,7);
@@ -199,6 +229,11 @@ for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
                 r.m.set([0xcd,0x26,0x20,0xc3,0x03,0x20],0x6000);
                 return {jump:0x6000};
             }
+            if(pc===0x6003&&entered&&!launch){
+                assert.equal(r.carry,fail===-1);
+                assert.equal(r.a,fail===-2?21:fail===23?23:0);
+                assert.deepEqual(mmu.slice(0,3),pageIDs.slice(0,3));
+            }
         }});
     function map(nr,id){
         const index=nr-0x53,addr=0x6000+index*8192;
@@ -210,6 +245,7 @@ for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
     for(let i=0;i<5;i++)cpu.m.set(pages.get(orig[i]),0x6000+i*8192);
     cpu.m.set(screen,0x4000);
     cpu.m.set(Buffer.from('sarahd3\0'),0x5d00);
+    cpu.m.set(fail===-2?[0xf0,0xbf]:[progAddr&255,progAddr>>8],0x5c65);
     if(launch){
         cpu.m.set([progAddr&255,progAddr>>8],0x5c53);
         cpu.m.set([(progAddr+8)&255,progAddr>>8],0x5c4b); // existing BASIC allowed
@@ -221,9 +257,14 @@ for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
         assert.throws(()=>cpu.call(0x2000,{bc:0x5d00}),/native launcher took control/);
     }else{
         const result=cpu.call(0x2000,{bc:0x5d00});
-        assert.equal(result.carry,fail!==-1&&fail!==23);
+        assert.equal(result.carry,fail!==-2&&fail!==-1&&fail!==23);
     }
-    assert.equal(entered,fail===-1||fail===23||launch);
+    assert.equal(entered,fail===-2||fail===-1||fail===23||launch);
+    const browse=fail===-1||fail===23;
+    assert.equal(browserAllocated,browse);
+    assert.equal(browserCleared,browse);
+    assert.equal(browserCalled,browse);
+    assert.equal(browserReclaimed,browse);
     assert.equal(installed,launch);
     assert.equal(exited,launch&&fail!==26);
     assert.deepEqual(freed,allocated);
@@ -254,6 +295,91 @@ for(const fail of [-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
     assert.deepEqual(calls,[0x9a,0x9b]);
 }
 if(a2){
+    // The release title and underline use the same compile-time centering.
+    {
+        let underlines=0;
+        const cpu=makeCpu([],[],{bios_start:0xe000},{hook(pc,r){
+            if(pc===sym['vdot.cls_9_lines'])return {ret:true};
+            if(pc===sym['vdot.PRINTHL']){
+                assert.equal(r.de,sym['vdot.title']);
+                assert.equal(r.hl,(64-sym['vdot.title_len'])/2);
+                return {ret:true};
+            }
+            if(pc===sym['vdot.CHAR']){
+                if(!underlines)assert.equal(r.hl,0x100+(64-sym['vdot.title_len'])/2);
+                assert.equal(r.a,34);
+                underlines++;
+                return {ret:true};
+            }
+        }});
+        cpu.m.set(bin.subarray(8192,32768),0x6000);
+        cpu.m[sym['vdot.wifi_type']]=78;
+        const title=Buffer.from(cpu.m.slice(sym['vdot.title'],sym['vdot.title']+sym['vdot.title_len'])).toString();
+        assert.equal(title,'SARAH 128 2.0, ZX FTP client, Hood, NEXT');
+        cpu.call(sym['vdot.print_title']);
+        assert.equal(underlines,title.length);
+    }
+    // The Next DOT release uses the third manifest row, with .DOT rather
+    // than the historical standalone .NEX format. Preserve its exact name.
+    for (const [name,valid] of [['SARA21NX.DOT',true],['sara21nx.dot',true],['SARA21NX.NEX',false],['SARA21NX.TAP',false],['DIR/SARA.DOT',false]]) {
+        const cpu=makeCpu([],[],{bios_start:0xe000});
+        cpu.m.set(bin.subarray(8192,32768),0x6000);
+        cpu.m.set(bin.subarray(32768),0xc000);
+        const manifest=`2.1\r\nSARA21ES.TAP\r\nSARA21BS.TAP\r\n${name}\r\n\0`;
+        cpu.m.set(Buffer.from(manifest),0x4000);
+        const parsed=cpu.call(sym['vdot.update_parse_manifest'],{hl:0x4000});
+        assert(!parsed.carry&&parsed.a===1);
+        const ptr=cpu.m[sym['vdot.update_filename']]+256*cpu.m[sym['vdot.update_filename']+1];
+        assert.equal(Buffer.from(cpu.m.slice(ptr,ptr+name.length)).toString(),name);
+        assert.equal(cpu.call(sym['vdot.update_prepare_name']).carry,!valid);
+        if(valid){
+            const path='/~update/'+name;
+            assert.equal(Buffer.from(cpu.m.slice(sym['vdot.INPBUFF'],sym['vdot.INPBUFF']+path.length+1)).toString(),path+'\0');
+            cpu.call(sym['vdot.update_local_name']);
+            assert.equal(Buffer.from(cpu.m.slice(sym['vdot.exp_name'],sym['vdot.exp_name']+name.length+1)).toString(),name+'\0');
+        }
+    }
+    console.log('DOT A2 update accepts .DOT and preserves the manifest filename');
+    // V restores the saved logical page and redraws after both Browser
+    // outcomes. The actual +3DOS error survives all drawing calls.
+    for(const success of [true,false]){
+        const calls=[];
+        const cpu=makeCpu([],[],{bios_start:0xe000},{
+            onOut(port,value){assert.equal(port&255,0xfe);assert.equal(value,0);calls.push('border');},
+            hook(pc,r){
+                if(pc===0x2026){
+                    calls.push('browser');
+                    return {ret:true,carry:success,a:23};
+                }
+                if(pc===sym['vdot.PAGE128']){
+                    assert.equal(r.a,19);
+                    calls.push('page');
+                    return {ret:true,a:99,carry:!success};
+                }
+                if(pc===sym['vdot.GetSetDrive']){
+                    assert.equal(r.ix,sym['vdot.flag1']);
+                    calls.push('drive');
+                    return {ret:true};
+                }
+                if(pc===sym['vdot.resume_directory_screen.cached']){
+                    calls.push('redraw');
+                    return {ret:true};
+                }
+                if(pc===sym['vdot.display_error_number']){
+                    assert.equal(r.bc&255,23);
+                    calls.push('error');
+                    return {ret:true};
+                }
+                if([sym['vdot.set_3_5mhz'],sym['vdot.cls_4000'],sym['vdot.print_screen_layout'],sym['vdot.print_title'],sym['vdot.menu_bank_call']].includes(pc))return {ret:true};
+            }
+        });
+        cpu.m.set(bin.subarray(8192,32768),0x6000);
+        cpu.m[sym['vdot.PAGE128_STATE']]=19;
+        cpu.m[sym['vdot.flag1']+1]=1;
+        assert.equal(cpu.call(sym['vdot.next_browser_directory']).a,0);
+        assert.deepEqual(calls,['browser','border','page','drive','redraw',...(success?[]:['error'])]);
+    }
+    console.log('DOT A2 V restores page, drive, display and Browser error');
     // Both terminal paths obey the configured KeepWifi flag. Only the
     // disconnecting path may send QUIT and CIPCLOSE.
     for(const launch of [false,true]){

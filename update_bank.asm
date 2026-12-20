@@ -147,7 +147,7 @@ update_command:
         ld a,1
         jp send_ftp_command
 
-; Jmeno z manifestu je pouze basename .TAP, nikdy prikaz nebo jina cesta.
+; Jmeno z manifestu je pouze basename pro dany OS, bez prikazu ci cesty.
 update_prepare_name:
         ld hl,(update_filename)
         push hl
@@ -178,28 +178,40 @@ update_prepare_name:
         dec hl
         ld a,(hl)
         and #DF
+        IFDEF next_dot
+        cp "T"
+        ELSE
         IFDEF zx_next
         cp "X"
         ELSE
         cp "P"
         ENDIF
-        jr nz,.bad
-        dec hl
-        ld a,(hl)
-        and #DF
-        IFDEF zx_next
-        cp "E"
-        ELSE
-        cp "A"
         ENDIF
         jr nz,.bad
         dec hl
         ld a,(hl)
         and #DF
+        IFDEF next_dot
+        cp "O"
+        ELSE
+        IFDEF zx_next
+        cp "E"
+        ELSE
+        cp "A"
+        ENDIF
+        ENDIF
+        jr nz,.bad
+        dec hl
+        ld a,(hl)
+        and #DF
+        IFDEF next_dot
+        cp "D"
+        ELSE
         IFDEF zx_next
         cp "N"
         ELSE
         cp "T"
+        ENDIF
         ENDIF
         jr nz,.bad
         dec hl
@@ -207,7 +219,7 @@ update_prepare_name:
         cp "."
         jr nz,.bad
         call clear_inp_buf      ; jako bezny download: input_l_count cte od konce
-        ld hl,update_info_path   ; sdileny prefix, nulou ukonci az jmeno TAP
+        ld hl,update_info_path   ; sdileny prefix, nulou ukonci az jmeno souboru
         ld de,INPBUFF
         ld bc,update_directory_len
         ldir

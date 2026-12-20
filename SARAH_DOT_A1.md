@@ -1,10 +1,12 @@
-# SARAH 128 DOT – release kandidát A2.3
+# SARAH 128 DOT – release kandidát 2.0 (sestavení A2.7)
 
 ## Stav k 20. 12. 2026
 
-Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `95D2B582B289C6F88178DAE325D35E25A9C08E1779268EF78632AD36CDAC8F4B`.
+Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `9AAA62AE5747CD662972C4E0BD3CB60503154E8AB5A14E01103570E0056994D6`.
 
 Zkopírujte ho do `C:/DOT/sarah` a v NextBASICu spusťte `.sarah`. Pro spuštění z Browseru může mít kopie příponu `.DOT`. Ve zvoleném místním adresáři používejte `SARA.CFG` a `SARA.HLP` jako dosud.
+
+**Požadavek na Wi-Fi firmware.** Před spuštěním ověřte, že ESP8266 podporuje pasivní příjem TCP pomocí příkazů `AT+CIPRECVMODE`, `AT+CIPRECVLEN?` a `AT+CIPRECVDATA`, ve formátu odpovědi popsaném v [poznámkách k firmwaru pro Next](NEXT.md). Starší nekompatibilní firmware bude vyžadovat aktualizaci. Sára již při chybě 53 zobrazí výzvu k aktualizaci Wi-Fi firmwaru.
 
 ```powershell
 & 'D:\zx\Tools\SjasmPlus\sjasmplus.exe' --zxnext -Ddot_a2 --sym=build/dot-a2.sym --lst=build/dot-a2.lst assembly_next_dot.asm
@@ -14,11 +16,15 @@ node tests/next_dot_a1.cjs --a2
 - TAP (včetně Amaurote), SNA, Z80 a NEX byly úspěšně spuštěny přímo ze Sáry na skutečném Nextu. TAP používá vlastní krátký pomocný BASIC, který se při spuštění smaže. Snapshoty a NEX používají systémová volání po ukončení DOT příkazu. Původní BASIC při spuštění hry může být nahrazen.
 - Ukončení Q a stahování byly potvrzeny na hardwaru již v etapě A1. Q používá skutečný návratový kontext DOT příkazu. V volá systémový Browser.
 - A2.3 respektuje `KeepWifi` při Q i spuštění hry. Při `KeepWifi=1` se živá FTP relace zachová a následující spuštění ji může využít. Při `KeepWifi=0` se odhlásí. Oprava opětovného přihlášení je potvrzena na skutečném Nextu.
+- A2.4 opravuje V–local. Parametry systémového Browseru jsou v pracovním prostoru BASICu, při volání je obnoveno původní mapování a zásobník. Funkční Browser a upload jsou potvrzeny na skutečném Nextu.
+- Help, CFG a záložky již také prošly testy na skutečném Nextu. A2.5 upravuje ruční aktualizace CS+U pro formát `.DOT` ve třetím řádku manifestu. Výběr názvu a validace přípony jsou ověřeny modelovým testem.
+- A2.6 opravuje prohlížení SCR ve společném jádře BSDOS, esxDOS a Next. Po dobu stahování a zobrazování obrázku jsou vypnuty výpisy, posun FTP hlášení i zásah indikátoru Wi-Fi do obrazovky. Modelový test ověřil všechny přijaté obrazové bajty (6144 i 6912) ve všech třech sestaveních. Oprava SCR je potvrzena na skutečném Nextu.
+- A2.7 sjednocuje název vydání na SARAH 128 2.0 ve všech třech sestaveních. Nadpis i podtržení jsou vystředěné na 64znakovém řádku, zachovává se označení platformy.
 - Prodleva zhruba čtyř sekund před nahráváním TAP se projevuje také při spuštění téže hry přímo z Browseru NextZXOS.
-- Rezidentní DOT včetně zásobníku zabírá 3 196 B, banka 6 má 9 122 B. BSDOS, esxDOS i původní standardní NEX zůstaly při kontrolních sestaveních binárně shodné s předchozí verzí.
+- Rezidentní DOT včetně zásobníku zabírá 3 274 B, banka 6 má 9 122 B. Při migraci DOT byly BSDOS, esxDOS i původní standardní NEX binárně shodné s výchozí verzí až do společné opravy SCR. A2.6 přidává 8 B do pevné části všech tří aktuálních variant a obsahuje nové BSDOS a esxDOS loadery.
 - Sestavení bez `-Ddot_a2` zachovává diagnostickou etapu A1. Referenční DOTTEST24–27 a jejich modelové testy jsou zachovány pro další vývoj.
 
-Před finálním vydáním zbývá opakovaný test Q, V, uploadu, správy CFG a pomocných souborů na výsledné sestavě. Spouštění stažených DOT příkazů je odloženo.
+Před finálním vydáním zbývá ověřit ruční aktualizaci a vzhled upraveného nadpisu na skutečném Nextu. Spouštění stažených DOT příkazů je odloženo.
 
 ## Historická etapa A1
 

@@ -3,11 +3,12 @@ Sarah 128: rucni vydani aktualizace
 Server: sarah.speccy.cz, adresar /~update/
 Prihlaseni: stejne verejne prihlaseni jako puvodni Sara.
 
-VERSION.TXT je pripraveny vzor pro verzi 2.0.
+VERSION.TXT je pripraveny testovaci vzor; pred vydanim sjednot cislo
+verze, datum a nazvy souboru se skutecne vydavanou sestavou.
 Na server nejprve nahraj:
   SARA_ESX_LOADER.tap   pod jmenem SARA20ES.TAP
   SARA_BSDOS_LOADER.tap pod jmenem SARA20BS.TAP
-NEXT radek je rezervovany; Next sestaveni jeste neexistuje.
+  build/sarah           pod jmenem SARA20NX.DOT
 Teprve potom nahraj/aktualizuj VERSION.TXT.
 V tomto kroku se na server nic automaticky nenahrava.
 
@@ -20,7 +21,7 @@ Nejnovejsi blok je na zacatku; novy format s poznamkami:
 
   SARA20ES.TAP
   SARA20BS.TAP
-  SARA20NX.TAP
+  SARA20NX.DOT
 
 V samotnem souboru nejsou uvodni dve mezery tohoto prikladu.
 Prazdny radek za verzi zacina text poznamek; dalsi prazdny radek jej
@@ -39,8 +40,8 @@ Verze ma dve ciselne casti 0..65535: MAJOR.MINOR. Nejde o desetinne cislo.
 2.10 je novejsi nez 2.9. 2.0 a 2.00 jsou shodne. Treti ciselna cast
 se nepouziva. Za cislem muze byt mezera a libovolny tisknutelny popis;
 povoleno je take "2.0. (release on ...)". Datum nema vliv na porovnani.
-Nazvy TAP jsou prevzate z manifestu, bez cest; neni nutne je odvozovat
-z cisla verze. Nazev TAP nejvyse12 znaku (doporuceno8.3).
+Nazvy TAP/DOT jsou prevzate z manifestu, bez cest; neni nutne je odvozovat
+z cisla verze. Nazev souboru nejvyse12 znaku (8.3).
 CRC ani velikost do manifestu nepatri.
 
 Obsluha: CS+U. Platne spojeni k sarah.speccy.cz se pouzije znovu.
@@ -59,6 +60,8 @@ ESXDOS: nazev TAP z prislusneho radku VERSION.TXT; pokud existuje, normalni down
 cislovanou kopii. BSDOS: jmeno z BSDOS radku bez koncove .TAP (napr. SARA20BS) obsahujici TAP kontejner,
 nikoli jiz rozbalene BASIC/CODE bloky. Pro spusteni v BSDOS je nutne
 TAP rozbalit (TAPmaster). Automaticke spusteni zde neni implementovano.
+NEXT DOT: nazev .DOT z tretiho radku. Stazeny soubor lze spustit z Browseru,
+nebo po ukonceni Sary zkopirovat do C:/DOT/sarah (bez pripony).
 Behem kontroly/stahovani se bezici program ani puvodni verze neprepisuji.
 Pro pripad chyby se overuje uspesne dokonceni FTP prenosu jako pri
 beznych downloadech. Vlastni CRC aktualizace se nepocita.
@@ -76,4 +79,4 @@ Overeni na pocitaci:
 
 Pri dalsim vydani zmenit cisla update_version_major/minor v
 update_manifest_bank.asm a nadpis v sarah_ftp_client.asm; znovu sestavit
-oba loadery.
+oba loadery a build/sarah (assembly_next_dot.asm s -Ddot_a2).

@@ -1,4 +1,4 @@
-; Format: verze + volitelny popis, ESX TAP, BSDOS TAP, NEXT TAP.
+; Format: verze + volitelny popis, ESX TAP, BSDOS TAP, NEXT DOT.
 ; Cte jen prvni blok; dalsi vydani v souboru ignoruje.
 ; Verze MAJOR.MINOR: obe casti 0..65535, porovnani ciselne.
 update_version_major equ 2
@@ -66,7 +66,7 @@ update_parse_manifest:
         IFDEF bs_dos
         ld (update_filename),hl
         ENDIF
-        call update_line         ; NEXT ma rezervovany treti radek
+        call update_line         ; treti soubor patri Nextu
         ret c
         IFDEF zx_next
         ld (update_filename),hl

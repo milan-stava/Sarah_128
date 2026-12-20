@@ -6,4 +6,4 @@ Bookmarks verify the active FTP session.
 
 SARA20ES.TAP
 SARA20BS.TAP
-SARA20NX.TAP
+SARA20NX.DOT

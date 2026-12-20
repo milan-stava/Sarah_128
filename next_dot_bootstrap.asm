@@ -523,8 +523,8 @@ dot_drive:
         di
         ret
 
-; Browser runs with the original BASIC pages and a resident stack.
-; Parameter table and text live temporarily in VRAM (valid API addresses).
+; Browser runs with the original BASIC pages and original entry stack.
+; Keep its tables outside VRAM: the Browser overwrites the ULA screen.
 dot_browser:
         di
         push iy
@@ -543,22 +543,66 @@ dot_browser:
         jr nz,.save
         ld hl,original_mmu
         call map_five
+        ; Check that the normal workspace has room for the parameter table
+        ; and the ROM's stack overhead. M_P3DOS needs addresses <= #BFE0.
+        ld hl,(#5C65)           ; STKEND
+        ld bc,browser_text_end-browser_text
+        add hl,bc
+        jr c,.no_room
+        ld de,#BFE0
+        or a
+        sbc hl,de
+        jr nc,.no_room
+        add hl,de
+        ld de,128
+        add hl,de
+        jr c,.no_room
+        ld de,(entry_sp)
+        or a
+        sbc hl,de
+        jr nc,.no_room
+        ld sp,(entry_sp)
+        ld iy,#5C3A
+        rst #18
+        dw #0030                ; BC_SPACES, DE = new BASIC workspace
+        ld (browser_params),de
         ld hl,browser_text
-        ld de,#4000
         ld bc,browser_text_end-browser_text
         ldir
-        ld hl,#4000
-        ld de,#4000+browser_help-browser_text
+        rst #18
+        dw #0D6B                ; CLS, standard ULA display
+        ld hl,(browser_params)
+        push hl
+        ld de,browser_help-browser_text
+        add hl,de
+        ex de,hl
+        pop hl
         exx
         ld de,#01BA
         ld c,7
         ld iy,#5C3A
         xor a
+        im 1
+        ei
         rst 8
         db #94
         di
+        push af                ; preserve the raw +3DOS result
+        ld hl,(browser_params)
+        ld bc,browser_text_end-browser_text
+        rst #18
+        dw #19E8                ; RECLAIM_2, release only our buffer
+        pop af
+        jr .restore
+.no_room:
+        ld a,21                 ; rc_badparam: no valid BASIC workspace
+        or a                   ; NC = Browser failure
+.restore:
+        ld sp,dot_stack         ; before restoring the application's pages
+        push af
         ld hl,browser_mmu
         call map_five
+        pop af
         ld sp,(app_sp)
         pop iy
         ret
@@ -582,6 +626,7 @@ browser_help db "Local folder for Sarah",13,"SPACE: Use current folder",#FF
 browser_text_end:
 app_sp dw 0
 browser_mmu ds 5,0
+browser_params dw 0
 hex_digit:
         and 15
         add a,"0"
