@@ -96,14 +96,14 @@ function run(failure,mark=0,mixed=false){
      bsdDirs.set(id,{name:'NONAME',parent:0,temporary:true});return {...ok,hl:1};
     case 0x16:
      assert(dir&&r.bc===0);r.m.fill(0,r.ix,r.ix+32);r.m[r.ix]=0x80;r.m[r.ix+5]=dir.parent;
-     r.m.set(Buffer.from(dir.name.padEnd(10,' ')),r.ix+6);return {...ok,z:false};
+     r.m.set(Buffer.from(dir.name.padEnd(26,' ')),r.ix+6);return {...ok,z:false};
     case 0x1a:{
-     const name=Buffer.from(r.m.slice(r.hl,r.hl+10)).toString().trimEnd();
+     const name=Buffer.from(r.m.slice(r.hl,r.hl+26)).toString().trimEnd();
      return {...ok,z:[...bsdDirs.values()].some(d=>d.name===name)};
     }
     case 0x1b:
      assert(dir&&dir.temporary&&r.hl===0);
-     dir.parent=r.m[r.ix+5];dir.name=Buffer.from(r.m.slice(r.ix+6,r.ix+16)).toString().trimEnd();
+     dir.parent=r.m[r.ix+5];dir.name=Buffer.from(r.m.slice(r.ix+6,r.ix+32)).toString().trimEnd();
      created.push(bsdPath(id));return ok;
     case 0x28:assert(dir&&dir.temporary&&r.bc===1,'delete only newly created placeholder');delete dir.temporary;return ok;
     default:throw Error('Unexpected BS-DOS call '+r.a);
@@ -181,6 +181,36 @@ function run(failure,mark=0,mixed=false){
  }
  if(bsd){assert.equal(bsdDirs.get(1).name,'ROOT');assert.equal(bsdDirs.get(2).name,'EXISTING');assert.equal(originalCursor,7);assert([...bsdDirs.values()].every(d=>!d.temporary));}
  else assert(fatDirs.has('/DEST/ROOT'));
+}
+if(bsd){
+ const full='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+ const names=new Set();
+ const cpu=makeCpu([],bios,S,{image,hook(pc,r){
+  if(pc!==S.bsdos)return;
+  const ok={ret:true,carry:true};
+  switch(r.a){
+   case 0x12:return {...ok,de:0x503};
+   case 0x14:return ok;
+   case 0x18:return {...ok,de:0};
+   case 0x26:return {...ok,hl:1};
+   case 0x16:return {...ok,z:false};
+   case 0x1a:return {...ok,z:names.has(Buffer.from(r.m.slice(r.hl,r.hl+26)).toString())};
+   case 0x1b:{
+    assert.equal(r.m[r.ix+5],5);
+    names.add(Buffer.from(r.m.slice(r.ix+6,r.ix+32)).toString());
+    return ok;
+   }
+   case 0x28:return ok;
+   default:throw Error('Unexpected BSDOS call '+r.a);
+  }
+ }});
+ cpu.m.set(bank6,0xc000);
+ for(const [input,expected] of [[full,full],[full+'extra',full.slice(0,20)+'_00001'],[full,full.slice(0,20)+'_00002'],['Short','Short'],['Short','Short_00001'],['Mixed Case 123456789','Mixed Case 123456789']]){
+  put(cpu.m,S.INPBUFF,input);
+  assert(!cpu.call(S.tree_local_new).carry);
+  assert.equal([...names].at(-1),expected.padEnd(26,' '));
+  assert.equal(str(cpu.m,S.INPBUFF),input);
+ }
 }
 for(const fail of ['', 'list', 'file', 'cwd', 'changed', 'abort'])run(fail);
 run('',1); // SPACE

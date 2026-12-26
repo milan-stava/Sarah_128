@@ -1,3 +1,7 @@
+## 26. 12. 2026 - BSDOS dlouhe nazvy adresaru
+
+SARA_BSDOS_LOADER.tap. Hlavicka +6 az +31, 26 znaku, doplneni mezer, kolize prvnich max. 20 znaku a _00001. Preklad bez chyb a varovani. Instrukce z TAP overeny pro delky 1-40 vcetne pozice pripony a hranic hlavicky. Node nedostupny. Dalsi krok: vyzkouset na BSDOS dlouha jmena a kolize SEADX pri kopirovani stromu. HLP doplnen, commit a push next-dot schvaleny.
+
 ## 26. 12. 2026 - BSDOS TAP volby v menu
 
 SARA_BSDOS_LOADER.tap, 35642 B. CS+T Run a SS+T Del aktualizuji Y/N ihned v zelenem menu, bile atributy #5A8B a #5A91. Preklad bez chyb, kontrola binarky: 64 znaku, pozice 23 a 34, masky FTP a C. Testy upraveny, Node nedostupny. Uzivatel potvrdil vzhled na BSDOS. Commit a push na next-dot schvaleny. Dalsi krok: po praci na BSDOS browseru pripravit vydani na itch.io, pred zverejnenim overit prepinani a navrat z dialogu.

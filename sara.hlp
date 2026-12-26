@@ -59,6 +59,8 @@ D	Download marked files, or the item under cursor
 	(in LIST abbreviated mode). A new local directory
 	is created for each folder, including empty folders.
 	A yellow square signals counting before download.
+	BS-DOS: directory names use up to 26 characters.
+	On a name collision, a suffix such as _00001 is added.
 	Progress then covers the whole tree, F: files,
 	D: directories. KB/s shows the transfer rate (RTC).
 	B or BREAK stops the tree copy.

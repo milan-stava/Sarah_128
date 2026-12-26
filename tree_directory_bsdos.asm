@@ -46,16 +46,24 @@ tree_local_new:
         ld (header+5),a
         ld hl,INPBUFF
         ld de,header+6
-        ld b,10
-.name:  ld a,(hl)
+        ld b,26                 ; jmeno adresare v hlavicce +6 az +31
+.name:  ld a,b
+        cp 6
+        jr c,.read
+        ld (tree_bsd_suffix),de ; konec jmena, nejvyse po 20 znacich
+.read:  ld a,(hl)
         or a
         jr z,.pad
+        ld (de),a
         inc hl
-        jr .store
-.pad:   ld a,32
-.store: ld (de),a
         inc de
         djnz .name
+        jr .check
+.pad:   ld a,32
+        ld (de),a
+        inc de
+        djnz .pad
+.check:
         ld hl,0
         ld (tree_candidate),hl
 .unique:
@@ -70,9 +78,10 @@ tree_local_new:
         or l
         jr z,.failed
         ld (tree_candidate),hl
+        ld de,(tree_bsd_suffix)
         ld a,"_"
-        ld (header+10),a
-        ld de,header+11
+        ld (de),a
+        inc de
         ld ix,flag1
         set 7,(ix+0)
         call HL2ASCII_00000

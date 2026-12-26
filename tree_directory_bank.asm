@@ -2,6 +2,9 @@
 ; Pri sestupu zapamatovat poradi polozky, pri navratu znovu nacist rodice.
 ; Docasna data sdileji neaktivni CFG/update buffer. Maximalne 32 urovni.
 tree_local_path equ cfg_file_here
+        IFDEF bs_dos
+tree_bsd_suffix equ tree_local_path+4 ; za ulozenym DE a HL
+        ENDIF
 tree_remote_path equ tree_local_path+256
 tree_frames equ tree_remote_path+128
 tree_depth equ tree_frames+128
