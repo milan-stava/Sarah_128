@@ -4,7 +4,10 @@ find_input_bank:
         ld      de,find_cache
         ld      c,63
         ld      a,3             ; magenta vyzva i vstup
+        ld      (in_find_key+1),a
         call    input_colour_bank
+        ld      a,13
+        ld      (in_find_key+1),a
         ret     z               ; BREAK/empty must not replace the previous query
         push    hl
         push    bc
@@ -63,7 +66,7 @@ find_next_bank:
         call wifi_unwait
         ld bc,1
         ret
-find_next_run:
+find_copy_pattern:
         ld hl,find_cache
         ld de,INPBUFF
         ld bc,0
@@ -81,6 +84,10 @@ find_next_run:
         or a
         ret z                   ; zadne predchozi hledani
         ld (txtlen+1),bc
+        ret
+find_next_run:
+        call find_copy_pattern
+        ret z
         ld a,(find_result_valid)
         cp 1
         call z,find_restore_result ; continue from last match, not manual cursor
@@ -127,6 +134,7 @@ find_next_run:
 ; Stav hledani je oddelen od rucnich znacek. Vsechny rutiny nize bezi
 ; v bance 6; meni AF/BC/DE/HL, IX/IY zachovavaji (hledani take BC').
 find_completed_bank:
+        call marked_sum
         call wifi_unwait        ; zhasnout i pri nulovem vysledku
         ld hl,(mark_counter)
         ld (find_result_total),hl
@@ -199,6 +207,7 @@ find_status_bank:
         or a
         ret nz
         call filter_status_bank
+        call marked_print
         ld hl,txt_adr_edit_zone1+32
         ld de,spaces
         call PRINTHL
@@ -248,6 +257,22 @@ find_status_bank:
         djnz .colour
         ret
 ; HL=konec pole (exclusive), DE=konec textu. Tisk zarovnany vpravo.
+marked_print:
+        ld a,(input_colour_active)
+        or a
+        ret nz
+        ld hl,(mark_counter)
+        ld a,h
+        or l
+        ret z
+        ld hl,marked_bytes
+        ld a,(hl)
+        or a
+        ret z
+        ld de,find_status_digits
+        call cfg_emit_text
+        ld hl,txt_adr_edit_zone1+32
+        jp find_status_print
 find_status_print:
         xor a
         ld (de),a

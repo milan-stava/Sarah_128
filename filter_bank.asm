@@ -34,12 +34,25 @@ filter_edit_bank:
         ldir
 .empty: xor a
         ld (de),a
-.apply: call filter_apply_bank
+.apply: ld hl,(cur_item_addr)
+        push hl
+        ld hl,(cur_item_addr_page)
+        push hl
+        call filter_apply_bank
+        pop de
+        pop hl
+        ld bc,1
+        ld a,(filter_enabled)
+        or a
+        jr nz,.reset
+        ld (cur_item_addr),hl
+        ld (cur_item_addr_page),de
+        inc bc                  ; vypnuty filtr: zachovat fyzickou polozku
+.reset:
         ld hl,dir_list_start    ; stara poradi historie po zmene filtru neplati
         ld (dir_list_pointer),hl
         ld hl,0
         ld (dir_restore_item),hl
-        ld bc,1
         ret
 .unsupported:
         ld de,filter_unavailable
@@ -147,6 +160,7 @@ filter_apply_bank:
         ld hl,filter_type
         or (hl)
         ld (filter_enabled),a
+        call marked_sum
         call wifi_unwait        ; po pruchodu zhasnout, vcetne nuloveho vysledku
         jp find_parent_bank
 
@@ -312,6 +326,16 @@ filter_status_bank:
         xor a
         ld (de),a
         ld hl,dir_print_buf+32
+        ld a,(mark_counter)
+        ld b,a
+        ld a,(mark_counter+1)
+        or b
+        jr z,.limit
+        ld a,(marked_bytes)
+        or a
+        jr z,.limit
+        ld hl,dir_print_buf+20
+.limit:
         ld a,(hl)
         or a
         jr z,.print

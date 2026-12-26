@@ -67,6 +67,13 @@ next_start:
         ld (#5B5C),a            ; BANKM used by NextZXOS
         ld a,4
         ld (#5B67),a            ; BANK678
+        IFDEF next_single
+        ; Hold 1 at boot to test NextZXOS before any Sarah disk or FTP call.
+        ld a,#F7
+        in a,(#FE)
+        and 1
+        jp z,next_snapshot_probe
+        ENDIF
         jp start_ldir
 
 

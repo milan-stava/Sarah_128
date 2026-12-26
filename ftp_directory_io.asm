@@ -26,6 +26,13 @@ ftp_read_byte
         ld e,(hl)
         pop hl
         ld bc,0
+        IFDEF next_dot
+        ld a,(ftp_upload_wait)
+        or a
+        jr z,.wait
+        ; Check B and the ACK budget every 4096 polls, not 65536.
+        ld bc,4096
+        ENDIF
 .wait   scf
         call rece_byte
         IFDEF zx_next
@@ -41,6 +48,9 @@ ftp_read_byte
         jr z,.tick
         call ftp_poll_cancel    ; raw key read, no debounce delay in the UART receiver
         jp c,ftp_upload_cancel
+        IFDEF next_dot
+        ld bc,4096
+        ENDIF
         IFNDEF zx_next
         jr .wait                ; silence alone cannot cancel an in-flight TCP send
         ENDIF
@@ -76,7 +86,11 @@ ftp_upload_cancel:
         xor a
         ld (ftp_upload_wait),a
         ld c,20
+        IFDEF next_dot
+        jp error_handler        ; no ABOR while the module may still expect binary data
+        ELSE
         jp ful_abort            ; nonreturning upload abort unwinds the pending wait
+        ENDIF
 
 ; HL=vzor, porovnani se zacatkem RX_buf. Z=shoda, DE=za prefixem.
 ; Meni AF, DE, HL, zachovava BC.
@@ -173,7 +187,11 @@ ftp_abort_transfer
 ; A rejected close is harmless only when no data remains. Never ignore busy.
 ftp_close_data
         ld hl,at_cipclose1
+        IFDEF next_dot
+        call next_close_request
+        ELSE
         call at_send_ok
+        ENDIF
         ret nc
         cp AT_ERROR
         jr nz,.close_error        ;busy/SEND FAIL cannot mean already closed

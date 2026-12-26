@@ -1,4 +1,4 @@
-## Release kandidát DOT pro Next z 20. 12. 2026
+## Release kandidát DOT pro Next z 21. 12. 2026
 
 Aktuální samostatná verze je [build/sarah](build/sarah). Vložte ji do `C:/DOT/sarah` a spusťte `.sarah` z NextBASICu. Spuštění TAP, SNA, Z80 a NEX je ověřené na skutečném Nextu. Podrobnosti a příkaz k sestavení jsou v [dokumentaci SARAH DOT](SARAH_DOT_A1.md).
 
@@ -6,13 +6,17 @@ Aktuální samostatná verze je [build/sarah](build/sarah). Vložte ji do `C:/DO
 
 ```text
 C:/DOT/sarah
-C:/SARAH/SARA.CFG
-C:/SARAH/SARA.HLP
+C:/SYS/SARAH/SARAH.CFG
+C:/SYS/SARAH/SARAH.HLP
 ```
 
-V NextBASICu přejděte do adresáře `C:/SARAH` a zadejte `.sarah`. Pokud spouštíte `sarah.dot` přímo z Browseru, mohou všechny tři soubory ležet společně v této složce. Volba V–local mění aktuální místní adresář pro diskové operace včetně následného čtení a ukládání CFG a help. Ruční aktualizace CS+U očekává jako třetí název souboru v manifestu příponu `.DOT` a stahuje jej do aktuálního místního adresáře. Po ukončení Sáry můžete aktualizovaný soubor zkopírovat do `C:/DOT/sarah` bez přípony.
+Vytvořte adresář `C:/SYS/SARAH/` a zkopírujte do něj dosavadní `SARA.CFG` a `SARA.HLP` pod novými názvy uvedenými výše. Při prvním použití můžete využít dodané soubory `sara.cfg` a `sara.hlp`. Při přechodu ze starší verze použijte vlastní CFG s uloženými profily a záložkami.
 
-In NextBASIC, select `C:/SARAH` as your working directory and run `.sarah`. The executable is installed in `C:/DOT/`; the configuration and help are loaded from your current directory. Alternatively, place `sarah.dot`, `SARA.CFG` and `SARA.HLP` together and start the DOT file from the Browser. V–local changes the working directory. CS+U downloads the Next `.DOT` update to that directory, which you can install as `C:/DOT/sarah` after quitting SARAH.
+V NextBASICu zadejte `.sarah` z libovolného pracovního adresáře. Kopii programu s příponou `.DOT` lze také spustit klávesou ENTER přímo z Browseru. Obě možnosti používají stejné absolutní cesty ke konfiguraci a nápovědě. Pracovní adresář se zachovává pro download a upload, volba V–local jej umožňuje změnit. Při ukládání konfigurace vznikají soubory `SARAH.TMP` a `SARAH.BAK` ve složce `C:/SYS/SARAH/`.
+
+Ruční aktualizace CS+U stáhne soubor s příponou `.DOT` podle třetího řádku manifestu do aktuálního místního adresáře. Po ukončení Sáry můžete aktualizovaný program zkopírovat do `C:/DOT/sarah` bez přípony. Uživatelská konfigurace i nápověda zůstávají v `C:/SYS/SARAH/`.
+
+Create `C:/SYS/SARAH/` and copy your existing `SARA.CFG` and `SARA.HLP` there as `SARAH.CFG` and `SARAH.HLP`. Keep your personal configuration when upgrading. Run `.sarah` from any working directory in NextBASIC, or press ENTER on a copy of the program with a `.DOT` extension in the Browser. Both use the same absolute configuration and help paths. The current directory remains the download/upload destination and can be changed with V–local. CS+U downloads the new `.DOT` file to that directory. After quitting SARAH, install it as `C:/DOT/sarah`, keeping the existing configuration and help.
 
 ## Důležité – firmware Wi-Fi modulu / Wi-Fi firmware requirement
 

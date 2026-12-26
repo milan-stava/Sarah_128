@@ -34,6 +34,7 @@ SS+N	Select abbreviated / full listing
 Q	Quit Sara; Wi-Fi state follows KeepWifi in CFG
 G	Choose a local CFG profile
 K	Read local sara.hlp (up to 16384 bytes)
+	Next: C:/SYS/SARAH/SARAH.HLP
 CS+U	Manual check for online update, reads
 	/~update/VERSION.TXT on sarah.speccy.cz
 	Connects to update server; Y confirms download
@@ -54,6 +55,13 @@ ENTER	multiple action. Opens a directory or supported
 	For BSDOS, CS+T and SS+T are active.
 BREAK	Go to the parent directory
 D	Download marked files, or the item under cursor
+	With no marks, D on a directory downloads its tree
+	(in LIST abbreviated mode). A new local directory
+	is created for each folder, including empty folders.
+	A yellow square signals counting before download.
+	Progress then covers the whole tree, F: files,
+	D: directories. KB/s shows the transfer rate (RTC).
+	B or BREAK stops the tree copy.
 CS+D	Download a file by entering its name
 SS+D	Download the default file (name and start address
 	are taken from Sara, see keys F and T)
@@ -62,6 +70,9 @@ SPACE	mark an item
 CS+M	Mark all items
 SS+M	Unmark all items
 I	Find item. Matching items are magenta
+	ENTER searches the current listing.
+	SS+ENTER refreshes the listing before searching.
+	LIST shows the total bytes of selected files.
 SS+I	Find next matching item
 J	Jump to item number (0=..), BREAK cancels
 X	long-name scrolling (X right, Z left)
@@ -71,7 +82,17 @@ DELETE	Delete marked items, or the item under cursor
 	Y / N Confirm / cancel deletion
 O	Log off
 S	Show file size; enter the name
-U	Upload a local file; enter its name
+U	Upload a local file
+	BS-DOS: Y uploads the file at the load cursor.
+	Press NMI to select a different file with T.
+	N enters a name manually, B cancels.
+	ESXDOS: enter the name manually or use the clipboard.
+	ESXDOS/Bob Fossil: in NMI press SS+C on a file,
+	BREAK to Sarah, then U. Y uploads the clipboard file;
+	N enters a name manually, B/BREAK cancels.
+	If no usable clipboard exists, normal input opens.
+	Next: choose a file in Browser and press ENTER
+	SPACE or BREAK returns without uploading
 C	Send an FTP command
 R	Reread the directory
 6	Rename the item

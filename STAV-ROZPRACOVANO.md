@@ -1,3 +1,293 @@
+## 26. 12. 2026 - Next A2.47, navrat k verzi 65
+
+Verze 66 IE D:52 E 52, 122880 B. Vracime 65 bez RX fronty, build/sarah shodny SHA256 B4D3E393AE737BF7926D21D54F2354EB7A9B0DAF46F0CE7DC0D648107D2F7BC4. Vsechny tri preklady bez chyb. Next GAUNT3.TAP 51 s, shoda 344602 B. Dalsi krok: opakovany upload, SS+ENTER a filtr, navrat V/U, CS+U a kopirovani stromu na Nextu. Node nedostupny. Commit a push next-dot schvaleny.
+
+## 26. 12. 2026 - Next A2.48 test 66, zaloha 65
+
+Overena verze build/saraha65.dot A2.47, 51 s, 344602 B shodnych, SHA256 B4D3E393AE737BF7926D21D54F2354EB7A9B0DAF46F0CE7DC0D648107D2F7BC4. Nova build/saraha66.dot = build/sarah SHA256 3BFA7EB22E38CC4EC6C476556EBBF373166BAE5840F61565E641407513B41048. RX behem TX, vlastni FIFO 255 B, 159 T pri prazdnem RX, Speed 12, 40 ms, 3,5 MHz, 2048 B. Preklad bez chyb, Node nedostupny. Dalsi krok: GAUNT3.TAP do build, overit log a obsah, pri uspechu zvazit 133 T. Bez pushe.
+
+## 26. 12. 2026 - Next A2.47 test 65 overen
+
+FileZilla 000087 STOR GAUNT3.TAP 14:37:54 az 226 OK 14:38:45, 51 s proti 52 s verze 64. Build/GAUNT3.TAP shoda vsech 344602 B. Dalsi krok: opakovat 65 pro overeni stability. Bez pushe.
+
+## 26. 12. 2026 - Next A2.47 test 65
+
+Build/saraha65.dot = build/sarah SHA256 B4D3E393AE737BF7926D21D54F2354EB7A9B0DAF46F0CE7DC0D648107D2F7BC4. Preklad bez chyb, proti 64 jen B=4 misto 6, 159 T, Speed 12, 40 ms, 3,5 MHz, 2048 B. Dalsi krok: GAUNT3.TAP proti 52 s, overit obsah. Bez pushe.
+
+## 26. 12. 2026 - Next A2.46 test 64 overen
+
+Build/GAUNT3.TAP z 14:35:04, 52 s, shoda vsech 344602 B s originalem. Dalsi navrh: 159 T (B=4), Speed 12, 40 ms, 3,5 MHz, 2048 B. Bez pushe.
+
+## 26. 12. 2026 - Next A2.46 test 64
+
+FileZilla 000087 .156 STOR GAUNT3.TAP 14:34:12 az 226 OK 14:35:04, 52 s. Obsah na prani uzivatele nekontrolovan. Dalsi krok: opakovat test 64 pro stabilitu. Bez pushe.
+
+## 26. 12. 2026 - Next A2.46 test 64
+
+Next build/saraha64.dot = build/sarah SHA256 EB879504020C60472A71B280C500C9BF39C50944D533B22382A6C4FD9CC2D8EB. Proti 63 jen Speed 12, 185 T, 40 ms, 3,5 MHz, 2048 B. Preklad bez chyb. Dalsi krok: GAUNT3.TAP, overit log a shodu obsahu, pri S:52 diagnostika RX behem TX. Bez pushe.
+
+## 25. 12. 2026 - Next A2.45 upresneni S:52
+
+WifiBios21_NX.a80 receive_byte vraci CY z bitu 2 #133B (RX overflow), ftp_read_byte pri CY hlasi 52. S:52 tedy konkretne preteceni RX pri cekani na SEND OK. Dalsi navrh: diagnostika RX behem DATA, otestovat 185 T pri Speed 12 a pauze 40 ms a porovnat obsah, pripadne prodlevy mezi davkami. Zatim bez implementace a bez pushe.
+
+## 25. 12. 2026 - Next A2.45 test 63 selhal
+
+FileZilla 000086 STOR GAUNT3.TAP 12:43:06, 150 bez 226. IE S:52 E 52 pri cekani na SEND OK, RX chyba UART. 28672 B (14 bloku), prvni rozdil offset 27697 od nuly, 730 rozdilnych B. Testy zatim preruseny. Dalsi krok: vyjit z fungujici 58 (60 s) nebo 62 (64 s, 224 T, shoda celeho souboru), pri dalsim ladeni rozlisit framing/overflow, testovat shodu obsahu. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.45 posledni test pro tuto chvili
+
+Next build/saraha63.dot = build/sarah SHA256 96F6CDC5D260AE7E10419915B10A63E266423280B9B6BA2C4D2A350B15E0572C. Smycka 185 T pri volnem TX (B=6), pauza 40 ms, Speed 14, 3,5 MHz, blok 2048 B. Preklad bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: vyhodnotit GAUNT3.TAP proti 64 s verze 62 a 60 s verze 58, overit shodu obsahu. Dalsi ladeni pozdeji podle vysledku. Bez commitu nebo pushe.
+
+## 25. 12. 2026 - Next A2.44 test 62 overen
+
+FileZilla 000084 STOR GAUNT3.TAP 12:40:17 az 226 OK 12:41:21, 64 s, shoda vsech 344602 B s originalem. A2.40 60 s, A2.41 68 s. Dalsi navrh: 185 T pri stejne pauze 40 ms, Speed 14, 3,5 MHz, blok 2048 B. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.44 test 62
+
+Uzivatel zkousi 62. Dalsi navrh: zrychlit smycku po mensich krocich s pauzou 40 ms a snizit rezii mimo data. Mezi bloky Next pouziva KEYSCAN, lze vyuzit ftp_poll_cancel jako pri cekani na ACK. Timeout S:48 nastava pri cekani na SEND OK. Dalsi krok: vyhodnotit STOR, delku a shodu s originalem pred dalsi zmenou. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.44, pauza 40 ms
+
+A2.43 verze 61 IE S:48 E 48, FileZilla 000083 12:35:38 STOR GAUNT3.TAP, 249856 B (122 bloku) shodnych s originalem, bez 226. A2.44 build/saraha62.dot = build/sarah SHA256 0834469E83A1FDA5B7C5DCEC8F861DF7B4EA17F5F1DE21D95B0F178F5D01E66D. Pauza #1500 40 ms, 224 T, 3,5 MHz, Speed 14, 2048 B. Preklad bez chyb, Node nedostupny. Dalsi krok: test 62, porovnat hash a cas, pri selhani zkusit Speed 12 pri stejne smycce. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.43, omezeni tempa TX
+
+A2.42 verze 60 selhala: FileZilla 000082 STOR 12:33:14, 150, 0 B, 421 Kicked by Administrator 12:34:03, bez 226. A2.43 build/saraha61.dot = build/sarah SHA256 07C41808CC2090FDB7D25322FA7B41705BDE8CDEC8B4AD2D4BD2370C26EE4857. Pauza 20 ms, 224 T misto 84 T na bajt, 3,5 MHz, Speed 14, 2048 B. Preklad bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: GAUNT3.TAP, kontrola obsahu, pri chybe IE a faze. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.41 test 59
+
+FileZilla 000082 STOR GAUNT3.TAP 12:31:34 az 226 OK 12:32:42, 68 s, 344602 B, SHA256 shodny s originalem FC6D9BB71F0D2205890A9B63CB0EE9E259ADE6386269A00DE1D1242311698363. Uzivatel hlasi zpomaleni ke konci. Dalsi krok: porovnat 60 s A2.40 a 68 s A2.41 s testem 60 (A2.42), overit hash. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.41 a A2.42, dva testy uploadu
+
+build/saraha59.dot A2.41 pouze pauza #0A80 (20 ms), SHA256 87978AF45E3A43625E44675ABF08FCA49E6B612E837C56AE434785704AD777A2. build/saraha60.dot = build/sarah A2.42 navic next_upload_data, 84 T na bajt pri pripravenem TX, kontrola #56, timeout, RX chyby. SHA256 8092E4B15FEBD3987963C61D9C4020F952189BEA5713E48B8D0F7AE225B71625. Obe 3,5 MHz, 2 Mbaud, 2048 B. Preklady bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: dva STOR GAUNT3.TAP v poradi 59 a 60, porovnat s 60 s A2.40, zkontrolovat delku a obsah. Overit SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.40 Speed 14 potvrzen
+
+Upload 60 s pri 2 Mbaud, 3,5 MHz, 2048 B. Odhad: upl_tx_start_wait #1500 cca 40 ms x 169 = 6,75 s. Navrh testu pouze Next DOT #0A80 (20 ms), ostatni parametry stejne, opakovane GAUNT3.TAP a kontrola obsahu. Potom pripadne zkratit smycku send_data pri zachovani TX empty, chyb RX a timeoutu. Zatim bez implementace. Otestovat SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.40 Next upload overen
+
+FileZilla 000081 .158 GAUNT3.TAP 344602 B, STOR 12:26:10 az 226 OK 12:27:10, 60 s proti 63 s A2.38. CPU 3,5 MHz, blok 2048 B, cil 2 Mbaud. Zbyva overit Speed 14, SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.40 Next 2 Mbaud
+
+A2.39 7 MHz selhal, FileZilla 000080 STOR GAUNT3.TAP 12:23:29, 150 bez 226, 54708 B z 344602 B. Next build/saraha58.dot = build/sarah SHA256 9F2517EF0A96681741CA995851DFABA2D3F5B6D99A7DD9DD3A71DA6F7F9C3778. Navrat k 3,5 MHz A2.38, 2048 B, index 14 (2000000 Bd, maximum BIOSu). Preklad bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: Speed 14, GAUNT3.TAP proti 63 s, pri chybe IE a delka. Overit SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.39 Next upload 7 MHz
+
+A2.38 Speed 12 potvrzen uzivatelem, 63 s. Next build/saraha57.dot = build/sarah SHA256 8BC397212EF9E44870B01C247E5E077AB618D25BF4F5750E4D0E153BA9B41B6E. 7 MHz jen send_data, 3,5 MHz pred i po, zachovane AF, 2048 B, 1152000 Bd. Next preklad bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: GAUNT3.TAP proti 63 s, pri chybe zapsat IE a delku na serveru. Overit SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.38 upload Next overen
+
+FileZilla 000079 .158 GAUNT3.TAP 344602 B, STOR 12:17:57 az 226 OK 12:19:00, 63 s proti 64 s A2.37. UART cil 1152000 Bd, skutecny Speed nepotvrzen. Dalsi navrh: 7 MHz jen pri odesilani dat, 2048 B, stejny UART, zachovat casovani pauzy po promptu a timeoutu. Overit SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.38 Next upload 1152000 Bd
+
+Next build/saraha56.dot = build/sarah SHA256 F91A2229799D1359107C9E58BD8AFB1C1EA2D9D5DC1433990F77002A8867BF23. Cil index 12 pro overene rychlosti 0-14 pokud BIOS dovoluje, obnova puvodni rychlosti. 2048 B, CPU 3,5 MHz. Next preklad bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: GAUNT3.TAP proti 64 s, sledovat Speed, pripadne IE a pocet bajtu na serveru. Otestovat SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.37 Next upload overen
+
+FileZilla 000078 .158 GAUNT3.TAP 344602 B, STOR 12:14:20 az 226 OK 12:15:24. 2048 B za 64 s, 1024 B za 71 s. Dalsi navrh: 1152000 Bd, 2048 B, 3,5 MHz, overit skutecnou rychlost UARTu a srovnat se 64 s. Zbyva overit SS+ENTER a navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.37 Next 2048 B, FIND s obnovou
+
+Next build/saraha55.dot = build/sarah SHA256 9B084C0E81C8D9F0FC21D5F2EA7C958050FD7A82315A1A88AFE1B5F814D879CF. Next upload #800, limit 230400 Bd a CPU 3,5 MHz. I: ENTER hleda hned, SS+ENTER (#03) provede directory_retrieve a obnovi normalizovany dotaz z find_cache pres find_copy_pattern, pri chybe nepokracuje. Tri preklady bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: GAUNT3.TAP proti 71 s, vyzkouset I s novym souborem na FTP, filtrem, BREAK a SS+I, navrat z Browseru. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.36 upload Next overen, dalsi krok
+
+FileZilla 000077 .158 GAUNT3.TAP 344602 B, STOR 12:09:14 az 226 OK 12:10:25. 1024 B za 71 s proti 512 B za 109 s. Navrh dalsiho testu: 2048 B, limit 230400 Bd, CPU 3,5 MHz. Pri dalsi uprave uploadu zapracovat schvalene I: ENTER hleda hned, SS+ENTER nejprve obnovi adresar a pak hleda. SS+ENTER vraci #03 v inkey.a80, ENTER #0D. Jen pro FIND, zachovat dotaz ve find_cache pres directory_retrieve, vyuzit obnovu vzoru z find_next_run, zachovat filtr a SS+I. Overit BREAK, chybu obnovy a navrat z Browseru. Zatim bez implementace a bez pushe.
+
+## 25. 12. 2026 - TODO: volitelna aktualizace adresare pred I
+
+Navrh k rozhodnuti. I prohledava ulozeny vypis. Na menicim se FTP muze chybet novy soubor, ale automaticky LIST by zdrzel kazde hledani. Zvazit volitelne obnoveni po potvrzeni dotazu, pred hledanim. Zachovat dotaz mimo INPBUFF, filtr a pri chybe nehlasit nulovy vysledek. SS+I ma dal prochazet stejne vysledky. Zmerit dobu na velkem adresari. Zatim bez implementace, aktualni test A2.36 viz nize.
+
+## 25. 12. 2026 - A2.36 Next 1024 B a navrat z Browseru
+
+Next build/saraha54.dot = build/sarah SHA256 67DE478E924BC7E5FACFA60014B3FDCE51888D9C1C927AA596A059BE2512148C. Limit 230400 Bd, CPU 3,5 MHz, blok #400. V a U na Nextu volaji pws2, PWD jen pri ftp_ready a platnem adresari, jinak titulek. BSDOS/ESXDOS NMI neprekresluje obrazovku, print_whole_screen sdili kontrolu. Tri preklady bez chyb, kontrola listingu, Node nedostupny. Dalsi krok: otestovat V a U se SPACE v podadresari a offline, GAUNT3.TAP proti 109 s, NMI na BSDOS/ESXDOS. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.35 Next upload overen
+
+FileZilla 000076 .158 GAUNT3.TAP 344602 B, STOR 12:02:15 az 226 OK 12:04:04, 109 s oproti 130 s A2.34. Dalsi test 1024 B pri limitu 230400 Bd a 3,5 MHz, stejny soubor. Overit skutecny index UART, soucet vyberu a CS+U. Bez commitu/pushe.
+
+## 25. 12. 2026 - A2.35, soucet oznacenych a Next UART
+
+Next build/saraha53.dot = build/sarah SHA256 D262A2F5CC225F9D7D9C9AAABF9618723442B9709BB81582051A97D68DAFEA28. Upload Next limit index 8 (230400 Bd), 512 B, 3,5 MHz. SPACE/M/I a filtr prepocitaji soucet LIST pres batch_scan, NLST a preteceni bez souctu. Banka 6 +158 B, BSDOS CFG limit 3942 B, CS+U sdili cfg_record, manifest 4096 B. Vsechny tri preklady bez chyb, Node nedostupny. Dalsi krok: otestovat vyber, filtr, CS+U, GAUNT3.TAP proti 130 s, potom pripadne 1024 B pri stejne rychlosti. Bez commitu/pushe.
+
+## 25. 12. 2026 - Next A2.34, upload overen na realnem stroji
+
+FileZilla 000075 (.158) GAUNT3.TAP 344602 B, 11:52:56 az 11:55:06, 226 OK. 512 B za 130 s proti 256 B za 201 s (000071 .157). Dalsi krok po domluve: Next 230400 Bd, 512 B, 3,5 MHz, stejny soubor, porovnat STOR az 226 a delku. Overit LIST abbr po D na BSDOS. Bez commitu/pushe.
+
+## 25. 12. 2026: A2.34 - Next 512 B, rezim LIST po D
+
+Next A2.32 GAUNT3.TAP 344602 B za 201 s, ESX xelda1 131103 B za 14 s, oba 226. A2.33 saraha51.dot Next upload 512 B, 3,5 MHz a 115200 Bd. A2.34 po D navrat do key_loop, zabrani dalsimu prikazu pri A=44, po stromu prekresli LIST/abbr. Tri preklady bez chyb, action_guards BSD/ESX, tree vsechny tri, next_upload --dot 29 kontrol prosly. TAPy v koreni, Next build/saraha52.dot = build/sarah SHA256 644C13EDCF8104EFD272E1DF4D56BD05B0CF4329CEA8BF36D2B1FE6934E26587. Dalsi krok: realny test LIST abbr a 512 B. Navrh souctu oznacenych souboru SPACE/I zatim bez implementace. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.32 - upload 115200 Bd
+
+A2.31 po smazani zamceneho souboru: relace 000069 STOR 07:06:56, 150, 5632 B, bez 226, IE S:48. Predchozi P2:6 pokusy 000067/68 po 150 dostaly 550 cannot access file. Next DOT pri uploadu omezi UART na index 7 (115200), pouzije overeny index z IX+7 a AT kontrolu, po prenosu obnovi puvodni rychlost. CPU 3,5 MHz. Preklad bez chyb, next_upload --dot 29 kontrol, DOT A2 a tree next prosly. build/saraha50.dot = build/sarah SHA256 59145F1D7CF5209360FF41E273C81C6E7CEF1A5DBEB29105365116FF5596BE51. Dalsi krok: zkusit novy cil, sledovat Speed a 226. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.31 - srovnani 3,5 MHz
+
+A2.30 opet P2:6 a E6, relace 000068 STOR 07:04:13, odpojeno 07:04:14. A2.31 jedina zmena oproti 48.dot je CPU 3,5 MHz misto 7 MHz pro bloky uploadu, UART stejny. Preklad bez chyb, next_upload --dot 23 kontrol a DOT A2 prosly. build/saraha49.dot = build/sarah SHA256 FD337997A4B9551C7D7B1B1048F2CF7C8B57E8C91EF657AD9275A3BEA166453F. Dalsi krok: realny test, zjistit Speed a fazi. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.30 - TX FIFO a stabilni takt
+
+A2.29 IE P2:6 / E6, FileZilla 000067 STOR 07:00:23 150, odpojeno 07:00:24. Next DOT pri uploadu drzi 7 MHz pres CIPSEND, data i ACK, faze D ceka na TX empty (bit 4 #133B) misto pevne prodlevy na bajt. Spec https://wiki.specnext.dev/UART_TX a https://wiki.specnext.dev/UART_RX . Prikazy nadale sleduji TX full, 256 B bloky. BSD/ESX TAPy beze zmeny. Preklad bez chyb, model next_upload --dot 23 kontrol, DOT A2 a tree next prosly. build/saraha48.dot = build/sarah SHA256 F52256D4BBAF0CACF92D4AC83D37FC3C6B8F077541CDAAECEF1709CFD206FB4C. Dalsi krok: opakovany upload na realnem Nextu, zaznamenat Speed, fazi, delku a FTP 226. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.29 - S:48
+
+A2.28 po 30464 B (119 bloku) zustala relace 000066 otevrena, B nereagovalo a Next hlasil IE S:48 / Err 48. A2.29 pokus s tempem TX, +36 us na bajt binarnich dat pri 7 MHz, kontrola B a timeoutu pri ACK kazdych 4096 misto 65536 pollu, B pres zotaveni, zapamatovani busy pro S6:48. Preklad bez chyb, next_upload --dot 22 kontrol a DOT A2 prosly. build/saraha47.dot = build/sarah SHA256 F7DA355A0B84C999D5435B4977B263D07C50A5E54AC12FFA2125A2E54B92C47F. Dalsi krok: realny prenos GAUNT3.TAP, kontrola 226, delky a B. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.28 - S6:8
+
+Milan hlasi Initial error S6: 8AP, error 8. FileZilla 000065 STOR 06:52:39, odpojeno 06:52:40, 3840 B. Next pri cekani na SEND OK po payloadu po busy pokracuje v omezenem cekani, bez opakovani dat, pred promptem busy nadale zamitnuti. Vymazani zbytku jmena pred diagnostikou. Test next_upload --dot 22 kontrol, DOT A2, tree next prosly. build/saraha46.dot = build/sarah SHA256 225BCDDE2B27753D2DC7702B2729217E9ADA58DD692DB38C80DD0BAADA0E8BFB. Dalsi krok: opakovany realny upload, kontrola 226 a delky. TAPy A2.27. Bez commitu/pushe.
+
+## 25. 12. 2026: A2.27 - kurzor bez spojeni
+
+cls_9 maze take atributy #5900-#59FF, kl10 cisti okno, draw_cursor vyzaduje ftp_item_ready. Tri sestavy bez chyb, model offline atributu vsechny tri, idle a item_position BSD/ESX, DOT A2 a next_upload prosly. TAPy v koreni, build/saraha45.dot = build/sarah SHA256 7AB7064D903A81B7A2981007A3BA0E63ECF2EA751C7E740FBE8F5812726C56BC. Dalsi krok: realny test odpojeni a Next upload s fazi Initial error. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.26 - puvodni chyba pred ABOR
+
+A2.25 hlasila 16/16, FileZilla 000064 STOR 06:48:29, odpojeno 06:49:01 bez ABOR/226, GAUNT3.TAP 59136 B (231 bloku). Next pri selhani promptu, TX nebo SEND OK pouzije primo zotaveni s kodem 6/5/8, bez ABOR. P/S doplneny o AT event 2 ERROR, 5 SEND FAIL, 6 BUSY. Preklad bez chyb, next_upload --dot 19 kontrol a DOT A2 prosly. build/saraha44.dot = build/sarah SHA256 761338C114DA484968C20872BDE11EEBF09098D7CD1EF79C47BC94AD3DA8C2C4. Dalsi krok: opakovat upload a zachytit cely Initial error. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.25 - diagnostika uploadu
+
+Milan potvrdil automaticky prechod z lokalniho serveru na vychozi profil CFG po 23040 B. Next po chybe uploadu uklidi spojeni, ukaze puvodni chybu a fazi P prompt, S SEND OK, C close, F FTP, bez automatickeho prihlaseni. Test next_upload --dot 17 kontrol, next_dot_a1 --a2 a tree next prosly. build/saraha43.dot = build/sarah SHA256 9F9613AEDA78797CCC99E1FB9470F071BA59C2F6344B1E12B0CBED5FB374A193. Dalsi krok: opakovat upload na lokalni FTP a zachytit fazi a kod. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.24 - log FileZilla
+
+FileZilla Server 192.168.0.105, Next .157, relace 000063: RETR saraha42.dot 49152 B potvrzeno 226. 06:45:39 SIZE GAUNT3.TAP 75008 B, 06:45:47 STOR v build/ s 150, 06:45:55 disconnected bez ABOR/226/426; lokalni build/GAUNT3.TAP ma 23040 B = 90 bloku. Predchozi relace 000062 06:30:51 STOR 150, 06:31:06 disconnected. Server nepotvrdil dokonceni; log sam neurcuje duvod ani iniciatora odpojeni. Dalsi krok: zjistit hlasku na Nextu, rozlisit chybu a zotaveni. Bez zmeny binarky, bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.24 - chyba 43 po 2 KB
+
+Milan potvrdil BSDOS sipku vpravo A2.23. Next A2.23 upload skoncil po cca 2 KB chybou 43. Ta muze vzniknout pri CIPCLOSE=1 nebo sekundarne pri zotaveni CIPCLOSE=5/STATUS. A2.24 pouze Next: maximalne 3 pokusy o CIPSEND hlavicku nebo CIPCLOSE pouze pri vyslovnem AT_BUSY, bez opakovani dat, na chybe/zruseni uvolnit vlastni upload handle. Pri sekundarni chybe ukazat Initial error vedle konecne chyby. Preklad 0 chyb/varovani, next_upload --dot 16 kontrol, next_dot_a1 --a2 a tree next prosly. Next build/saraha42.dot = build/sarah SHA256 26F327A2FCEDAE55F1766955D4454D99BDBBA0275A745DC26595DE89F7067075. Dalsi krok: opakovany realny upload stejneho souboru, pri selhani oba kody, posledni stav a velikost na FTP. Skutecna pricina 43 zatim nepotvrzena. Bez commitu/pushe.
+
+## 25. 12. 2026: A2.23 - CS+8/5 a Next UART TX
+
+Milan potvrdil BSDOS upload a upresnil sipku vpravo pro posun o stranku. Spolecny page_move o 8 viditelnych polozek, doraz na prvni/posledni, vybrana polozka nahore. Opraveno prepisovani Z pri RL B a DJNZ z nuly, usetreno 204 B pevneho kodu. BSD test matice CS+8/5 0->8->16->16->8->0, item_position BSD/ESX, action_guards, TAP, tree prosly. Next DOT send_byte pouziva next_uart_tx: bit 1 #133B TX full, bit 3 RX near full nesmi vyvolat opakovani OUT. BIOS bin potvrzen 1F 1F 38 xx ED 59 01 E6 02 1F 1F, puvodni CY po OUT z bitu 3. Bit 2/6 vede k chybe 52. Test 256 B pres 512 kontrol FIFO, chyby RX, ACK timeout, DOT A2 prosly. Tri sestavy 0 chyb/varovani. TAPy v koreni, Next build/saraha41.dot = build/sarah SHA256 49CC3E63700E775EBCB6C36646159C0842A3D01782D8CB2757E9B84E924BE688. Dalsi krok: realny BSDOS sipka vpravo, Next 344KB opakovane, pri 48 zachytit posledni stav a delku na serveru. Bez commitu/pushe.
+
+## 25. 12. 2026: A2.22 - Uploading a jmeno na vsech platformach
+
+Milan potvrdil BSDOS vyber pres NMI na realnem stroji. Spolecna rutina upload_name vypisuje Uploading: a jmeno, Next poslednich 29 znaku, BSDOS docasne ukonci 10B jmeno v dir_print_buf. Preklady 0 chyb/varovani, test vypisu kratkeho a dlouheho jmena vsechny tri, BSD action_guards, ESX local_io, Next DOT a upload prosly. TAPy v koreni, Next build/saraha40.dot = build/sarah SHA256 64ED502C03F37E420C213658B4860A8428B69BCC602CA979DCB5223C581C7C1A. Dalsi krok: upresnit BSDOS sipku a po dotestovani diagnostikovat Next upload 48. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.21 a BSDOS sipka
+
+Next upload aBbort misto B:stop, build/saraha39.dot = build/sarah SHA256 D47313FF372DC96904154C37CF1FF9FE8C5D4FBE4DB5ED4B574DD192DE2D789D, DOT a next_upload test prosly. BSDOS A2.20: model skutecne matice CS+6 a CS+7 pres INKEY, KEYSCAN, TAP wrapper a key_loop prosel (54548 kontrol item_position). Milan hlasi nefunkcni sipku dolu, zjistit fyzickou klavesu a zda jde o stranku nebo radek. Bez commitu/pushe.
+
+## 25. 12. 2026: A2.20 - hvezdicka v G a Next upload
+
+G zobrazi * pred jmenem profilu Default=1, vcetne 31 znaku. Tri sestavy 0 chyb/varovani, +24 B RAM6, BSD CFG 4100 B. Next B:stop a poslednich 33 znaku jmena. Testy cfg_edit BSD/ESX, action_guards BSD, esxdos_local_io a DOT A2 prosly. TAPy v koreni, Next build/saraha38.dot = build/sarah SHA256 A4C7806B531314CD33DA79A6FD08005DB774899F1BBB7874FED5965EF3398604. Milan hlasi opakovane selhani uploadu Next, naposledy chyba 48. Po dotestovani rozlisit cekani na prompt, SEND OK a FTP odpoved, zjistit posledni hlasku a zbyvajici bajty. Bez commitu/pushe.
+
+## 25. 12. 2026: BSDOS A2.19 - U a load-kurzor
+
+U ukazuje jmeno z GETCST/GETSUB, Y pouzije cislo souboru bez SEASX, N rucne, B/BREAK/EDIT zrusi. Press NMI to select, bez nove volby. NMI 1.67 vyzaduje HW stav SafeNMI/LIFO, nepouzivat JP 102. Pri cekani kontrola disku, adresare a cisla kazdych 256 prazdnych cyklu a pred Y. Po zmene obnovi dialog. BSDOS +309 B pevneho kodu, RAM6 beze zmeny. Preklad 0 chyb/varovani, action_guards 1722, tree a transfer_stats prosly. Dalsi krok: realny BSDOS SARA_BSDOS_LOADER.tap, U, NMI T, navrat, kontrola jmena a Y, N, B. Next saraha37.dot stale test uploadu, ESX A2.17 potvrzen. Bez commitu/pushe.
+
+## 25. 12. 2026: Next A2.18 - jmeno pri uploadu
+
+Milan potvrdil ESXDOS A2.17. Next A2.16 ze tri pokusu jednou 0 B, jednou cca 53 z 344 KB. A2.18 ukazuje pri prenosu Up B:stop a poslednich 30 znaku jmena pred Progress. Beze zmeny protokolu. Preklad 0 chyb/varovani, next_upload.test.js --dot (769 B, ACK timeout a B), next_dot_a1 --a2 prosly. Next build/saraha37.dot = build/sarah SHA256 9130B3CE6A766CEA9ED473414673E498BE0A8B8372990F18F362C564C2A26928. Dalsi krok: zjistit presnou chybu, stav a posledni FTP odpoved pri nedokoncenem uploadu, test stejnych dat pod novym jmenem. BSDOS load-kurzor zatim jen navrh. Bez commitu/pushe.
+
+## 23. 12. 2026: A2.17 - ESXDOS upload z clipboardu Bob Fossil
+
+U v ESXDOSu zkusí systemovy disk ($) /tmp/clip.tmp (Bob NMI SS+C na souboru, BREAK do Sary). Cte max 256 B a zavira vlastni handle, overuje typ 1, absolutni cestu, terminator, 1..12 znaku 8.3 jmena a vylouci ridici znaky/wildcard. Pri platnem zaznamu zobrazi konec cesty vcetne jmena, Y potvrdi upload, N prejde na rucni zadani, B/BREAK/EDIT zrusi. Pri chybejici/neplatne schrance rovnou puvodni rucni dialog (funguje i s nativnim NMI). Otevre potvrzeny absolutni soubor na aktualnim disku, CWD ani clipboard nemeni, FTP odesila jen basename. Pouziva stejny upload od SIZE/STOR. Schranku nelze spolehlive rozlisit podle NMI varianty ani urcit puvodni disk, je nutne potvrdit konkretni cestu na aktualnim disku. Narust ESX cca 15 B pevneho kodu, +316 B RAM6, CFG 4817 B. ESX preklad 0 chyb/varovani; esxdos_local_io (344898), action_guards (1700), transfer_stats (671), tree, item_position (54526) prosly. Model overil take absenci/odmitnuti/cancel, cizi handle, chyby cteni/zavreni, omezene cteni, dlouhou cestu a navazani na SIZE. K testu SARA_ESX_LOADER.tap; BSDOS TAP A2.15 a Next build/saraha36.dot A2.16 zustavaji. Help aktualizovan. Dalsi krok: LMN/realny ESXDOS s Bobovym NMI, SS+C/BREAK/U/Y, pote N a bez schranky. Bez commitu/pushe.
+
+## 23. 12. 2026: ESXDOS - vyzkum vyberu uploadu v NMI menu
+
+Bob Fossil Browser v1.00/1.01 lokalni manual a changelog, plugin _CLP z D:/zx_original/1zx/emul/LMNho emul/esxdos/BIN/BPLUGINS/_CLP: SS+C kopiruje vybrany soubor do schranky, BREAK vraci do prerusene aplikace. Staticka analyza _CLP (kod od offsetu #006C) potvrzuje, ze na systemovy disk ($) do /tmp/clip.tmp zapisuje nejprve jeden bajt operace (1=copy), potom aktualni cestu z F_GETCWD #A8 (bez NUL) a kratke jmeno vcetne NUL. Soubor tedy obsahuje odkaz, nikoliv kopii obsahu. Potencialni reseni bez zmeny Browseru: uzivatel fyzicky otevre NMI, SS+C, BREAK, v Sare U nabidne nacist cestu ze schranky s potvrzenim konkretniho jmena (pozor stary zaznam a disk), nebo rucni zadani. Na realnem ani v emulu zatim neovereno. Bob CS+L external command vraci jmeno pouze do BASICu pri .browse, plugin _EXT explicitne odmitne NMI; nevhodne pro bezici Saru. Nativni UB880D NMI je nezavisly modul, nenasel se obecny dokumentovany navrat libovolneho jmena, pouze specialni vyber TAP a diskovych obrazu. Oficialni esxdos.org uvadi 0.9.0 LFN do 65 znaku a nezavisle NMI.SYS. Dlouhodobe nejspolehlivejsi nativni F_OPENDIR/F_READDIR/F_CLOSE a maly vlastni vyber souboru, spolecny s BSDOS, nebo domluvit s Bobem dokumentovane API. Browser clipboard rozhrani soukrome a zalezi na verzi. Odkazy https://esxdos.org/index.html a https://www.thefossilrecord.co.uk/category/coding/ . Zatim pouze vyzkum, A2.16 beze zmeny.
+
+## 23. 12. 2026: A2.16 - Next U vyber souboru v Browseru
+
+Milan schvalil implementaci zatim jen Nextu; BS-DOS NMI menu je jeho vlastni, upravitelne v dalsi etape. U otevre stejny IDE_BROWSER pres rezidentni DOT most jako V, s odlisnou napovedou. ENTER vraci LFN z RAM7 (preneseno do rezidentniho bufferu 256 B pred obnovou MMU a uvolnenim prostoru BASICu), prevod #FF na NUL; SPACE/BREAK nebo chyba bez uploadu. Obnovuje GUI, border, drive a strankovani, predava jmeno a delku do puvodniho file_exist, SIZE, STOR/APPE/STOU a downloaderovych diskovych sluzeb pro upload. Plnych 255 znaku, zadny editor jmena na Nextu; ostatni platformy zachovavaji stavajici chovani. Narust pevneho kodu Next +32 B proti A2.15 (bios_start AE1B->AE3B), delka RAM6 beze zmeny (CFG 4939 B); rezidentni DOT +468 B vcetne 256 B bufferu, vysledny DOT stale 49152 B. Test next_dot_a1 --a2 overil jmeno pres hranici 8KB, 255 znaku, odmitnuti neplatneho a neukonceneho jmena, zruseni, navrat V, U pres SIZE/STOR, vsechny ostatni DOT regrese. Tree Next take prosel. Preklad 0 chyb/varovani. SARA.HLP doplnena. Next build/saraha36.dot = build/sarah SHA256 C214FE8EFCD37615DDC2E6C3469A744D237A9B08D46DCA25902C6E7483295F90. Dalsi krok: realny Next U, vyber souboru v podadresari a dlouheho jmena, SPACE/BREAK, V a skutecny upload. BSD/ESX TAPy A2.15 zustavaji aktualni. Bez commitu/pushe.
+
+## 23. 12. 2026: Navrh vyberu lokalniho souboru pro upload
+
+Milan chce vyber jednoho souboru v menu misto rucniho psani. Next IDE_BROWSER #01BA pres M_P3DOS #94: dokumentace build/next-api.odt potvrzuje C=1 Z=1 pri ENTER, HL kratke jmeno, DE dlouhe jmeno, oba #FF v RAM7; SPACE/BREAK C=1 Z=0. Soucasny V uz pouziva wildcard *: a overeny dot_browser; nutno ziskat a zkopirovat LFN pred ztratou mapovani RAM7, obnovit GUI a navazat na ftp_upload_file pred file_exist. BSDOS: nalezen Milanův zdroj D:/zx_original/1zx/projekty/bsdos/nmi menu bsdos/nmi167_mb03/nmi_menu.asm; KEY_T/SET_FIL nastavuje load-kurzor sluzbou #15, GETCST #12 vraci D/E adresar/disk, HL cislo souboru, GETSUB #16 32B hlavicku. Existujici NMI umoznuje nastavit cislo souboru a vratit se, ale neni dolozen obecny dialog s navratem jmena z grafickeho vyberu. ESXDOS vestaveny NMI nezjisten dokumentovany navrat libovolneho vybraneho souboru do volajici aplikace; standardni F_OPENDIR #A3 / F_READDIR #A4 / F_CLOSE #9B poskytne maly vlastni prohlizec, BSD alternativne KOLKOX #18/GETSUB #16. Oficialni zdroje https://gitlab.com/thesmog358/tbblue/-/tree/master/docs/nextzxos , https://esxdos.org/index.html , https://busy.speccy.cz/tvorba/mb308asm.htm . Navrh nejdrive nativni Next, BSD zkusit NMI s load-kurzorem, pripadne jednotny maly lokální prohlizec pro ESX/BSD. Zatim pouze vyzkum, binarky A2.15 beze zmeny.
+
+## 23. 12. 2026: A2.15 - smisena stromova davka a velikost pred downloadem
+
+D pro oznacene soubory a adresare: pokud je mezi viditelnymi oznacenymi polozkami adresar, zaznamena presna jmena a typy do volne casti CFG scratch. Dva pruchody vsemi vybranymi koreny, po navratu do rodice znovu LIST, vyhledani dle jmena a typu; spolecny soucet a F/D/procenta/KB/s, obnova lokalniho i FTP adresare a kurzoru. Bezne davky jen souboru nadale puvodnim downloaderem. Pred stromovym downloadem zobrazi Total: n KB (cela KiB) a ceka na klavesu, BREAK/B zrusi pred vytvorenim souboru/slozek. Pokud velikost nezname, preskoci vypis. Seznam korenu omezen docasnym prostorem do #FC00 (BSD 1288 B pro typy a jmena vcetne terminatoru); pri preteceni Transfer incomplete pred kopirovanim. Narust proti A2.14 +17 B RAM6 a cca 355 B pevneho kodu, CFG BSD 4124 B, minimum zachovano. Tri preklady 0 chyb/varovani; tree_directory BSD/ESX/Next testuje dva adresare a jeden soubor v davce (SPACE/FIND), celkove soucty, KB, zruseni pred prenosem a navrat; prosly. Regrese action_guards/transfer_stats BSD/ESX a DOT A2 take prosly. TAPy v koreni, Next build/saraha35.dot = build/sarah SHA256 90CF2402F9D15D5AD757DD21354B965E330AEE0613A85B33F71BB704BD73ADE0. Dalsi krok: prakticky test smisene davky, KB a Page Down. Bez commitu/pushe.
+
+## 23. 12. 2026: A2.14 - download jednoho oznaceneho adresare
+
+D pri jedine oznacene polozce (SPACE/FIND) vyhleda oznacenou polozku i mimo kurzor a pri typu adresar spusti existujici tree_download. Soubor ponecha bezne davce. Vice oznacenych adresaru nebo smisena davka zatim nepodporuje rekurzivni kopirovani. Spolecna oprava, tri sestavy 0 chyb/varovani; tree_directory test BSD/ESX/Next uspesny vcetne SPACE a FIND s kurzorem na jine polozce. Action guards BSD/ESX prosly. Aktualni TAPy v koreni, Next build/saraha34.dot = build/sarah SHA256 CE9C9B8445F6D5AEE92CCCC40C33DC8EA6B21544AA4F691359D58C0862A17DE1. Dalsi krok: prakticky test D po SPACE/FIND, Page Down a rychlosti. Bez commitu/pushe.
+
+## 23. 12. 2026: A2.13 - Page Down/Up
+
+Po obsluze klaves #09/#08 se dispatcher vraci primo do key_loop. Predtim mohl zmeneny registr A spustit druhou akci, vcetne opacneho strankovani. Spolecna oprava +10 B pevneho kodu, RAM6 beze zmeny. Regrese action_guards (1700 kontrol na variantu) a item_position (54526 kontrol, 3580 kroku na variantu) prosly BSD/ESX. Fyzicky test Page Down v BSDOS zbyva. Aktualni TAPy v koreni, Next build/saraha33.dot = build/sarah, SHA256 F9F04C5C4CA471274F11399CBC962522A3AA7D1D579FB6A05787E6A9B322143F. Mereni KB/s: porovnat stejny velky soubor na stejnem stroji a serveru, skutecne bajty / sekundy / 1024. RTC vzorkovani po blocich nepridava FTP prikazy ani cekani; skutecnou rezii overit A/B merenim. Dalsi krok: prakticky test strankovani a rychlosti, potom LFN ESXDOS. Bez commitu/pushe.
+
+## 22. 12. 2026: A2.12 - KB/s a pocty adresaru, tri sestavy
+
+Milan potvrdil spravnou strukturu v ESXDOSu A2.11 a schvalil KB/s a D: dokoncene/celkove adresare vedle F: souboru. V A2.12 se po potvrzenych blocich pocita kumulativni objem dat, RTC sekundovy vzorek pri prekroceni 2KB (Next 4KB), rozdil skutecnych KiB za uplynule sekundy, zobrazeni vpravo dole. Neni-li RTC platny, --KB/s. Zadne zmeny UART/interrupt, jedna rutina pro download a upload, pretrvava napric stromem. D: pocitadlo ze stejneho predbezneho LIST, zapocitava koren i prazdne slozky, kontrola poctu pri dokonceni. Next pri kolizi slozky pouzije stavajici next_unique_name_bank pro LFN, zachova case a ocislovanou kopii. LMN ROM README.md a ESXDOS.bin potvrzuji ESXDOS 0.8.9, ktery uklada kratka jmena velkymi pismeny; Sára uz predava case beze zmeny. Milan souhlasi nejprve dokoncit tento krok a nasledne prevzit LFN rutiny pro novy ESXDOS 0.9.0, se zpetnou kompatibilitou 8.3 v jedne TAP. Dokumentace https://www.esxdos.org/index.html uvadi LFN do 65 znaku v 0.9.0; konkretni M_DOSVERSION a diskove API overit pred integraci. LFN ESXDOS zatim neimplementovano.
+
+Vsechny tri preklady bez chyb/varovani. Test stromu ve vsech trech variantach overil pocty F/D, realne vypocty 32/16/8 KB/s, prechod 59->0, nedostupny RTC, reset a kontinuitu mezi soubory, smiseny case a Next LFN/kolize. Regrese transfer_stats a download_buffer BSD/ESX, komplet DOT A2 prosly. Proti A2.11 +399 B pevneho kodu BSD/ESX, +369 B Next; RAM6 +39 B BSD/ESX a +42 B Next. CFG 4141 B BSD, 5150 B ESX, 4956 B Next; zachovano min 4097 B. K testu oba TAPy v koreni SARA_ESX_LOADER.tap (34441 B), SARA_BSDOS_LOADER.tap (35450 B), Next build/saraha32.dot = build/sarah (49152 B, SHA256 A623C79EC431C88004DD4F878B7691E84EEF1E3598AB3926AB984F93725F596C), 22:01:19. Dalsi krok: prakticky test KB/s a F/D v LMN a na Nextu, potom LFN ESXDOS. Bez commitu/pushe.
+
+## 22. 12. 2026: Navrh ukazatele prenosove rychlosti
+
+Milan se pta na cenove usporne zobrazeni KB/s. Aktualni Sara bezi pri prenosech DI, nelze spolehat na BASIC FRAMES. MB/eLeMeNt uz pouziva RTC72421 pro NOOP; sekundy jsou na portech #0003 (jednotky) a #0103 (desitky), overeno v D:/zx/projekty/bsdos/MB03Boot/rtc72421.a80. Next API M_GETDATE #8E vraci H=sekundy a L=setiny (pokud RTC podporuje), C=nedostupny RTC; dokumentace build/next-api.odt. Navrh: rozdil skutecne prenesenych bajtu za cca 2-4 s (opakovane vzorkovani po hotovem bufferu), celociselne KiB/s, zachovat existujici pocitadla a vyuzit prevod HL2ASCII. Pro strom vyuzit batch_done + prave prenesene bajty, pro upload merit potvrzene bloky. Pri chybejicim/neplatnem RTC udaj nezobrazovat, bez zasahu do UART nebo preruseni. Predbezny odhad 150-220 B kodu a male pocitadlo; v RAM6 po A2.11 BSDOS jen 83 B nad minimem CFG, pripadny presah dat do pevneho kodu. Zatim pouze navrh, A2.11 aktualni pro test.
+
+## 22. 12. 2026: A2.11 - celkove procento potvrzeno v emulovanem ESXDOSu
+
+Milan potvrdil, ze celkove procento pri stahovani adresaroveho stromu funguje. Dalsi krok: dokoncit prakticky test obsahu stromu, velikosti pismen, pretrvani udaje mezi soubory a polohy kurzoru po vypnuti filtru; potom BSDOS a Next. Bez dalsi zmeny binarky, bez commitu/pushe.
+
+## 22. 12. 2026: A2.11 - celkovy prubeh kopirovani stromu, filtr a velikost pismen
+
+Milan predbezne potvrdil spravne kopirovani souboru v A2.10 v emulovanem ESXDOSu, hlasi stale cislo 4507 (delka prvniho souboru), mizejici prubeh mezi soubory a velka pismena cilovych adresaru. Schvalil predbezny soucet a zluty ctverecek. A2.11 pouziva stejny pruchod stromem dvakrat: pouze LIST pro soucet souboru a 32bitovych velikosti (bez SIZE/dat/zapisu na disk), potom vlastni download. Spolecny batch parser a pocitadla, soucet pri kopirovani odpovida celemu stromu, ukazatel na dolnim radku zustava mezi FTP prikazy, 100 % az po dokonceni stromu, zluty ctverecek pri pocitani. Pri prekroceni 32bitove velikosti pouze pocet souboru, limit 65535 souboru. ESXDOS neprevadi jmeno adresare na velka pismena (ulozena velikost pismen dle DOSu). Pri vypnuti filtru obnoven fyzicky ukazatel a banka aktualni polozky. Kod ukonceni a kontrol souctu presunut do pevne RAM kvuli kapacite CFG.
+
+Vsechny tri preklady 0 chyb/varovani. Model stromu overil ruzne delky vcetne prvniho 4507 B, celkovy soucet 193502 B, 100 %, trvaly radek a zluty indikator, smisenou velikost pismen, kolize a chyby. Filter/bulk regrese BSDOS/ESX a komplet DOT A2 prosly. Proti A2.10 +276 B pevneho kodu u vsech; RAM6 +9 B ESXDOS, +3 B BSDOS/Next, CFG 5189/4180/4998 B. Nove SARA_ESX_LOADER.tap (34402 B), SARA_BSDOS_LOADER.tap (35411 B), build/saraha31.dot = build/sarah (49152 B, SHA256 07D6C79B430CEC68A39A0D40BDBAA5254496081ABAF640929B915FF3D6864F68), cas 21:42:31. Dalsi krok: prakticky test A2.11 v LMN (zluty ctverec, celkovy jmenovatel, prubeh mezi soubory, velikost pismen, zruseni filtru), potom BSDOS a Next. Bez commitu/pushe.
+
+## 22. 12. 2026: Pristi uprava filtru - zachovani kurzoru
+
+Milan chce pri vypnuti filtru zustat na stejne FTP polozce, na ktere aktualne stoji kurzor, i kdyz se jeji poradi po odkryti ostatnich zmeni. Pricina soucasneho chovani: filter_edit_bank vola filter_apply_bank, ktery konci na synteticke polozce ..; filter_key potom vola dir_move1. Navrh pro pristi sestaveni: pred aplikaci ulozit dvojici cur_item_addr/cur_item_addr_page (fyzicka adresa a banka), pri zmene z aktivniho na vypnuty filtr ji obnovit a vykreslit pres dir_move3 a stavajici item_position_bank. Bez noveho FTP LIST, bez seznamu jmen, co nejvice v RAM6. Overit soubor/adresar, masku i typovy filtr a hranice bank. Zatim ponechat aktualni tri A2.10 binarky pro probiha-jici test kopirovani stromu.
+
+## 22. 12. 2026: SARAH 128 2.0 A2.10 - rekurzivni download, tri sestavy
+
+Milan schvalil implementaci vsech tri platforem, prednostne prakticky test ESXDOS v LMN, co nejvice kodu RAM6. Hotovy spolecny pruchod stromem v tree_directory_bank.asm, pevne mosty v tree_directory_io.asm, mistni obsluha v tree_directory_fat.asm a tree_directory_bsdos.asm. V LIST abbr bez oznaceni stisk D na slozce: vytvari nove slozky vcetne prazdnych postupne pri sestupu; jediny LIST buffer, navrat rodice s overenim poradi a presneho jmena. Max hloubka 32, kumulativni zasobnik jmen 2048 B v docasnem CFG workspace, bez VRAM. Ignoruje filtr po dobu kopirovani, pri navratu ho obnovi. Pri obsazenem cilovem jmenu zalozi jinou slozku; BSDOS vybira neexistujici cislo a vytvari prazdny adresar pomoci CREATX, GETSUB/OWSUB, ERASEX pouze noveho docasneho souboru, nazev/rodic pres hlavicku. FAT pri kopirovani souboru pouziva create-noexist; B/BREAK zastavi, pri bezne chybe oba CWD obnoveny, pri fatalni chybe uklid lokalniho souboru/CWD a zneplatneni FTP cache. Zamerne prvni verze D na jedine slozce, blokove oznacene soubory puvodni chovani. Upload stromu zatim neni soucasti.
+
+Preklady BSDOS/ESXDOS/Next DOT 0 chyb/varovani. Test tests/tree_directory.test.cjs ve vsech trech variantach pres skutecny vstup D, bankovany parser a diskove rutiny s modelovanym FTP/DOS: vnorene/prazdne slozky, kolize, CWD/list/file chyby, zmena rodice a preruseni; prosly. Regrese bulk + update BSD/ESX a komplet DOT A2 take prosly. Na emulatoru/HW dosud netestovano. Narust BSDOS +557 B pevneho kodu, +488 B RAM6 (CFG 4183 B); ESX +303 B, +685 B (CFG 5198 B); Next +301 B, +635 B (CFG 5001 B). Zachovano minimum 4097 B. BSDOS diskove rutiny z duvodu prostoru v pevne RAM. Help doplneny. Zmeny pouze lokalni, bez commitu/pushe.
+
+K testu oba aktualni TAPy v koreni SARA_ESX_LOADER.tap (34393 B), SARA_BSDOS_LOADER.tap (35408 B), Next build/saraha30.dot = build/sarah (49152 B, SHA256 2BF8434BEA45B24AFB2AB9D7695C9A4EA5874A9A2152C96ED40FC9EB6FB52324), sestaveno 21:13:16-17. Dalsi krok: LMN ESXDOS nejdriv mala FTP slozka s jednim podadresarem/prazdnou slozkou, D, kontrola obsahu/velikosti, navrat CWD. Druhy pokus se stejnym adresarem musi vytvorit novou kopii; pak B, BSDOS na testovacim disku a Next. Predchozi A2.9 build/saraha29.dot i lokalni eksperimety zachovany; release az po overeni.
+
+## 22. 12. 2026: Overeni mechanismu BSDOS pro kopirovani stromu
+
+Milan potvrdil, ze v praxi opakovane potrebuje stahnout celou adresarovou strukturu, a chce vzdy zkontrolovat prazdny cil nebo vybrat novy volny adresar. Navrh: pro kazdy zdrojovy adresar nove dosud nepouzite cislo na aktualnim BSDOS disku; nepouzit ani existujici prazdny pojmenovany adresar bez vyberu uzivatelem, zadne prepisovani dat. Overeno ve zdroji BS-DOS 308 pro MB03 (https://github.com/z00m128/mb-02plus/blob/master/bsdos308/bsdos308-mb03.a80): SETDIR #14 prepne cislo; KOLKOX #18 vraci DE=0 pro neexistujici adresar; CREATX #26 pri vytvoreni prvniho souboru pouzije radds/radnew a alokuje adresar; GETSUB #16 (BC=0) a OWSUB #1B (HL=0) ctou a prepisuji nultou polozku adresare, vcetne aktualizace XOR jmena. Format nulte polozky ma ofset #05 cislo rodice a #06..#0F desetiznakovy nazev (Busy MB-02 Datasheet, https://www.zxpress.ru/eng/ezines/adventurer/13/detailed-guide-to-working-with-western-disk-systems-mdos-and-mb02-for-zx-spectrum-bios-subroutines). To umoznuje zachovat strukturu bez primeho zapisu sektoru. Pro prazdne adresare zvazit docasny nulovy soubor v nove alokovanem adresari a jeho nasledne odstraneni; nutno overit na testovacim disku. Dalsi krok: kratky izolovany assemblerovy test novy adresar, nazev, rodic, prazdny adresar a navrat puvodniho cisla; az pak integrace rekurzivniho downloadu do Sary. Produkcni kod zatim beze zmen.
+
+## 22. 12. 2026: Cilove adresare v BS-DOS
+
+Milan zvazuje bud plochy download vseho do jedne slozky, nebo zachovani jednoho ciloveho adresare pro kazdy zdrojovy. Preferovany navrh je druha moznost: pro FTP slozku zalozit na aktualnim BSDOS disku vlastni volne cislo adresare, dodrzet desetiznakovy nazev a hierarchii, pokud to diskove sluzby umozni; pri kolizi jmen nebo vycerpani cisel zabranit smichani dat. BS-DOS 308 dokumentuje 256 cislovanych adresaru (0..255), vyhledavani podle jmena a prepinani cisla aktualniho adresare. Existenci potomku potvrzuje autor utility DIRS (https://ci5.speccy.cz/progs/utilita-dirs-pro-bs-dos); presny mechanismus bezpecneho zalozeni proverit v dokumentaci pred kodovanim. Dosavadni funkce D pro soubory zachovat. Zatim dohoda o navrhu, zadna zmena programu.
+
+## 22. 12. 2026: Poradi vyvoje - adresare pred grafickymi rozsirenimi
+
+Milan preferuje dokončit kopirovani celych adresaru jeste v ramci univerzalni 128K Sary, teprve pote HGFX a grafiku Nextu, pozdeji rozvoj s platformni rozsirujici pameti. Pro prvni realizaci navrzena rekurzivni operace FTP -> lokalni disk, znovupouziti existujiciho downloaderu, jedna sada adresarovych bank a maly stav kazde urovne mimo VRAM. BS-DOS 308 ma vlastni cislovane adresare, dokumentovane sluzby GETCST (#12), SETDIR (#14) a SEADX (#1A), vytvareni a vazbu na rodice je treba proverit podle dokumentace formatu a BASIC prikazu. Zdroj https://busy.speccy.cz/tvorba/mb308asm.htm . ESXDOS/Next pouzit diskove systemove API. Vychozi A2.9 je kandidat k vydani, pred zmenami zachovat jeji stav; nejprve potvrdit konkretni rozsah kopirovani a architekturu diskovych rutin. Zadna implementace zatim neprobehla.
+
+## 22. 12. 2026: Rozvaha vydani 2.0 a dalsi graficke verze
+
+Milan predbezne povazuje stavajici 2.0 za schopnou vydani; dalsi rozvoj grafiky chce pro eLeMeNt HGFX 512x384 i pro Next. Navrh: zachovat spolecne jadro, oddelit platformni vykreslovani. Next ma HW Tilemap 80x32 znaku (640x256 px, 5120 B mapy s atributy a font; pamet bank 5/7 vyzaduje respektovat systemove promene) nebo Layer 2 640x256/16 barev (80 KiB ve vlastnich alokovanych bankach). Pro textove GUI je vhodny Tilemap v textovem rezimu; pred implementaci overit bezpecne ulozeni a obnovu obrazu, systemovych grafickych registru pri Q/V/launch a pripadne zvolit Layer 2. Dokumentace https://wiki.specnext.dev/Tilemap a https://wiki.specnext.dev/Layer_2. Kopirovani adresaru zvazit po grafice. Dalsi krok pro 2.0: dokoncit potvrzeni Browser/CFG-save/CS+U na HW, commit/push podle pokynu, rozhodnout vydani. Aktualni binarky nemenime.
+
+## 22. 12. 2026: Pametova rozvaha - kopirovani adresaru a budouci HGFX
+
+Milan zvazuje rekurzivni download adresaru a chce ponechat rezervu na HGFX 512x384. Z aktualnich symbolu A2.9 a binarne shodnych BSDOS/ESXDOS: volno pevneho kodu pred #BFE0 je 5714 B BSDOS a 5608 B ESXDOS, Next DOT pred #BCC0 (historie a zasobnik) 4408 B. RAM6 vyuzito 10145/8933/9180 B, fyzicky volno 6239/7451/7204 B, realna kapacita CFG 4671/5883/5636 B. Pri zachovani soucasneho minima 4097 B pro CFG/update zbyva pro rozsireni kodu RAM6 574/1786/1539 B. Izolovany preklad existujiciho HGFX64x24 (512x192) BSDOS pridal 276 B pevneho kodu a 18 B RAM6, 0 chyb, 1 varovani (bookmarks_bank.asm, zkraceni atributu #FF80); zustava 5438 B pevneho kodu a 556 B RAM6 nad minimem CFG. Nejde o preklad budouciho rezimu 512x384. Produkcni sestaveni beze zmen.
+
+Navrh: opakovane pouzit LIST abbrev, CWD/CDUP, existujici pruchod polozkami a downloader; pri sestupu prepsat jednu sadu adresarovych bank, pro navrat ulozit maly stav kazde urovne a znovu nacist rodice. Pro mistni adresare proverit diskove API jednotlivych platforem; BS-DOS stavajici vrstva pracuje se soubory v aktualnim disku a nema mkdir. Pracovni data mimo VRAM. Rozpocet kodu pred implementaci pouze odhad, nejprve resit kapacitu CFG/update v RAM6, zachovat pevnou rezervu pro HGFX. Dalsi krok: rozhodnuti Milana o poradi funkci a podpore platforem; zadny novy kod kopirovani ani HGFX, nadale ceka test Browser/CFG-save/CS+U A2.9.
+
+## 22. 12. 2026: A2.9 - CFG/HLP pri .sarah potvrzeny na HW
+
+Milan potvrdil, ze po prejmenovani souboru na SARAH.CFG a SARAH.HLP v C:/SYS/sarah vse funguje. Dalsi krok: overit ENTER z Browseru, ulozeni profilu po V-local a CS+U, pote commit/push na pokyn.
+
+## 22. 12. 2026: A2.9 - nazvy konfigurace a helpu na karte
+
+Milan hlasi, ze pri spusteni .sarah nelze nacist CFG ani HLP. Potvrdil, ze v C:/SYS/sarah ma soubory SARA.CFG a SARA.HLP, zatimco A2.9 podle domluvene struktury hleda SARAH.CFG a SARAH.HLP. Velikost pismen na FAT karte neni rozhodujici, chybi pismeno H v nazvu. Dalsi krok: prejmenovat oba vlastni soubory, znovu spustit A2.9 a overit G/K a zachovani pracovniho adresare. Zatim bez dalsi zmeny binarky, vysledek HW testu ceka.
+
+## 21. 12. 2026: SARAH 128 2.0 RC A2.9 - centralni instalace Next DOT
+
+Milan urcil C:/DOT/sarah (bez pripony), C:/SYS/SARAH/SARAH.CFG a C:/SYS/SARAH/SARAH.HLP. Obe spusteni (.sarah z NextBASICu i ENTER na kopii s priponou .DOT v Browseru) pouzivaji stejne absolutni cesty. Aktualni mistni disk/adresar zustava pro download/upload, V-local jej muze zmenit. CFG transakce uklada TMP a BAK do stejne systemove slozky. Pri prechodu ze starsi verze zkopirovat vlastni SARA.CFG a SARA.HLP pod novymi nazvy; pri dalsich aktualizacich vymenit pouze program. Format CFG/HLP zachovan.
+
+Zmeny pouze pro Next DOT, assembler, -9 B pod #C000, +58 B banka 6 (celkem 9180 B, kapacita CFG 5636 B). Sestaveno bez chyb/varovani, samostatne sestaveni binarne shodne. Model overil absolutni cesty CFG a HLP, zachovani pracovniho disku, ulozeni CFG a rollback pri chybe, vyber .DOT z tretiho radku manifestu a zachovani profilu pri CS+U, vsechny dosavadni DOT testy prosly. CS+U stahuje nove pojmenovanou kopii do aktualniho pracovního adresare, CFG se neprepisuje. BSDOS, ESXDOS i puvodni standardni NEX bajtove shodne s predchozimi sestavami. Instalacni pokyny aktualizovany v NEXT.md, SARAH_DOT_A1.md a update-server/README.txt.
+
+K testu build/saraha29.dot, shodny build/sarah i build/SARA20NX.DOT (49152 B, SHA256 D87D6E5FD306590EDD2A9BB4B097DAAF39C9BB0B3C6FF48428822C9E12D56771). Dalsi krok: na realnem Nextu vytvorit systemovou slozku, zkopirovat vlastni CFG/HLP, spustit z jineho adresare obema zpusoby, overit G/K, V a ulozeni profilu po zmene mistniho adresare, download/upload do vybrane slozky, CS+U s platnou novejsi .DOT verzi na serveru. Po potvrzeni commit/push na pokyn. Lokalni NEX experimenty i sara.cfg zachovany; server beze zmeny.
+
+## 20. 12. 2026: SARAH 128 2.0 RC A2.8 pushnut
+
+Commit fcb1885f8732bb0297d889f9a05c01130951033a s datem potvrzenym na HW a aktualnimi tremi binarkami je na origin/next-dot, oba ref shodne. Dalsi krok: posledni CS+U test a release 2.0. Instalacni pokyny a FW v NEXT.md; stare lokalni NEX experimenty a sara.cfg zachovany.
+
 ## 20. 12. 2026: SARAH 128 2.0 RC A2.8 - datum potvrzeno
 
 Milan spustil aktualni saraha28.dot a potvrdil datum 12/21-12/26 v nadpisu. Schvaleno commitnout a pushnout stejnou upravu pro BSDOS, ESXDOS i Next DOT; vsechny tri binarky aktualni, oddelene sestaveni a model prosly. SHA256 Next 005FA638BCFDC5DF9311385BFFBA5F807C8BC314E8698394761C44AB4F1A5669. Dalsi krok: release 2.0 po pripadnem poslednim CS+U testu, lokalni NEX experimenty a sara.cfg zachovat.

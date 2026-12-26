@@ -1,4 +1,4 @@
-﻿;disk operations- save+ load
+;disk operations- save+ load
 ;wifi stahovatko, MB03
 ;Hood
 ;v1.0
@@ -406,6 +406,108 @@ bsdos		call #3C9E
 		rst #20
 		call #3C98
 		ret
+
+; U: GETCST vraci cislo souboru, GETSUB jeho hlavicku. Bez SEASX,
+; aby se pri shode jmen odeslal presne soubor na load-kurzoru.
+bsd_upload_select:
+        ld a,getcst
+        call bsdos
+        jr nc,.invalid
+        ld (.disk_dir),de
+        ld (fnum),hl
+        ld b,h
+        ld c,l
+        ld a,b
+        or c
+        jr z,.invalid
+        ld ix,header
+        ld a,getsub
+        call bsdos
+        jr nc,.invalid
+        jr z,.invalid
+        ld a,(ident)
+        cp #B0
+        jr z,.name
+        cp #A0
+        jr nz,.invalid
+.name:  call clear_inp_buf
+        ld hl,fname
+        ld de,INPBUFF
+        ld bc,10
+        ldir
+        xor a
+        ld (de),a
+        call input_l_count
+        jr z,.invalid
+        ld (fuf6+1),bc
+        ld de,exp_name
+        ldir
+        ld ix,flag1
+        ld de,.prompt
+        call print_ez1
+        ld de,INPBUFF
+        call print_ez2
+        jr .key
+.invalid:
+        xor a
+        ld (ident),a
+        ld ix,flag1
+        call clear_edit_zone
+        ld de,.empty
+        call print_ez1
+.key:   call KEYSCAN
+        or a
+        jr nz,.pressed
+        ld hl,.poll
+        inc (hl)
+        jr nz,.key
+        call .changed
+        jr z,.key
+        jr .again
+.pressed:
+        cp 'n'
+        jr z,.manual
+        cp 'b'
+        jr z,.cancel
+        cp 1
+        jr z,.cancel
+        cp 7
+        jr z,.cancel
+        cp 'y'
+        jr nz,.key
+        ld a,(ident)
+        or a
+        jr z,.key
+        call .changed
+        jr nz,.again
+        jp upload_file_opened
+.manual:
+        call clear_edit_zone
+        jp ftp_upload_file.manual_upload
+.cancel:
+        jp clear_edit_zone
+.again: call clear_edit_zone
+        jp bsd_upload_select
+; Po NMI se muze zmenit i disk nebo adresar pri stejnem cisle.
+.changed:
+        ld a,getcst
+        call bsdos
+        ld ix,flag1
+        jr nc,.failed
+        ld bc,(fnum)
+        or a
+        sbc hl,bc
+        ret nz
+        ex de,hl
+        ld bc,(.disk_dir)
+        sbc hl,bc
+        ret
+.failed: or 1
+        ret
+.poll db 0
+.disk_dir dw 0
+.prompt db "Y-upload N-manual B-cancel  Press NMI to select",0
+.empty db "No file. Press NMI to select  N-manual B-cancel",0
 
 ;		ds #20			;place for application SP
 end

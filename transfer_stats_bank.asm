@@ -11,26 +11,61 @@ batch_reset:
         ld (batch_active),a
         ld (batch_sizes),a
         ret
+; Pri zmene vyberu pouzij stejny pruchod jako D, zachovej kurzor.
+marked_refresh:
+        call marked_sum
+        jp find_status_bank
+marked_sum:
+        ld a,(batch_active)
+        or a
+        ret nz
+        ld (marked_bytes),a
+        ld hl,(mark_counter)
+        ld a,h
+        or l
+        ret z
+        bit 3,(ix+1)
+        ret nz
+        ld hl,(cur_item_addr)
+        push hl
+        ld hl,(cur_item_addr_page)
+        push hl
+        call batch_reset
+        call batch_scan
+        pop hl
+        ld (cur_item_addr_page),hl
+        pop hl
+        ld (cur_item_addr),hl
+        xor a
+        ld (batch_active),a
+        ld a,(batch_sizes)
+        or a
+        ret z
+        ld hl,batch_total
+        ld de,zzbin
+        ld bc,4
+        ldir
+        call HL2ASCII32
+        ex de,hl
+        ld de,marked_bytes
+        call cfg_emit_text
+        ld a,'B'
+        ld (de),a
+        inc de
+        xor a
+        ld (de),a
+        ret
+marked_bytes ds 12,0
+
 batch_init:
         call batch_reset
         xor a
         ld (transfer_flag),a
+batch_scan:
         call batch_first
 .scan:
         ; Prvni tri bajty zaznamu: delka a atributy. Cteni vraci RAM6.
-        ld hl,(cur_item_addr_page)
-        ld de,ftp_dir_page+1
-        or a
-        sbc hl,de
-        ld a,l
-        rrca
-        rrca
-        ld e,a
-        ld hl,(cur_item_addr)
-        ld a,h
-        and #3f
-        or e
-        ld h,a
+        call batch_item_offset
         push hl
         ld b,3
         call dir_display_read
@@ -48,6 +83,37 @@ batch_init:
         ld a,b
         or a
         jr nz,.unknown
+        call batch_add_list_size
+        jr .next
+.unknown:
+        xor a
+        ld (batch_sizes),a
+.next: call batch_step
+        jp nz,.scan
+        jp batch_first
+
+; Logicky offset aktualni polozky v 64KB seznamu.
+batch_item_offset:
+        ld hl,(cur_item_addr_page)
+        ld de,ftp_dir_page+1
+        or a
+        sbc hl,de
+        ld a,l
+        rrca
+        rrca
+        ld e,a
+        ld hl,(cur_item_addr)
+        ld a,h
+        and #3f
+        or e
+        ld h,a
+        ret
+
+; Spolecny soucet pro oznacenou davku i predbezny pruchod stromem.
+; HL = logicky offset polozky, BC/D/E/HL/A meneny.
+batch_add_current_item:
+        call batch_item_offset
+batch_add_list_size:
         ld de,(batch_files)
         inc de
         ld (batch_files),de
@@ -116,12 +182,11 @@ batch_init:
         ld bc,(batch_total+2)
         adc hl,bc
         ld (batch_total+2),hl
-        jr nc,.next
+        ret nc
 .unknown:
         xor a
         ld (batch_sizes),a
-.next: call batch_step
-        jp nz,.scan
+        ret
 batch_first:
         ld hl,ftp_dir_start+fi_len-2
         ld (cur_item_addr),hl
@@ -204,6 +269,12 @@ batch_show:
         call PRINT
         ld hl,txt_adr_edit_zone2
         ld de,batch_label
+        ld bc,(batch_dirs)
+        ld a,b
+        or c
+        jr z,.label
+        ld de,batch_tree_label
+.label:
         call PRINTHL
         ld hl,(batch_done_files)
         ld a,(batch_final)
@@ -215,9 +286,10 @@ batch_show:
         call batch_slash
         ld hl,(batch_files)
         call batch_print16
+        call tree_print_dirs
         ld a,(batch_sizes)
         or a
-        ret z
+        jp z,speed_draw
         ld hl,batch_done
         ld de,batch_now
         ld bc,4
@@ -255,6 +327,12 @@ batch_show:
         call transfer_percent
         ; 100 az po potvrzeni vsech souboru, ne pouze po poslednim bufferu.
         push af
+        ld a,(tree_active)
+        or a
+        jr nz,.unfinished       ; strom muze mit dalsi prazdne adresare
+        ld a,(transfer_flag)
+        or a
+        jr nz,.unfinished
         ld hl,(batch_done_files)
         ld de,(batch_files)
         or a
@@ -273,7 +351,8 @@ batch_show:
         ld h,0
         call batch_print16
         ld de,batch_pct
-        jp PRINT
+        call PRINT
+        jp speed_draw
 
 batch_print16:
         ld (zzbin),hl
@@ -371,6 +450,7 @@ transfer_percent:
         ret
 
 batch_label db "Batch: ",0
+batch_tree_label db "F:",0
 batch_sep db "/",0
 batch_blank db " ",0
 batch_pct db "%",0
@@ -380,6 +460,8 @@ batch_sizes db 0
 batch_final db 0
 batch_files dw 0
 batch_done_files dw 0
+batch_dirs dw 0
+batch_done_dirs dw 0
 batch_total dd 0
 batch_done dd 0
 batch_now dd 0

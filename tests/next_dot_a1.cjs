@@ -41,13 +41,16 @@ function verifyTapBasic(file,name,helper){
     assert.equal(file[127],file.subarray(0,127).reduce((a,b)=>a+b,0)&255);
     assert.deepEqual(file.subarray(128),expected);
 }
-for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
+for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28,-3,-4,-5,-6,-7]:[])]){
     const orig=[11,4,5,0,1], mmu=orig.slice(), allocated=[],freed=[];
     const pages=new Map(),screen=Buffer.alloc(6912,0x71);
     for(let i=0;i<5;i++)pages.set(orig[i],Buffer.alloc(8192,0x30+i));
     const pageIDs=Array.from({length:16},(_,i)=>200-i*3);
     let reg=0,reads=0,entered=false,api=0,installed=false,exited=false,commandClosed=false;
     let browserAllocated=false,browserCleared=false,browserCalled=false,browserReclaimed=false;
+    const upload=fail<=-3;
+    const selected=fail===-3||fail===-6;
+    const selectedName=fail===-6?'x'.repeat(251)+'.TAP':'A long mixed-Case filename with spaces.TAP';
     const launch=fail>=25;
     const type=fail===27?0:fail===28?10:2;
     const name=type===0?'AMAUR128.TAP':type===10?'NEW GAME.NEX':'00001_Game name.SNA';
@@ -58,6 +61,10 @@ for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
         onIn(port){if(port===0x123b)return 0;assert.equal(port,0x253b);return reg===0x52?10:reg===7?2:reg===0x69?0:mmu[reg-0x53];},
         onOut(port,value){if(port===0x243b)reg=value;else if(port===0x253b && reg>=0x53 && reg<=0x57)map(reg,value);},
         hook(pc,r){
+            if(r.m[pc]===0xed && r.m[pc+1]===0x91){
+                map(r.m[pc+2],r.m[pc+3]);
+                return {jump:pc+4};
+            }
             if(r.m[pc]===0xed && r.m[pc+1]===0x92){
                 const nr=r.m[pc+2];
                 if(nr>=0x53&&nr<=0x57)map(nr,r.a);
@@ -144,9 +151,21 @@ for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
                         assert.equal(r.iy,0x5c3a);
                         assert.equal(r.alt[4]*256+r.alt[5],progAddr);
                         assert.equal(r.alt[2]*256+r.alt[3],progAddr+sym.browser_help-sym.browser_text);
-                        assert.deepEqual(Buffer.from(r.m.slice(progAddr,progAddr+sym.browser_text_end-sym.browser_text)),bin.subarray(sym.browser_text-0x2000,sym.browser_text_end-0x2000));
+                        const text=upload?sym.browser_upload_text:sym.browser_text;
+                        assert.deepEqual(Buffer.from(r.m.slice(progAddr,progAddr+sym.browser_text_end-sym.browser_text)),bin.subarray(text-0x2000,text-0x2000+sym.browser_text_end-sym.browser_text));
                         browserCalled=true;
                         r.m.fill(0x15,0x4000,0x5b00);
+                        if(upload){
+                            const ram=Buffer.alloc(16384,0x41);
+                            const ptr=fail===-7?0xfffe:0xdff0;
+                            if(fail!==-7){
+                                const name=fail===-5?'bad/name':selectedName;
+                                ram.set(Buffer.from(name,'latin1'),ptr-0xc000);
+                                ram[ptr-0xc000+name.length]=0xff;
+                            }
+                            pages.set(14,ram.subarray(0,8192));pages.set(15,ram.subarray(8192));
+                            return {ret:true,carry:true,z:fail!==-4,de:ptr,a:0};
+                        }
                         return {ret:true,carry:fail!==23,a:fail===23?23:0};
                     }
                     assert.equal(r.de,0x1bd);
@@ -226,12 +245,19 @@ for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
                     r.m.set([0x3e,type,0xcd,0x3e,0x20,0xc3,0x41,0x20],0x6000);
                     return {jump:0x6000};
                 }
-                r.m.set([0xcd,0x26,0x20,0xc3,0x03,0x20],0x6000);
+                r.m.set([0xcd,upload?0x50:0x26,0x20,0xc3,0x03,0x20],0x6000);
                 return {jump:0x6000};
             }
             if(pc===0x6003&&entered&&!launch){
-                assert.equal(r.carry,fail===-1);
-                assert.equal(r.a,fail===-2?21:fail===23?23:0);
+                assert.equal(r.carry,fail===-1||selected||fail===-4);
+                assert.equal(r.a,fail===-2||fail===-5||fail===-7?21:fail===23?23:0);
+                if(upload){
+                    assert.equal(r.z,selected);
+                    if(selected){
+                        assert.equal(r.bc,selectedName.length);
+                        assert.equal(Buffer.from(r.m.slice(r.hl,r.hl+r.bc+1)).toString(),selectedName+'\0');
+                    }
+                }
                 assert.deepEqual(mmu.slice(0,3),pageIDs.slice(0,3));
             }
         }});
@@ -257,10 +283,10 @@ for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
         assert.throws(()=>cpu.call(0x2000,{bc:0x5d00}),/native launcher took control/);
     }else{
         const result=cpu.call(0x2000,{bc:0x5d00});
-        assert.equal(result.carry,fail!==-2&&fail!==-1&&fail!==23);
+        assert.equal(result.carry,fail!==-2&&fail!==-1&&fail!==23&&!upload);
     }
-    assert.equal(entered,fail===-2||fail===-1||fail===23||launch);
-    const browse=fail===-1||fail===23;
+    assert.equal(entered,fail===-2||fail===-1||fail===23||launch||upload);
+    const browse=fail===-1||fail===23||upload;
     assert.equal(browserAllocated,browse);
     assert.equal(browserCleared,browse);
     assert.equal(browserCalled,browse);
@@ -295,6 +321,105 @@ for(const fail of [-2,-1,0,9,16,19,21,22,23,24,...(a2?[25,26,27,28]:[])]){
     assert.deepEqual(calls,[0x9a,0x9b]);
 }
 if(a2){
+    // CFG/help and the complete CFG transaction use the central C: paths,
+    // even while the user's download/upload drive is D:.
+    for(const failure of ['none','write','promote']){
+        const cfg='C:/SYS/SARAH/SARAH.CFG';
+        const hlp='C:/SYS/SARAH/SARAH.HLP';
+        const tmp='C:/SYS/SARAH/SARAH.TMP';
+        const bak='C:/SYS/SARAH/SARAH.BAK';
+        const old=Buffer.from('[Settings]\r\nAutoconnect=1\r\nKeepWifi=1\r\n');
+        const edited=Buffer.from('[Settings]\r\nAutoconnect=0\r\nKeepWifi=1\r\n');
+        const help=Buffer.from('SARAH 128 HELP\r\n');
+        const files=new Map([[cfg,old],[hlp,help],['D:/DOWNLOADS/SARAH.CFG',Buffer.from('unrelated')]]);
+        const banks=new Map([[6,bin.subarray(32768)],[4,Buffer.alloc(16384)]]);
+        let currentPage=6,opened=null,viewed=false;
+        const calls=[];
+        const cpu=makeCpu([],[],{bios_start:0xe000},{hook(pc,r){
+            if(pc===sym['vdot.PAGE128']){
+                const nextPage=r.a&7;
+                banks.set(currentPage,Buffer.from(r.m.slice(0xc000)));
+                r.m.set(banks.get(nextPage),0xc000);
+                currentPage=nextPage;
+                return {ret:true};
+            }
+            if(pc===sym['vdot.text_browse']){
+                assert.equal(currentPage,6);
+                assert.deepEqual(banks.get(4).subarray(0,help.length),help);
+                viewed=true;
+                return {ret:true};
+            }
+            if([sym['vdot.cls_4000'],sym['vdot.print_screen_layout'],sym['vdot.help_restore_status'],sym['vdot.print_title']].includes(pc))return {ret:true};
+            if(pc!==8)return;
+            const op=r.m[r.stack[r.stack.length-1]++];
+            const pathAt=ptr=>Buffer.from(r.m.slice(ptr,ptr+64)).toString().split('\0')[0];
+            calls.push(op);
+            if(op===0x9a){
+                assert.equal(r.a,42);
+                opened=pathAt(r.hl);
+                assert([cfg,hlp,tmp].includes(opened));
+                if(opened===tmp){assert.equal(r.bc>>8,14);files.set(tmp,Buffer.alloc(0));}
+                else assert.equal(r.bc>>8,1);
+                return {ret:true,carry:false,a:4};
+            }
+            if(op===0xa1){
+                assert.equal(r.a,4);
+                const size=files.get(opened).length;
+                for(let i=0;i<4;i++)r.m[r.hl+7+i]=(size>>>(8*i))&255;
+                return {ret:true,carry:false};
+            }
+            if(op===0x9d){
+                assert.equal(r.a,4);
+                const data=files.get(opened);
+                assert.equal(r.bc,data.length);
+                r.m.set(data,r.hl);
+                return {ret:true,carry:false};
+            }
+            if(op===0x9e){
+                assert.equal(r.a,4);
+                assert.equal(opened,tmp);
+                files.set(tmp,Buffer.from(r.m.slice(r.hl,r.hl+r.bc)));
+                return {ret:true,carry:failure==='write',bc:failure==='write'?r.bc-1:r.bc};
+            }
+            if(op===0x9b){assert.equal(r.a,4);opened=null;return {ret:true,carry:false};}
+            if(op===0xad){
+                assert.equal(r.a,42);
+                assert.equal(pathAt(r.hl),bak);
+                const existed=files.delete(bak);
+                return {ret:true,carry:!existed,a:5};
+            }
+            if(op===0xb0){
+                assert.equal(r.a,42);
+                const from=pathAt(r.hl),to=pathAt(r.de);
+                assert([cfg,tmp,bak].includes(from)&&[cfg,bak].includes(to));
+                if(from===tmp&&failure==='promote')return {ret:true,carry:true,a:8};
+                files.set(to,files.get(from));files.delete(from);
+                return {ret:true,carry:false};
+            }
+            throw Error('Unexpected DOS call (including CWD change): '+op);
+        }});
+        cpu.m.set(bin.subarray(0,8192),0x2000);
+        cpu.m.set(bin.subarray(8192,32768),0x6000);
+        cpu.m.set(banks.get(6),0xc000);
+        cpu.m[sym['vdot.DefaultDrive']]=0x18;
+        const read=cpu.call(sym['vdot.cfg_read_file']);
+        assert(!read.carry&&read.bc===old.length);
+        assert.deepEqual(Buffer.from(cpu.m.slice(read.hl,read.hl+read.bc)),old);
+        cpu.call(sym['vdot.help_bank']);
+        assert(viewed);
+        assert.equal(cpu.m[sym['vdot.DefaultDrive']],0x18);
+        cpu.m.set(edited,sym['vdot.cfg_file_here']);
+        cpu.m[sym['vdot.cfg_write_len']]=edited.length;
+        cpu.m[sym['vdot.cfg_write_len']+1]=0;
+        assert.equal(cpu.call(sym['vdot.cfg_write_file']).carry,failure!=='none');
+        assert.deepEqual(files.get(cfg),failure==='none'?edited:old);
+        if(failure==='none')assert.deepEqual(files.get(bak),old);
+        assert.deepEqual(files.get(hlp),help);
+        assert.equal(files.get('D:/DOWNLOADS/SARAH.CFG').toString(),'unrelated');
+        assert.equal(cpu.m[sym['vdot.DefaultDrive']],0x18);
+        assert.equal(cpu.m[sym.handles+4],0);
+    }
+    console.log('DOT A2 central CFG/help paths, preserved drive and CFG rollback passed');
     // The release title and underline use the same compile-time centering.
     {
         let underlines=0;
@@ -340,6 +465,43 @@ if(a2){
         }
     }
     console.log('DOT A2 update accepts .DOT and preserves the manifest filename');
+    // CS+U uses the current download drive and the manifest's .DOT name;
+    // the central configuration is not involved in installing an update.
+    {
+        let downloaded=false,confirmed=false;
+        const cpu=makeCpu([],[],{bios_start:0xe000},{hook(pc,r){
+            if(pc===sym['vdot.update_read_manifest']){
+                r.m.set(Buffer.from('2.1\r\nSARA21ES.TAP\r\nSARA21BS.TAP\r\nSARA21NX.DOT\r\n\0'),sym['vdot.update_buffer']);
+                return {ret:true,carry:false};
+            }
+            if(pc===sym['vdot.KEYSCAN']){confirmed=true;return {ret:true,a:121};}
+            if(pc===sym['vdot.update_size']){
+                assert.equal(Buffer.from(r.m.slice(sym['vdot.INPBUFF'],sym['vdot.INPBUFF']+21)).toString().split('\0')[0],'/~update/SARA21NX.DOT');
+                return {ret:true,carry:false};
+            }
+            if(pc===sym['vdot.update_download_file']){
+                assert(confirmed);
+                assert.equal(r.m[sym['vdot.DefaultDrive']],0x18);
+                assert.equal(Buffer.from(r.m.slice(sym['vdot.exp_name'],sym['vdot.exp_name']+13)).toString(),'SARA21NX.DOT\0');
+                downloaded=true;
+                return {ret:true,a:0};
+            }
+            if([sym['vdot.send_type_command_i'],sym['vdot.prepare_ftp_value'],sym['vdot.print_ez1'],sym['vdot.PRINTHL'],sym['vdot.PRINT'],sym['vdot.pts1']].includes(pc))return {ret:true};
+            if(pc===8)throw Error('Unexpected DOS call during update setup');
+        }});
+        cpu.m.set(bin.subarray(0,8192),0x2000);
+        cpu.m.set(bin.subarray(8192,32768),0x6000);
+        cpu.m.set(bin.subarray(32768),0xc000);
+        cpu.m[sym['vdot.DefaultDrive']]=0x18;
+        cpu.m[sym['vdot.flag1']]=0x70;
+        cpu.m.set(Buffer.from('sarah.speccy.cz\0'),sym['vdot.current_host']);
+        const profile=Buffer.from(cpu.m.slice(sym['vdot.var_name'],sym['vdot.cfg_settings_end']));
+        cpu.call(sym['vdot.update_check_bank']);
+        assert(downloaded);
+        assert.deepEqual(Buffer.from(cpu.m.slice(sym['vdot.var_name'],sym['vdot.cfg_settings_end'])),profile);
+        assert.equal(cpu.m[sym['vdot.DefaultDrive']],0x18);
+    }
+    console.log('DOT A2 CS+U respects the current destination and preserves profile values');
     // V restores the saved logical page and redraws after both Browser
     // outcomes. The actual +3DOS error survives all drawing calls.
     for(const success of [true,false]){
@@ -361,6 +523,7 @@ if(a2){
                     calls.push('drive');
                     return {ret:true};
                 }
+                if(pc===sym['vdot.print_working_directory']){calls.push('pwd');return {ret:true};}
                 if(pc===sym['vdot.resume_directory_screen.cached']){
                     calls.push('redraw');
                     return {ret:true};
@@ -376,10 +539,50 @@ if(a2){
         cpu.m.set(bin.subarray(8192,32768),0x6000);
         cpu.m[sym['vdot.PAGE128_STATE']]=19;
         cpu.m[sym['vdot.flag1']+1]=1;
+        cpu.m[sym['vdot.flag1']]=32;
+        cpu.m[sym['vdot.at_closed']]=0;
         assert.equal(cpu.call(sym['vdot.next_browser_directory']).a,0);
-        assert.deepEqual(calls,['browser','border','page','drive','redraw',...(success?[]:['error'])]);
+        assert.deepEqual(calls,['browser','border','page','drive','pwd','redraw',...(success?[]:['error'])]);
     }
     console.log('DOT A2 V restores page, drive, display and Browser error');
+    // U enters the same browser, then passes the selected LFN unchanged to
+    // the existing SIZE and STOR calls, including a name longer than the editor.
+    for(const outcome of ['selected','cancel','error']){
+        const name='A very long mixed-case filename with spaces '+ 'x'.repeat(80)+'.TAP';
+        const stop={},calls=[];
+        const cpu=makeCpu([],[],{bios_start:0xe000},{
+            onOut(port,value){assert.equal(port&255,0xfe);assert.equal(value,0);},
+            hook(pc,r){
+                if(pc===sym['vdot.ftp_ready'])return {ret:true,z:false};
+                if(pc===0x2050){
+                    calls.push('browser');r.m.set(Buffer.from(name+'\0'),0x3000);
+                    return {ret:true,carry:outcome!=='error',z:outcome==='selected',a:21,hl:0x3000,bc:name.length};
+                }
+                if(pc===sym['vdot.PAGE128'])return {ret:true};
+                if([sym['vdot.set_3_5mhz'],sym['vdot.GetSetDrive'],sym['vdot.cls_4000'],sym['vdot.print_screen_layout'],sym['vdot.print_title'],sym['vdot.menu_bank_call'],sym['vdot.resume_directory_screen.cached'],sym['vdot.display_error_number'],sym['vdot.ftp_upload_baud_begin'],sym['vdot.wifi_wait'],sym['vdot.enter_passive_mode']].includes(pc))return {ret:true};
+                if(pc===sym['vdot.file_exist']){
+                    calls.push('open');
+                    assert.equal(Buffer.from(r.m.slice(sym['vdot.exp_name'],sym['vdot.exp_name']+name.length+1)).toString(),name+'\0');
+                    return {ret:true,z:true};
+                }
+                if(pc===sym['vdot.send_type_command_i']){
+                    r.m.fill(32,sym['vdot.INPBUFF'],sym['vdot.INPBUFF']+255);
+                    return {ret:true};
+                }
+                if(pc===sym['vdot.send_ftp_command']){
+                    assert.equal(r.a,1);
+                    assert.equal(Buffer.from(r.m.slice(sym['vdot.INPBUFF'],sym['vdot.INPBUFF']+name.length)).toString(),name);
+                    if(r.hl===sym['vdot.ftp_size']){calls.push('size');return {ret:true,carry:false};}
+                    assert.equal(r.hl,sym['vdot.ftp_stor']);calls.push('stor');throw stop;
+                }
+            }
+        });
+        cpu.m.set(bin.subarray(8192,32768),0x6000);
+        cpu.m[sym['vdot.flag1']+1]=1;
+        try{cpu.call(sym['vdot.ftp_upload_file']);}catch(e){if(e!==stop)throw e;}
+        assert.deepEqual(calls,outcome==='selected'?['browser','open','size','stor']:['browser']);
+    }
+    console.log('DOT A2 U selects LFN from Browser; cancel/error never uploads');
     // Both terminal paths obey the configured KeepWifi flag. Only the
     // disconnecting path may send QUIT and CIPCLOSE.
     for(const launch of [false,true]){

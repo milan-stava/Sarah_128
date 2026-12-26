@@ -1,4 +1,4 @@
-; Local transaction: write/close sara.tmp first; old CFG -> BAK; TMP -> CFG.
+; Local transaction: write/close TMP first; old CFG -> BAK; TMP -> CFG.
 ; NC=success, C=failure. Failed promotion attempts rollback; BAK survives.
 cfg_write_file:
         push ix
@@ -29,7 +29,11 @@ cfg_write_transaction:
 
         IFNDEF bs_dos
 cfg_disk_write_tmp:
+        IFDEF next_dot
+        ld a,"*"
+        ELSE
         ld a,(DefaultDrive)
+        ENDIF
         ld ix,cfg_tmp_name
         ld b,FA_OVERWRITE
         IFDEF next_dot
@@ -61,7 +65,11 @@ cfg_disk_write_tmp:
 cfg_disk_remove:
         push hl
         pop ix
+        IFDEF next_dot
+        ld a,"*"
+        ELSE
         ld a,(DefaultDrive)
+        ENDIF
         IFDEF next_dot
         call dot_unlink_api
         ELSE
@@ -76,7 +84,11 @@ cfg_disk_remove:
 cfg_disk_rename:
         push hl
         pop ix
+        IFDEF next_dot
+        ld a,"*"
+        ELSE
         ld a,(DefaultDrive)
+        ENDIF
         IFDEF next_dot
         call dot_rename_api
         ELSE
@@ -84,8 +96,13 @@ cfg_disk_rename:
         db #B0                  ; F_RENAME: IX=old name, DE=new name
         ENDIF
         ret
+        IFDEF next_dot
+cfg_tmp_name db "C:/SYS/SARAH/SARAH.TMP",0
+cfg_backup_name db "C:/SYS/SARAH/SARAH.BAK",0
+        ELSE
 cfg_tmp_name db "sara.tmp",0
 cfg_backup_name db "sara.bak",0
+        ENDIF
         ELSE
 cfg_disk_write_tmp:
         ld hl,cfg_tmp_name

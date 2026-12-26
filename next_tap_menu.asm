@@ -106,44 +106,97 @@ next_load_nex:
 .command db "nexload "         ; v14 passes quotes literally to F_OPEN
 .end:
 
-; Browser's secondary TAP action. The command must survive LOAD replacing BASIC.
-next_load_tap:
+        IFDEF next_single
+; Negativni kontrola: bez otevreni souboru v Sare, ocekavame rc_nofile.
+next_snapshot_probe:
+        ld hl,.missing
+        ld de,next_tap_command
+        ld bc,.end-.missing
+        ldir
+        jp next_load_snapshot.invoke
+.missing db "SRNO7F3A.SNA",#FF
+.end:
+
+; Diagnostika IDE_SNAPLOAD. M_P3DOS s C=7 pouzije TSTACK sam.
+; Vstup: exp_name je skutecne ulozene jmeno. Uspech se nevraci.
+next_load_snapshot:
         call set_3_5mhz
         di
-        ld hl,.prefix
-        ld de,next_tap_command
-        ld bc,.suffix-.prefix
-        ldir
         ld hl,exp_name
+        ld de,next_tap_command
 .name:  ld a,(hl)
         or a
         jr z,.end
-        cp 34
-        jp z,esx_launch_error
         ldi
         jr .name
-.end:   ld hl,.suffix
-        ld bc,.limit-.suffix
-        ldir
-        IFDEF next_single
-        ; LOAD may clear the screen and reuse BASIC workspace. Keep the
-        ; second line beside the saved system variables in private page 46.
-        ld hl,#4000
-        ld de,#4001
-        ld bc,#1AFF
-        ld (hl),0
-        ldir
+.end:   ld a,#FF
+        ld (de),a
+.invoke:
+        ld bc,#243B
+        ld a,8
+        out (c),a
+        inc b
+        in a,(c)
+        ld (.restore+1),a
+        or #80
+        out (c),a
+        xor a
+        ld bc,#123B
+        out (c),a
+        db #ED,#91,#52,10
         db #ED,#91,#56,46
+        call next_restore_os
+        ; Po startu z NEX uz nelze vratit chybu do puvodniho BASICu.
+        ; Vlastni ramec v pevne RAM rozlisi ERR_SP od navratu M_P3DOS.
+        ld sp,stack
+        ld hl,.basic_error
+        push hl
+        ld (#5C3D),sp
+        ld a,#FF
+        ld (#5C3A),a
         ld hl,next_tap_command
-        ld de,#4000
-        ld bc,.runline-.prefix
-        ldir
-        ld de,#C500
-        ld bc,.runlen
-        ldir
-        ELSE
-        db #ED,#91,#56,46
+        exx
+        ld de,#00FD
+        ld c,7
+        ld a,5
+        out (#FE),a             ; azurovy okraj pred vstupem do OS
+        xor a
+        im 1
+        ei
+        rst 8
+        db #94
+        di                       ; DI ani LD nemeni A ani Carry
+        ld (next_load_tap.status+1),a
+        ld a,"0"
+        jr nc,.saved
+        inc a
+.saved: ld (.carry),a
+        ld hl,.message
+        jr .report
+.basic_error:
+        di
+        ld a,(#5C3A)
+        ld (next_load_tap.status+1),a
+        ld hl,.basic_message
+.report:
+        ld a,2
+        out (#FE),a
+        ld bc,#243B
+        ld a,8
+        out (c),a
+        inc b
+.restore:
+        ld a,0
+        out (c),a
+        jp next_load_tap.display
+.basic_message db "BASIC ERR=",0
+.message db "SNAP C="
+.carry db "0 A=",0
+.message_end:
         ENDIF
+
+; RAM2, SP pod #BFE0, MMU6=46. Obnovi ROM3/RAM5/RAM2/RAM0 pro M_P3DOS.
+next_restore_os:
         ld hl,#C000
         ld de,#5B00
         ld bc,#500
@@ -157,14 +210,77 @@ next_load_tap:
         out (c),a
         ld (#5B67),a
         ld bc,#7FFD
-        IFDEF next_single
-        xor a                   ; IDE_BASIC requires ROM2 + RAM0
-        ELSE
-        ld a,16
-        ENDIF
+        ld a,16                 ; ROM3 + RAM0 before M_P3DOS
         out (c),a
         ld (#5B5C),a
         ld iy,#5C3A
+        ret
+
+; Browser's secondary TAP action. The command must survive LOAD replacing BASIC.
+next_load_tap:
+        call set_3_5mhz
+        di
+        IFDEF next_single
+        ld a,#7F
+        in a,(#FE)
+        and 4                   ; M po downloadu zachova nabidku tapload.bas
+        jr z,.menu
+        call ftp_control_ready
+        call nz,logoff_current
+        di
+        xor a
+        ld bc,#123B
+        out (c),a
+        db #ED,#91,#52,10
+        db #ED,#91,#56,46
+        call next_restore_os
+        ld ix,exp_name          ; skutecne lokalni ASCIIZ jmeno v RAM2
+        ld a,"*"
+        ld b,0
+        im 1
+        ei
+        rst 8
+        db M_TAPEIN
+        ld hl,.mount_error
+        jr c,.failed
+        xor a
+        rst 8
+        db M_AUTOLOAD
+        ld hl,.load_error
+.failed:
+        di
+        ld (.status+1),a
+        jp .display
+.mount_error db "TAPEIN A=",0
+.load_error db "AUTOLOAD A=",0
+.menu:
+        ENDIF
+        ; NextZXOS 2.08 tapload.bas mounts the tape itself (line 750).
+        ld hl,.prefix
+        ld de,next_basic_line
+        ld bc,.suffix-.prefix
+        ldir
+        ld hl,exp_name
+.name:  ld a,(hl)
+        or a
+        jr z,.end
+        cp 34
+        jp z,esx_launch_error
+        ldi
+        jr .name
+.end:   ld hl,.suffix
+        ld bc,.limit-.suffix
+        ldir
+        db #ED,#91,#56,46
+        IFNDEF next_single
+        ; Keep the second command safe while LOAD replaces the BASIC program.
+        ld hl,next_basic_line+(.runline-.prefix)
+        ld de,#C500
+        ld bc,.limit-.runline+255
+        ldir
+        ENDIF
+        call next_restore_os
+
         IFDEF next_single
         ; Native NEX has no USR caller. RAM0 was kept free by next_ram_banks.
         ; Match CLEAR 65367 in the working BAS loader. Set a real error
@@ -180,13 +296,14 @@ next_load_tap:
         ELSE
 .basic_sp:
         ld sp,0
-        ENDIF
-        IFDEF next_single
-        ld hl,#4000
-        xor a
+        ld hl,next_basic_line
+        exx
+        ld de,#01C0
+        ld c,0
         im 1
         ei
-        call #01C0
+        rst 8
+        db #94
         ld a,(#5C3A)
         cp #FF
         ld a,"L"
@@ -194,18 +311,13 @@ next_load_tap:
         di
         db #ED,#91,#56,46
         ld hl,#C500
-        ld de,#4000
-        ld bc,.runlen
+        ld de,next_basic_line
+        ld bc,.limit-.runline+255
         ldir
-        db #ED,#91,#56,0        ; restore RAM0 before using the BASIC stack
-        ld hl,#4000
-        xor a
-        ei
-        call #01C0
-        ld a,"R"
-        jr .show
-        ELSE
-        ld hl,next_tap_command
+        db #ED,#91,#56,0
+        ld iy,#5C3A
+        ENDIF
+        ld hl,next_basic_line
         exx
         ld de,#01C0             ; IDE_BASIC, command in HL'
         ld c,0
@@ -213,12 +325,18 @@ next_load_tap:
         ei
         rst 8
         db #94                  ; M_P3DOS
-        ENDIF
-        IFDEF next_single
+        ; LOAD replaces the caller's BASIC program. Returning to the old
+        ; USR statement here can mask the original result with Statement lost.
+        ld a,"R"
+        jr .show
 .report:
         ld a,"E"
 .show:  ld (.message),a
         di
+        ld a,(#5C3A)
+        ld (.status+1),a
+        ld hl,.message
+.display:
         ld bc,#7FFD
         ld a,16                 ; ROM3 font for the error report
         out (c),a
@@ -226,13 +344,14 @@ next_load_tap:
         ld sp,#EF00
         ld a,2
         out (#FE),a
+        push hl
         ld hl,#5800
         ld (hl),#47
         ld de,#5801
         ld bc,31
         ldir
         ld de,#4000
-        ld hl,.message
+        pop hl
 .print: ld a,(hl)
         or a
         jr z,.code
@@ -241,14 +360,14 @@ next_load_tap:
         call .glyph
         pop hl
         jr .print
-.code:  ld a,(#5C3A)
-        rrca
-        rrca
-        rrca
-        rrca
-        call .hex
-        ld a,(#5C3A)
-        call .hex
+.code:
+.status: ld a,0
+        call .byte
+        IFDEF next_single
+        ld a,e
+        cp 19                   ; pouze hlaska TAP BASIC obsahuje take PPC
+        jr nz,.stop
+        ENDIF
         inc e
         ld a,(#5C46)            ; PPC: last BASIC line, hexadecimal
         call .byte
@@ -284,19 +403,21 @@ next_load_tap:
         inc e
         ret
 .message db "R TAP BASIC CODE=",0
-        ELSE
-        ret
-        ENDIF
 .prefix:
         db #EF,34,"c:/nextzxos/tapload.bas",34
         IFDEF next_single
-        db 13
-        ELSE
         db ":"
+        ELSE
+        db 13
         ENDIF
 .runline db #F1,"f$=",34
 .suffix db 34,":",#F1,"adj=1",14,0,0,1,0,0,":",#EC,"1",14,0,0,1,0,0,13
 .limit:
-.runlen equ .limit-.runline+255
+
 ; Scratch space below the directory history, including a full 255-byte name.
 next_tap_command equ dir_list_start-(next_load_tap.limit-next_load_tap.prefix+255)
+        IFDEF next_single
+next_basic_line equ next_tap_command
+        ELSE
+next_basic_line equ #4000       ; original paired loader tested with Amaurote
+        ENDIF

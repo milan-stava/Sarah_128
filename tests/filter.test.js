@@ -73,9 +73,11 @@ for(const mask of ['*','*.tap','?ara.*','*a*p','a*b*c','**x**','*?*?','*.','no',
 }
 {
  const f=fixture(entries);f.apply('*.tap');const r=f.edit('',true);ok(r.bc===0,'cancel');f.map(6);ok(str(f.cpu.m,S.filter_mask)==='*.tap','cancel preserves mask');
- f.edit('');ok(JSON.stringify(f.walk())==='[0,1,2,3,4,5]','empty ENTER disables mask');
+ f.ptr(3);f.edit('');ok(f.index()===3,'empty ENTER retains selected physical item');
+ ok(JSON.stringify(f.walk())==='[0,1,2,3,4,5]','empty ENTER disables mask');
  f.map(6);f.cpu.call(S.filter_edit_bank,{a:11});ok(JSON.stringify(f.walk())==='[0,1,5]','SS+B dirs');
- f.map(6);f.cpu.call(S.filter_edit_bank,{a:11});ok(JSON.stringify(f.walk())==='[0,1,2,3,4,5]','repeat toggles off');
+ f.map(6);f.ptr(5);f.cpu.call(S.filter_edit_bank,{a:11});ok(f.index()===5,'type filter off retains selected directory');
+ ok(JSON.stringify(f.walk())==='[0,1,2,3,4,5]','repeat toggles off');
 }
 {
  const f=fixture(entries,{nlst:true});f.apply('*.tap');ok(JSON.stringify(f.walk())==='[0,2,3,5]','NLST name mask');

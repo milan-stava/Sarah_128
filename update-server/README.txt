@@ -55,13 +55,15 @@ kontroly aktualizace, pokud FTP spojeni zustalo platne.
 Manifest i TAP se nacitaji absolutni cestou, bez CWD.
 Kontrola se pri startu sama nespousti.
 
-Ulozeni: aktualni mistni adresar, odkud se cte SARA.CFG.
+Ulozeni: aktualni mistni adresar. BSDOS a ESXDOS v nem take ctou SARA.CFG.
 ESXDOS: nazev TAP z prislusneho radku VERSION.TXT; pokud existuje, normalni downloader vytvori
 cislovanou kopii. BSDOS: jmeno z BSDOS radku bez koncove .TAP (napr. SARA20BS) obsahujici TAP kontejner,
 nikoli jiz rozbalene BASIC/CODE bloky. Pro spusteni v BSDOS je nutne
 TAP rozbalit (TAPmaster). Automaticke spusteni zde neni implementovano.
 NEXT DOT: nazev .DOT z tretiho radku. Stazeny soubor lze spustit z Browseru,
 nebo po ukonceni Sary zkopirovat do C:/DOT/sarah (bez pripony).
+Next DOT ma uzivatelskou konfiguraci C:/SYS/SARAH/SARAH.CFG a napovedu
+C:/SYS/SARAH/SARAH.HLP. Pri aktualizaci ponech oba soubory na miste.
 Behem kontroly/stahovani se bezici program ani puvodni verze neprepisuji.
 Pro pripad chyby se overuje uspesne dokonceni FTP prenosu jako pri
 beznych downloadech. Vlastni CRC aktualizace se nepocita.

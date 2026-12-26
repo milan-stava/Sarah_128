@@ -47,8 +47,18 @@ filter_key:
         ld a,b
         or c
         jp z,key_loop
+        push bc
         call clear_edit_zone
         call print_dir_files_items
         call print_dir_menu
+        pop bc
+        dec bc
+        ld a,b
+        or c
+        jr z,.first
+        ld hl,(cur_item_addr)
+        call dir_move3
+        jp key_loop
+.first:
         call dir_move1
         jp key_loop

@@ -1,10 +1,10 @@
-# SARAH 128 DOT – release kandidát 2.0 (sestavení A2.8)
+# SARAH 128 DOT – testovací sestavení 2.0 (A2.47)
 
-## Stav k 20. 12. 2026
+## Stav k 25. 12. 2026
 
-Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `005FA638BCFDC5DF9311385BFFBA5F807C8BC314E8698394761C44AB4F1A5669`.
+Vývojová větev `next-dot`. Samostatný spustitelný soubor [build/sarah](build/sarah), 49 152 B, SHA256 `B4D3E393AE737BF7926D21D54F2354EB7A9B0DAF46F0CE7DC0D648107D2F7BC4`.
 
-Zkopírujte ho do `C:/DOT/sarah` a v NextBASICu spusťte `.sarah`. Pro spuštění z Browseru může mít kopie příponu `.DOT`. Ve zvoleném místním adresáři používejte `SARA.CFG` a `SARA.HLP` jako dosud.
+Zkopírujte ho do `C:/DOT/sarah` a v NextBASICu spusťte `.sarah`. Pro spuštění klávesou ENTER z Browseru může mít kopie příponu `.DOT`. Obě možnosti načítají konfiguraci z `C:/SYS/SARAH/SARAH.CFG` a nápovědu z `C:/SYS/SARAH/SARAH.HLP`. Dosavadní uživatelskou konfiguraci zkopírujte pod novým názvem, aby zůstaly zachované profily a záložky.
 
 **Požadavek na Wi-Fi firmware.** Před spuštěním ověřte, že ESP8266 podporuje pasivní příjem TCP pomocí příkazů `AT+CIPRECVMODE`, `AT+CIPRECVLEN?` a `AT+CIPRECVDATA`, ve formátu odpovědi popsaném v [poznámkách k firmwaru pro Next](NEXT.md). Starší nekompatibilní firmware bude vyžadovat aktualizaci. Sára již při chybě 53 zobrazí výzvu k aktualizaci Wi-Fi firmwaru.
 
@@ -21,11 +21,18 @@ node tests/next_dot_a1.cjs --a2
 - A2.6 opravuje prohlížení SCR ve společném jádře BSDOS, esxDOS a Next. Po dobu stahování a zobrazování obrázku jsou vypnuty výpisy, posun FTP hlášení i zásah indikátoru Wi-Fi do obrazovky. Modelový test ověřil všechny přijaté obrazové bajty (6144 i 6912) ve všech třech sestaveních. Oprava SCR je potvrzena na skutečném Nextu.
 - A2.7 sjednocuje název vydání na SARAH 128 2.0 ve všech třech sestaveních. Nadpis i podtržení jsou vystředěné na 64znakovém řádku, zachovává se označení platformy.
 - A2.8 doplňuje do nadpisu zkrácené období vývoje `12/21-12/26`.
+- A2.9 používá absolutní cesty CFG, HLP, TMP a BAK v `C:/SYS/SARAH/`. Zachování pracovního disku, úspěšný zápis CFG i obnovení původního CFG po chybě zápisu nebo přejmenování prošly modelovým testem. CS+U používá současný místní adresář a název DOT podle manifestu. BSDOS, esxDOS a původní NEX jsou po této změně bajtově shodné s předchozími sestavami.
+- A2.10 přidává rekurzivní download adresáře ve všech třech variantách. V režimu LIST abbreviated bez označených položek postavte kurzor na adresář a stiskněte D. V aktuálním místním adresáři vznikne nový strom včetně prázdných složek. Obsazené jméno složky se řeší vytvořením nové pojmenované kopie. B nebo BREAK přenos ukončí. Modelové testy průchodu, obnovy adresářů a chyb prošly, praktický test čeká.
+- A2.11 předem sečte velikosti z LIST všech adresářů. Žlutý indikátor svítí při výpočtu; ukazatel souborů, bajtů a procent platí pro celý strom a zůstává mezi soubory. Při vypnutí filtru zůstává kurzor na stejné položce. ESXDOS předává názvy složek s původní velikostí písmen. Všechny změny ověřeny modelovými testy.
+- A2.16: U otevře systémový Browser. ENTER vybere soubor pro upload, SPACE/BREAK se vrátí bez přenosu. Názvy do 255 znaků jsou předány stávající uploadovací rutině. Modelové testy prošly, hardware zbývá ověřit.
+- A2.12 zobrazuje počet souborů F a adresářů D v celém stromu. Rychlost v KB/s (1024 B) měří ze skutečně potvrzených bloků při downloadu/ uploadu pomocí RTC. Neplatný nebo nedostupný RTC zobrazí pomlčky. Next zachová i dlouhé názvy složek při kolizi a použije očíslovanou kopii. Modelové testy prošly.
 - Prodleva zhruba čtyř sekund před nahráváním TAP se projevuje také při spuštění téže hry přímo z Browseru NextZXOS.
-- Rezidentní DOT včetně zásobníku zabírá 3 274 B, banka 6 má 9 122 B. Při migraci DOT byly BSDOS, esxDOS i původní standardní NEX binárně shodné s výchozí verzí až do společné opravy SCR. A2.6 přidává 8 B do pevné části všech tří aktuálních variant a obsahuje nové BSDOS a esxDOS loadery.
+- A2.9 ušetřila 9 B v pevné části pod #C000 a přidala 58 B v bance 6. A2.10 přidává 301 B pevného kódu a 635 B v bance 6. A2.11 přidává 276 B pevného kódu a 3 B v bance 6. A2.12 přidává 369 B pevného kódu a 42 B v bance 6 (celkem 9 860 B v bance 6).
 - Sestavení bez `-Ddot_a2` zachovává diagnostickou etapu A1. Referenční DOTTEST24–27 a jejich modelové testy jsou zachovány pro další vývoj.
 
-Před finálním vydáním zbývá ověřit ruční aktualizaci a vzhled upraveného nadpisu na skutečném Nextu. Spouštění stažených DOT příkazů je odloženo.
+A2.47 používá při uploadu na Nextu 3,5 MHz, bloky 2 048 B, UART 1 152 000 Bd (Speed 12) a pauzu 40 ms po výzvě modulu. Na skutečném Nextu se GAUNT3.TAP přenesl za 51 s a všech 344 602 bajtů se shodovalo s originálem. Opakované přenosy zbývá ověřit.
+
+Nadpis A2.8 a centrální CFG/HLP při spuštění příkazem .sarah v A2.9 jsou potvrzeny na skutečném Nextu. Před finálním vydáním zbývá ověřit spuštění z Browseru, uložení profilu po změně místního adresáře, ruční aktualizaci a kopírování stromu včetně měření rychlosti v A2.12. Spouštění stažených DOT příkazů je odloženo.
 
 ## Historická etapa A1
 

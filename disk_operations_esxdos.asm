@@ -371,6 +371,13 @@ fope1		pop	bc		;only to get rid off initial push
 
 sfh_cont        ld   a, (DefaultDrive)  ; get drive we're on
 		ld b,FA_OVERWRITE
+        push af
+        ld a,(tree_active)
+        or a
+        jr z,.mode_ready
+        ld b,#06                ; tree copy: create only; never truncate an existing file
+.mode_ready:
+        pop af
              ld   ix,exp_name        ; ix = Pointer to file name (ASCIIZ)
         IFDEF next_dot
         call dot_open_api

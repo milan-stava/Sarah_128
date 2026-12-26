@@ -16,7 +16,14 @@ function itemPositionRegression(makeCpu,image,bios,S,bank6) {
   for(let i=0;i<bytes.length;i++)banks[pages[i>>14]][i&16383]=bytes[i];
   let active=0,frame='',frames=0,walks=0,cpu,jumpInput=null,findQuery='',scans=0,redraws=0,stopAtKeyboard=false;
   let returnedToKeyboard=false,status='',inputCalls=0;
-  cpu=makeCpu([],bios,S,{image,hook(pc,r){
+  let matrixKey=0,scanning=false;
+  cpu=makeCpu([],bios,S,{image,onOut(){},onIn(port){
+   if(port===0xfefe)return 0xfe;
+   if(port===0xeffe)return matrixKey===10?0xef:matrixKey===9?0xfb:matrixKey===11?0xf7:0xff;
+   if(port===0xf7fe&&matrixKey===8)return 0xef;
+   return 0xff;
+  },hook(pc,r){
+   if(scanning&&pc===S.menu_bank_call&&(r.bc&255)===19)return {ret:true}; if(scanning&&pc===S.rece_byte)return {ret:true,z:true}; if(pc===S.key_loop&&scanning){if(returnedToKeyboard)return {ret:true};returnedToKeyboard=true;}
    if(pc===S.key_loop&&stopAtKeyboard){returnedToKeyboard=true;return {ret:true};}
    if(pc===S.search_by_Busy_dir)scans++;
    if(pc===S.print_page)redraws++;
@@ -31,6 +38,7 @@ function itemPositionRegression(makeCpu,image,bios,S,bank6) {
     if(findQuery){banks[6][S.find_result_valid-0xc000]=0;banks[6].fill(0,S.find_cache-0xc000,S.find_cache-0xc000+64);banks[6].set(Array.from(findQuery,c=>c.charCodeAt(0)),S.find_cache-0xc000);}
     return {ret:true,hl:S.INPBUFF,bc:findQuery.length,z:!findQuery};}
    if(pc===S.PRINTHL){
+    if(scanning&&r.hl===S.txt_adr_edit_zone2)return {ret:true};
     if(r.hl===S.txt_adr_edit_zone1){let n=0;for(let p=r.de;r.m[p];p++)n++;assert(n<=32,'filter stays left of search status');return {ret:true};}
     if((r.hl>>8)===(S.txt_adr_edit_zone1>>8)){let t='';for(let p=r.de;r.m[p];p++)t+=String.fromCharCode(r.m[p]);assert((r.hl&255)>=32&&(r.hl&255)+t.length<=64,'right-aligned search fields fit');if(t.startsWith('Found '))status=t.slice(6);else if(t.startsWith('Marked '))status=t.slice(7);return {ret:true};}
     assert(active===6,'formatter executes in bank 6');assert(r.hl===S.txt_adr_file+S.line_length-5,'five rightmost File/Start columns');
@@ -39,7 +47,7 @@ function itemPositionRegression(makeCpu,image,bios,S,bank6) {
    }
    if([S.wifi_unwait,S.cls_9,S.print_item,S.draw_cursor_row,S.print_ez1,S.clear_edit_zone].includes(pc))return {ret:true};
   }});
-  cpu.m.set(banks[0],0xc000);cpu.m[S.PAGE128_STATE]=16;cpu.m[S.flag_dir]=1;
+  cpu.m.set(banks[0],0xc000);cpu.m[S.PAGE128_STATE]=16;cpu.m[S.flag_dir]=1;cpu.m[S.flag1]=32;
   const index=()=>starts.indexOf((word(cpu.m,S.cur_item_addr_page)-S.ftp_dir_page-1)*16384+word(cpu.m,S.cur_item_addr)-0xc000);
   const verify=()=>{
    const n=index();assert(n>=0,'cursor points at a real record');
@@ -48,6 +56,13 @@ function itemPositionRegression(makeCpu,image,bios,S,bank6) {
    assert(active===pages[Math.floor(starts[n]/16384)],'cursor drawing restores selected directory bank');
   };
   cpu.call(S.dir_move1);verify();
+  if(count===17&&S.tap_options_keyboard!=null){
+   for(const [direction,target] of [[10,1],[11,0],[9,8],[9,16],[9,16],[8,8],[8,0]]){
+    matrixKey=direction;scanning=true;returnedToKeyboard=false;
+    cpu.call(S.key_loop);scanning=false;verify();
+    assert(index()===target,'BSD keyboard matrix row or page '+direction);
+   }
+  }
   for(let i=0;i<count+2;i++){
    const n=index(),before=walks;cpu.call(S.key_down);verify();steps++;
    assert(index()===Math.min(n+1,count-1),'down clamps at end');

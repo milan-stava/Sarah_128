@@ -461,8 +461,12 @@ stack		equ start_address
         ENDIF
 ;AP_list_start	equ terminal_start+terminal_len	;start of AP list in the memory goes right after terminal
         IFDEF zx_next
-; Next RX FIFO ma512B. Doporucene davky musi ponechat rezervu pro AT/IPD.
+        IFDEF next_dot
+upload_length equ #800          ; Next DOT: 2048 B per CIPSEND
+        ELSE
 upload_length equ #100          ; shorter ESP binary sends on Next
+        ENDIF
+; RX must leave room for AT/IPD headers.
 download_length equ #100
         ELSE
 upload_length equ #800
@@ -511,7 +515,11 @@ set_baud	equ	bios+8
 get_baud	equ	bios+10
 clear_rece_buf	equ	bios+12
 rece_byte	equ	bios+16
+        IFDEF next_dot
+send_byte       equ next_uart_tx
+        ELSE
 send_byte	equ	bios+18
+        ENDIF
 rece_block	equ	bios+20
 send_block	equ	bios+22
 
@@ -745,6 +753,9 @@ kl_connected:
 		jr	key_loop
 
 kl10		res 0,(ix+1)		;connection lost: cached directory is no longer valid
+        push af
+        call cls_9
+        pop af
         bit     1,(ix+0)         ; A=NO: idle without opening/authenticating a session
         jp      nz,key_loop
 		cp	"5"
@@ -796,6 +807,7 @@ key_loop
         push af
         xor a
         ld (batch_active),a
+        ld (speed_started),a
         pop af
         cp      "k"
         call    z,help_show
@@ -820,7 +832,10 @@ kl2		call	z,ftp_login
 		cp	"s"
 		call	z,ftp_file_size
 		cp	"d"
-		call	z,ftp_download_file_dir
+        jr nz,.not_download
+        call ftp_download_file_dir
+        jp key_loop             ; D consumes the key, even if A returns as SS+N
+.not_download:
 		cp	"D"
 		call	z,ftp_download_file_new
 		cp	#5C
@@ -862,9 +877,15 @@ kl2		call	z,ftp_login
 		cp	#A			;down
 		call	z,key_down
 		cp	#9
-		call	z,pg_up			;page up
+		jr	nz,.not_pg_up
+		call	pg_up
+		jp	key_loop
+.not_pg_up:
 		cp	#8
-		call	z,pg_down		;page down
+		jr	nz,.not_pg_down
+		call	pg_down
+		jp	key_loop
+.not_pg_down:
 		cp	#D
 		call	z,enter_directory
 		cp	1			;BREAK to go to updir directly
@@ -1257,6 +1278,43 @@ ftp_upload_file
         call ftp_ready
         ret z
 
+        IFDEF next_dot
+        call next_browser_upload
+        jr nc,.cancel_browser   ; Browser error
+        jr nz,.cancel_browser   ; SPACE/BREAK: return without upload
+        ld (fuf6+1),bc
+        ld de,exp_name
+        ldir
+        xor a
+        ld (de),a
+        call clear_inp_buf
+        ld hl,exp_name
+        ld de,INPBUFF
+        ld bc,(fuf6+1)
+        ldir
+        jr .selected
+.cancel_browser:
+        xor a
+        ret
+.selected:
+        ELSE
+        IFDEF bs_dos
+        jp bsd_upload_select
+        ENDIF
+        IFNDEF bs_dos
+        IFNDEF zx_next
+        ld c,26
+        call menu_bank_call     ; Bob Fossil clipboard (optional)
+        ld a,c
+        or a
+        jr z,.manual_upload
+        dec a
+        jp z,upload_file_opened
+        xor a
+        ret
+        ENDIF
+        ENDIF
+.manual_upload:
 
 		ld	de,enter_fil_nam
 		call	print_ez1
@@ -1284,12 +1342,20 @@ ftp_upload_file
 		xor	a
 		ld	(de),a
 	ENDIF
+        ENDIF
 		call	file_exist		;find out if file exists
 		ld	ix,flag1
 		ld	c,14
 ;		jp	nz,ful_abort
 		jp	nz,error_handler	;file not exist
 
+upload_file_opened:
+        IFDEF next_dot
+        ld a,1
+        ld (next_upload_open),a
+        ld a,'F'
+        ld (next_upload_phase),a
+        ENDIF
 		ld	a,1
 		ld	de,550			;550 File not found
 		ld	hl,ftp_size
@@ -1311,7 +1377,17 @@ fuf5		ld	hl,ftp_stor
 		cp	"a"			;APPEND existing file
 		jr	z,fuf2
 		cp	7			;EDIT=cancel
-fuf4		jp	z,clear_edit_zone
+fuf4
+        IFDEF next_dot
+        jr nz,.continue
+        call next_upload_release
+        xor a
+        ld (next_upload_phase),a
+        jp clear_edit_zone
+.continue:
+        ELSE
+        jp z,clear_edit_zone
+        ENDIF
 		cp	"b"			;ABBORT upload process
 		jp	z,ful_abort
 		cp	"n"			;NEW file- use command STOU
@@ -1344,12 +1420,13 @@ fuf6		ld	bc,#5555
 		call	save_dir_position_snapshot	;save current directory position, so that we can return to it after upload
 		ld	a,dwnld_pag
 		call	PAGE128
+        IFDEF next_dot
+        call set_3_5mhz         ; Next: fixed CPU clock for the entire upload
+        ELSE
 		call	set_7mhz		;isolate UART2304000 with 7 MHz DATA
+        ENDIF
 
-		ld	de,uploading_file		;for test purposes only
-		call	print_ez1
-		ld	de,press_b
-		call	PRINT
+        call upload_name
 		ld	hl,txt_adr_progress
 		ld	de,progress
 		call	PRINTHL
@@ -1365,6 +1442,7 @@ fuf6		ld	bc,#5555
 ;4) pošlu 2048 bajtů, a pořád dokola. Až je vše posláno, pak pošlu....
 ;5) pošlu AT+CIPCLOSE=1
 						;ftp prepared to accept data
+        call speed_begin
 		call	load_init
 		ld	ix,flag1
 ;	IF bs_dos=0
@@ -1391,18 +1469,34 @@ ftp_upl_last	call	display_progress	;C= will be last load
 
 ftp_upl_end
         IFNDEF bs_dos
+        IFDEF next_dot
+        xor a
+        ld (next_upload_open),a
+        ENDIF
         push ix
         call fClose
         pop ix
         ENDIF
         call set_20mhz
+        IFDEF next_dot
+        ld a,'C'
+        ld (next_upload_phase),a
+        ENDIF
         call ftp_close_data
+        IFDEF next_dot
+        ld a,'F'
+        ld (next_upload_phase),a
+        ENDIF
         call ftp_active_reply
         ld de,226
         or a
         sbc hl,de
         ld c,18
         jp nz,ful_abort
+        IFDEF next_dot
+        xor a
+        ld (next_upload_phase),a
+        ENDIF
         ld hl,TX_buf
         call print_ftp_message
         ld (ix+23),0
@@ -1410,6 +1504,9 @@ ftp_upl_end
         call ftp_upload_baud_restore
         jp directory_retrieve
 ful_abort  call set_3_5mhz
+        IFDEF next_dot
+        call next_upload_release
+        ENDIF
            res 4,(ix+3)
            ld de,426
            call send_abort
@@ -1433,7 +1530,14 @@ ful_abort_final_code
            ld c,16
            jp nz,error_handler    ;never send TYPE after an unconfirmed ABOR
 ful_abort_done
+        IFDEF next_dot
+           xor a
+           ld (next_upload_phase),a
+        ENDIF
            call ftp_upload_baud_restore
+           ld a,(tree_active)
+           or a
+           jp nz,tree_abort_finish
            ld (ix+23),1
            call print_transfer_status
            call directory_retrieve
@@ -1470,13 +1574,31 @@ ftp_send_lastc	add	hl,bc
 
 ftp_upl_send	ld	(ftp_upl_len),bc
 		push	bc
+        IFNDEF next_dot
 		call	set_20mhz
+        ENDIF
+        IFDEF next_dot
+        ld a,'P'
+        ld (next_upload_phase),a
+        call next_upload_request
+        ELSE
 		call	cipsend_lod		;send AT+CIPSEND=1,length_of_data
+        ENDIF
 		ld	c,6
+        IFDEF next_dot
+        jp c,next_upload_fault
+        ELSE
 		jp	c,ful_abort
+        ENDIF
 ;		jp	c,error_handler
+        IFDEF next_dot
+        ld a,'D'
+        ld (next_upload_phase),a
+        ld bc,#1500             ; 40 ms at 3.5 MHz after ESP prompt
+        ELSE
 		call	set_7mhz
 		ld      bc,#1500        ; about 20 ms at 7 MHz after the ESP prompt
+        ENDIF
 upl_tx_start_wait
         dec     bc
         ld      a,b
@@ -1487,7 +1609,11 @@ upl_tx_start_wait
 		ld	hl,(ftp_upl_start)	;IN=BC=lenght of data (#400 bytes or lower)
 		push	hl
 
+        IFDEF next_dot
+        call next_upload_data
+        ELSE
 		call	send_data
+        ENDIF
 
 		pop	hl			;HL=ftp_upl_start
 		pop	bc			;BC=length of data
@@ -1495,28 +1621,70 @@ upl_tx_start_wait
 		ld	(ftp_upl_start),hl
 
 		ld	c,5
+        IFDEF next_dot
+        jp nz,error_handler
+        ELSE
 		jp	nz,ful_abort
+        ENDIF
 ;		jp	nz,error_handler
 
 
+        IFNDEF next_dot
         call set_20mhz
+        ENDIF
 fus1    xor a
         ld (upload_last_event),a
         inc a
         ld (ftp_upload_wait),a
+        IFDEF next_dot
+        ld a,'S'
+        ld (next_upload_phase),a
+        ENDIF
         call at_wait_send
         ld (upload_last_event),a
         push af
         xor a
         ld (ftp_upload_wait),a
+        IFNDEF next_dot
         call set_7mhz
+        ENDIF
         pop af
         ld c,8
+        IFDEF next_dot
+        jp c,next_upload_fault
+        ELSE
         jp c,ful_abort
-fus2    ret
+        ENDIF
+fus2    jp speed_upload_chunk
 upload_last_event db 0
 ftp_upl_len	dw	#5555			
 ftp_upl_start	dw	#5555
+; 40 sloupcu pred Progress. BSDOS ma pevne pole bez terminatoru.
+upload_name:
+        ld de,uploading_file
+        call print_ez1
+        IFDEF bs_dos
+        ld hl,exp_name
+        ld de,dir_print_buf
+        ld bc,(fuf6+1)
+        ldir
+        xor a
+        ld (de),a
+        ld de,dir_print_buf
+        ELSE
+        ld de,exp_name
+        IFDEF zx_next
+        ld hl,(fuf6+1)
+        ld bc,29
+        or a
+        sbc hl,bc
+        jr c,.print
+        add hl,de
+        ex de,hl
+        ENDIF
+        ENDIF
+.print: jp PRINT
+
 
 
 
@@ -1634,8 +1802,22 @@ ftp_download_file_dir
         call ftp_item_ready
         ret z
 
-
+        ld hl,(mark_counter)
+        ld a,h
+        or l
+        jr nz,.files
+        call get_item_name
+        or a
+        jp z,tree_download
+.files:
 		call save_dir_position_snapshot
+        ld hl,(mark_counter)
+        ld a,h
+        or l
+        jr z,.binary
+        call tree_marked_dispatch
+        ret c
+.binary:
 		call	send_type_command_i	;switch to TYPE I (binary)
 		ld	hl,(mark_counter)
 		ld	a,h
@@ -1747,7 +1929,10 @@ fdfd1		scf
 		ret	nc			;NC= item either LIST+full (not suported at the moment), or ".."
 ;		ret	z			;Z= item=LIST+full- not supported at the moment
 
-fdfd2		exx
+fdfd2           call copy_item_name_to_input
+                jr fdfv1
+copy_item_name_to_input:
+		exx
 		call	clear_inp_buf		;HL=start of file name,BC=name length
 		exx
 
@@ -1755,7 +1940,7 @@ fdfd2		exx
 		call	DIR128_COPY_NAME_TO_DE
 		xor	a
 		ld	(de),a
-		jr	fdfv1
+		ret
 
 
 ftp_download_file_var1				;download file from variable
@@ -1994,6 +2179,8 @@ aft3		ld	bc,RX_buf+4		;length of file
 		call	save_file_head		;open file for save
 		pop	ix			;NC=file is lower than buffer
 
+        ld a,(tree_active)
+        ld (tree_file_pending),a
 		call	passive_receive_on
 
 		ld	hl,ftp_retr
@@ -2007,6 +2194,7 @@ aft3		ld	bc,RX_buf+4		;length of file
 						;answer ok, now retrieve file
 
 fdf_main	ld	ix,flag1
+        call speed_begin
         ld c,25
         call display_progress_bank
 		ld	hl,(rest_len)		;main loop taking buffer by buffer
@@ -2038,7 +2226,11 @@ fdfm2		ld	a,(transfer_flag)
 		jr	fdfm3
 
 fdfm1		call	save_close		;successful end, file downloaded completely
-fdfm3		ld	ix,flag1
+fdfm3           push af
+                xor a
+                ld (tree_file_pending),a
+                pop af
+                ld ix,flag1
 		ret
 
 ;dali jsme vyse, aby se mohl download opakovat
@@ -2053,6 +2245,8 @@ fdf_loop	call	KEYSCAN
 		cp	"b"			;B=ABBORT process
 		jr	nz,fdf6
 fdf_loop_err	call	delete_file		;in case of abbort, delete the file from MB disk.
+        xor a
+        ld (tree_file_pending),a
 		ld	ix,flag1
 ;		ld	c,20
 fdfm7       jp ftp_abort_download
@@ -2144,7 +2338,7 @@ fdf_sub11	ld	(buff_add_float),hl
 
 		call ftp_wait_terminal
 		jp c,ftp_frame_error
-		ret
+                jp speed_download_chunk
 
 ;clearni_RXko	call	clear_RX_buf		;tato rutina zpomalovala download souboru z 60 na 33 kb/sec
 ;		ld	bc,#80
@@ -3678,7 +3872,13 @@ drgd1       ld b,128
 .done       pop bc
             pop hl                  ; odstranit navrat z dr_get_data
             jp dr_end_ok
-dr6     ld c,13
+dr6     ld a,(tree_active)
+        or a
+        jr z,.display
+        set 0,(ix+1)
+        ret                     ; tree walker consumes LIST directly, no filter or redraw
+.display:
+        ld c,13
         call menu_bank_call
         call print_working_directory
 		call	print_dir_files_items	;prints number of items/dirs/files
@@ -4466,190 +4666,28 @@ item_sub_start
 		ret
 
 ;0.92a*******************************
-; --- DOKUMENTACE CZ: pg_up ---
-; Ucel: Posune zobrazení adresáře o stránku nahoru/dolů.
-; Vstup: Pozice v adresáři a počet řádků (IX+16).
-; Vystup: Aktualizované ukazatele, kurzor a stránka.
-; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
-; --- KONEC DOKUMENTACE CZ ---
-pg_up
-		scf
-		call	count_from_start_item
-		jr	nz,pgu1		;NZ=current page not full
-
-pgu2		ld	e,a
-		ld	a,(ix+21)
-		cp	(ix+16)		;is cursor on last item on page?
-		ld	a,e
-		jr	nz,move_cursor	;NZ=no
-
-pgu3		and	a
-		call	count_from_start_item
-		call	print_page
-		dec	b		;kept from original logic: depends on print_page output
-		inc	b
-		ld	a,(ix+16)
-		jr	z,pgu4
-		sub	b
-		inc	a		;A=number of items on following page
-pgu4		ld	b,a
-		jr	nz,move_cursor
-		jr	mc5
-
-pgu1		cp	(ix+16)		;is cursor on last item?
-		ret	z
-
-;move cursor to screen line A (1..items/page)
-; --- DOKUMENTACE CZ: move_cursor ---
-; Ucel: Přepočítá polohu kurzoru a odpovídající položku stránky.
-; Vstup: Stav kurzoru a začátku stránky.
-; Vystup: Aktualizované cursor_w_curad a ukazatel položky.
-; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
-; --- KONEC DOKUMENTACE CZ ---
-move_cursor
-		push	af
-		call	undraw_cursor
-		pop	af
-		ld	(ix+21),a
-		ld	b,a
-		ld	hl,(cursor_w_stadr)
-		dec	a
-		ld	de,32
-mc1		or	a
-		jr	z,mc2
-		add	hl,de
-		dec	a
-		jr	mc1
-mc2		ld	(cursor_w_curad),hl
-
-		;Current item starts from item_pg_start. Copy address AND bank.
-mc5		ld	hl,(item_pg_start)
-		ld	(cur_item_addr),hl
-		ld	hl,(item_pg_start_page)
-		ld	(cur_item_addr_page),hl
-		dec	b
-
-mc4		push	bc		;B=number of items to move current pointer
-		ld	bc,cur_item_addr
-		ld	de,cur_item_addr_page
-mc3		call	item_add
-		pop	bc
-		djnz	mc4
-		jp	draw_cursor
-
-
-;Count remaining items forward from item_pg_start.
-;IN: C=restore original item_pg_start after counting
-;    NC=keep advanced item_pg_start
-;OUT: NZ=<items/page available
-;     Z =full page available
-;     A =number of available items
-; --- DOKUMENTACE CZ: count_from_start_item ---
-; Ucel: Projde položky od začátku stránky pro výpočet pohybu kurzoru.
-; Vstup: item_pg_start/item_pg_start_page a stav okna.
-; Vystup: Výsledek pro stránkování; používá uloženou pracovní pozici.
-; Meni: AF, BC, DE, HL; IX a IY zachovány.
-; --- KONEC DOKUMENTACE CZ ---
-count_from_start_item
-		rr	b			;preserve input carry in B bit 7, as original
-		push	bc
-
-		;Save both address and bank because item_add changes both.
-		ld	hl,(item_pg_start)
-		ld	(dir_ptr_save_addr),hl
-		ld	hl,(item_pg_start_page)
-		ld	(dir_ptr_save_page),hl
-
-infsi_sub	ld	b,(ix+16)
-infsi1		push	bc
-		ld	bc,item_pg_start
-		ld	de,item_pg_start_page
-infsi3		call	item_add
-		pop	bc
-		jr	z,infsi2
-		djnz	infsi1
-infsi2		inc	b
-		dec	b
-		ld	a,(ix+16)
-		jr	z,infsi4
-		sub	b
-		inc	a
-infsi4		pop	bc
-		rl	b			;restore input carry
-		ret	nc
-
-		;Caller requested original page start back.
-		;LD instructions preserve Z/NZ from the count result.
-cfsi1		ld	hl,(dir_ptr_save_addr)
-		ld	(item_pg_start),hl
-		ld	hl,(dir_ptr_save_page)
-		ld	(item_pg_start_page),hl
-		ret
-
-
-; --- DOKUMENTACE CZ: pg_down ---
-; Ucel: Posune zobrazení adresáře o stránku nahoru/dolů.
-; Vstup: Pozice v adresáři a počet řádků (IX+16).
-; Vystup: Aktualizované ukazatele, kurzor a stránka.
-; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
-; --- KONEC DOKUMENTACE CZ ---
-pg_down;		ld	hl,item_sub
-;		ld	(infsi3+1),hl	;modify the routine to add
-;		ld	(mc3+1),hl
-
-		ld	a,1
-		cp	(ix+21)	;current cursor line
-		jr	z,pgd1
-
-		call	pgd_sub1		;move cursor
-		jr	pgd3
-
-pgd1		call	pgd_sub2		;Z=cursor on first position already
-		jp	z,dir_move1
-		call	print_page
-		call	pgd2_4
-pgd3		jp	draw_cursor
-
-
-
-		
-pgd_sub1	ld	(ix+21),a
-		push	af
-		call	undraw_cursor
-		pop	af
-		ld	hl,(cursor_w_stadr)	;move cursor
-		dec	a
-		ld	de,32
-pgd2_1		or	a
-		jr	z,pgd2_3
-		add	hl,de
-		dec	a
-		jr	pgd2_1
-pgd2_3		ld	(cursor_w_curad),hl
-pgd2_4		ld	hl,(item_pg_start)
-		ld	(cur_item_addr),hl
-		ld	hl,(item_pg_start_page)
-		ld	(cur_item_addr_page),hl
-		ret
-
-
-pgd_sub2	ld	b,(ix+16)	;items a page
-pgd1_1		push	bc
-		ld	bc,item_pg_start
-		ld	de,item_pg_start_page
-		call	item_sub
-		pop	bc
-		ret	z
-;		jp	z,dir_move	;Z=we are on dir start
-		djnz	pgd1_1
-		inc	b		;indicate NZ
-		ret
-
-
-
-	
-;********************************
-
+; CS+8 / CS+5: posun o sirku okna, zastaveni na prvni/posledni
+; viditelne polozce. item_add/sub zachovaji ukazatel pri Z.
+; IX=flag1; meni AF, BC, DE, HL. Bez opakovaneho prochazeni od zacatku.
+pg_up:
+        ld hl,item_add
+        jr page_move
+pg_down:
+        ld hl,item_sub
+page_move:
+        ld (page_step+1),hl
+        ld b,(ix+16)
+.loop:  push bc
+        ld bc,cur_item_addr
+        ld de,cur_item_addr_page
+page_step:
+        call item_add
+        pop bc
+        jr z,page_step.redraw
+        djnz page_move.loop
+.redraw:
+        ld hl,(cur_item_addr)
+        jp dir_move3
 ;Read current item's 16-bit stored length without assuming both bytes
 ;are in the same 16K bank.
 ;OUT: DE=length, Z if 0000=end marker, NZ otherwise.
@@ -5001,7 +5039,8 @@ mark_item	call	DIR128_CUR_ATTR_HL
 		jr	mi2
 mi1		dec	hl			;decrease counter
 mi2		ld	(mark_counter),hl
-		call	prn_mark_items
+        ld c,27
+        call menu_bank_call
 		call	print_item_attrs	;print only attributes
 		jp	key_down
 
@@ -5063,6 +5102,19 @@ find_items ld de,find_txt
 
 		call	find_input
 		jp	z,clear_edit_zone	;Z=abort pressed
+        ld a,(lastkey)
+        cp 3                    ; SS+ENTER pouze po prijeti dotazu
+        jr nz,find_normal
+        call directory_retrieve ; INPBUFF se pouziva pro FTP prikazy
+        bit 0,(ix+1)
+        jp z,clear_edit_zone
+        ld a,(transfer_flag)
+        or a
+        jp nz,clear_edit_zone
+        ld c,28                 ; obnovit vzor z find_cache v RAM6
+        call menu_bank_call
+        jr find_pattern_ready
+find_normal:
 		ld	b,0			;BC=length of search string
 		ld	(txtlen+1),bc
 
@@ -5135,7 +5187,7 @@ find1		;Clear any old FIND/manual mark on the item while we are already
 find4		call	DIR128_CUR_ATTR_HL
 		set	0,(hl)			;mark matching item, bank-safe
         set 2,(hl)              ; oznaceno hledanim I
-		call	prn_mark_items		;show running number of FIND matches
+		; Soucet a stav az po dokonceni I.
 
 find2		ld	bc,cur_item_addr
 		ld	de,cur_item_addr_page
@@ -5188,7 +5240,8 @@ mark_all	and	a
 ; --- KONEC DOKUMENTACE CZ ---
 unmark_all	scf
 unma1		call	un_mark_all
-		call	prn_mark_items
+        ld c,27
+        call menu_bank_call
 		jp	kd3		;print_page, draw_cursor
 
 ; --- DOKUMENTACE CZ: undraw_cursor ---
@@ -5223,7 +5276,10 @@ undraw_cursor	bit 0,(ix+1)
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; Poznamka: HGFX používá FDMA a poté obnoví parametry pro tisk znaků.
 ; --- KONEC DOKUMENTACE CZ ---
-draw_cursor	call    print_item_position
+draw_cursor
+        call ftp_item_ready
+        jp z,cls_9
+        call print_item_position
         call	DIR128_CUR_ATTR_HL
 	IFDEF hgfx64x24
 		ld	bc,mark_cursor
@@ -6657,7 +6713,14 @@ cls_9_lines	jr	clear_line_hgfx
 ; Meni: AF, BC, DE, HL; další změny dle volaných tiskových/klávesnicových služeb.
 ; Poznamka: Historický název obsahuje 9, aktivní kód nastavuje osm řádků.
 ; --- KONEC DOKUMENTACE CZ ---
-cls_9		ld	hl,#4800
+cls_9
+        ; Vymazat i PAPER kurzoru a barevne atributy oznacenych polozek.
+        ld hl,#5900
+        ld de,#5901
+        ld bc,255
+        ld (hl),unmark_no_curs
+        ldir
+        ld hl,#4800
 		ld	b,8*8
 ; --- DOKUMENTACE CZ: cls_9_lines ---
 ; Ucel: Vymaže zadaný počet řádků zvolené obrazovky.
@@ -6693,6 +6756,14 @@ clear_edit_zone
 	ELSE
 
 		ld	b,2*8
+        ld a,(tree_active)
+        or a
+        jr z,.clear
+        ld a,(tree_scan_phase)
+        or a
+        jr nz,.clear
+        ld b,8                  ; dolni radek celkoveho prubehu behem stromu
+.clear:
 		ld	hl,#50C0
         call    cls_9_lines
         ld      c,20
@@ -7201,6 +7272,12 @@ wifi_wait	push	af
 wifi_unwait	push	af
 		ld	a,7
 wifi_unwait1	ld	(23295),a
+        ld a,(tree_scan_phase)
+        or a
+        jr z,.done
+        ld a,55                 ; zluty indikátor predbezneho souctu stromu
+        ld (23295),a
+.done:
 		pop	af
 		ret
 	ENDIF	
@@ -7631,7 +7708,11 @@ clear_RX_buf	ld	bc,TX_buf-RX_buf-1 ; RX only; Next TX is larger for long names
 error_handler xor a
            ld (ftp_upload_wait),a
            push bc
+        IFDEF next_dot
+           call next_upload_release
+        ENDIF
            call set_3_5mhz
+           call tree_error_cleanup
            pop bc
            ld a,(error_recovering)
            cp 2
@@ -7640,6 +7721,22 @@ error_handler xor a
            jr nz,error_handler_exit
            ld a,c
            ld (ftp_last_error),a
+        IFDEF next_dot
+           ld a,(next_upload_phase)
+           or a
+           jr z,.normal_error
+           ld a,c
+           cp 20
+           jp z,ftp_recovery_begin
+           cp 5
+           jp z,ftp_recovery_begin
+           cp 6
+           jp z,ftp_recovery_begin
+           cp 8
+           jp z,ftp_recovery_begin
+.normal_error:
+           ld a,c
+        ENDIF
         IFDEF zx_next
            cp 52
            jp z,ftp_recovery_failed ; ztracena data: odpojit, zobrazit52, necekat48
@@ -7656,6 +7753,10 @@ error_handler xor a
            jp z,ftp_recovery_begin
            cp 49
            jp z,ftp_recovery_begin
+        IFDEF next_dot
+           xor a
+           ld (next_upload_phase),a
+        ENDIF
            ld a,1
            ld (error_recovering),a
            call display_error
@@ -9566,7 +9667,9 @@ stc1		call	clear_inp_buf
 print_whole_screen
         call cls_4000
         call print_screen_layout
-pws2    bit 0,(ix+1)
+pws2    call ftp_ready
+        jr z,pws1
+        bit 0,(ix+1)
         jp nz,print_working_directory
 pws1    jp print_title
 
@@ -9695,10 +9798,13 @@ var_user	db "sarah",0			;variable user-user can change
 var_pasw	db "zxftpc",0			;variable password-user can change
 		ds 31				;reserve
 
+cfg_settings_end:               ; end of the contiguous profile values
+        IFNDEF next_dot
         IFDEF bs_dos
 cfg_name db "sara.cfg  "
         ELSE
 cfg_name db "sara.cfg",0
+        ENDIF
         ENDIF
 
 current_host	ds 64				;current host we are logged in
@@ -9827,9 +9933,9 @@ enter_url	db "Enter host:",0
 enter_usr	db "Enter username:",0
 psw		db "Enter password:",0
 enter_fil_nam	db "Enter file name:",0
-find_txt	db "Find (BREAK to cancel):         ",0
+find_txt	db "Find SS+ENTER refresh BREAK     ",0
 loading_file	db "Downloading file... ",0
-uploading_file	db "Uploading file... ",0
+uploading_file	db "Uploading: ",0
 press_b		db "Press B to cancel",0
 progress	db "Progress: ",0
 file_exist_txt	db "File exists. Overwrite/Append/New/aBbort?",0
@@ -10024,6 +10130,8 @@ buffers_len	equ $-RX_buf
         INCLUDE "update_io.asm"
         INCLUDE "ftp_recovery.asm"
         INCLUDE "ftp_upload_baud.asm"
+        INCLUDE "tree_directory_io.asm"
+        INCLUDE "transfer_speed.asm"
 
         IFDEF zx_next
         IFDEF next_dot
@@ -10148,6 +10256,7 @@ program_page_start:
         ENDIF
         ENDIF
         INCLUDE "2nd_program_bank.asm"
+        INCLUDE "tree_directory_bank.asm"
 program_page_end:
 program_page_len equ program_page_end-program_page_start
         PAGE 0

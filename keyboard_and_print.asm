@@ -918,7 +918,10 @@ INQQQ    call KEYSCAN
 IN_CHECK_END:
          cp   4
 ;         ret  z
-		jr	z,IN_END 
+		jp	z,IN_END
+in_find_key:
+        cp   13                       ; FIND docasne povoli i SS+ENTER (#03)
+        jr   z,IN_END
         cp   13
 		jr	z,IN_END
 ;         ret  z

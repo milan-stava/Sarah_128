@@ -12,6 +12,10 @@ dot_fstat_api equ #2032
 dot_unlink_api equ #2035
 dot_rename_api equ #2038
 dot_drive_api equ #203B
+dot_getcwd_api equ #2044
+dot_chdir_api equ #2047
+dot_mkdir_api equ #204A
+dot_getdate_api equ #204D
         IFDEF dot_a2
 dot_prepare_launch_api equ #203E
 dot_finish_launch_api equ #2041

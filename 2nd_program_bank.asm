@@ -347,6 +347,7 @@ cfg_next_line:      dw 0
 cfg_profile_start:  dw 0
 cfg_number:         dw 0
 cfg_apply:          db 0
+cfg_marker:         db " "
 cfg_profile_name:   ds 32
 
 ; G selector/editor (first 32 profiles). Returns with IX=flag1. A temporary
@@ -480,6 +481,8 @@ cfg_accepted db 0
 ; Find Name= lines directly in the CFG; no duplicate directory/index table.
 ; OUT: HL=Name line, DE=name value, BC=value length, C=EOF.
 cfg_find_name:
+        ld      a," "
+        ld      (cfg_marker),a
 .next:
         call    cfg_get_line
         ret     c
@@ -488,6 +491,16 @@ cfg_find_name:
         call    cfg_match_key
         pop     de
         jr      nc,.found
+        ex      de,hl
+        ld      de,cfg_default
+        call    cfg_match_key
+        jr      c,.advance
+        ld      a,b
+        or      c
+        jr      nz,.advance
+        ld      a,"*"
+        ld      (cfg_marker),a
+.advance:
         ld      hl,(cfg_next_line)
         jr      .next
 .found:
@@ -553,7 +566,7 @@ cfg_draw_name:
         ld      a,(cfg_draw_row)
         ld      h,a
         ld      l,0
-        ld      de,cfg_profile_name
+        ld      de,cfg_marker
         jp      PRINTHL
 
 ; A=8 scrolls down, A=15 scrolls up. Copy overlapping pixels in the safe
@@ -722,7 +735,7 @@ cfg_show_settings:
         call    prn_file_start
         jp      prn_host_usr_psw
 
-cfg_settings_len equ cfg_name-var_name
+cfg_settings_len equ cfg_settings_end-var_name
         ASSERT cfg_settings_len+6+32 <= 256
 cfg_selected:       db 0
 cfg_top:            db 0
@@ -935,22 +948,32 @@ help_restore_status:
 .known: add a,"2"
         ld hl,txt_adr_speed_login+35
         jp CHAR
+        IFDEF next_dot
+help_name db "C:/SYS/SARAH/SARAH.HLP",0
+help_missing db "SARAH.HLP missing/too large",0
+        ELSE
         IFDEF bs_dos
 help_name db "sara.hlp  "
         ELSE
 help_name db "sara.hlp",0
         ENDIF
 help_missing db "sara.hlp missing/too large",0
+        ENDIF
 
         INCLUDE "text_viewer_bank.asm"
         INCLUDE "transfer_stats_bank.asm"
+        IFNDEF bs_dos
+        IFNDEF zx_next
+        INCLUDE "esxdos_clipboard_bank.asm"
+        ENDIF
+        ENDIF
 
 ; Docasna data pouze v pracovni oblasti banky 6, neukladaji se do TAPu.
 cfg_snapshot equ program_page_end
 cfg_record equ cfg_snapshot+256
 bm_path equ cfg_record+144      ; temporary 128 bytes inside existing scratch
 cfg_file_here equ cfg_record+288
-update_buffer equ cfg_file_here
+update_buffer equ cfg_record ; CS+U nepouziva editacni zaznam CFG
 cfg_capacity equ #FC00-cfg_file_here ; rezerva na posledni 1KB sektor BS-DOS
         ASSERT cfg_capacity > 0
-        ASSERT cfg_capacity >= update_info_limit+1
+        ASSERT update_buffer+update_info_limit+1 <= #FC00

@@ -2,19 +2,23 @@
 ; Never use the fatal disk-error handler during startup or leak an open handle.
 ; HL=ASCIIZ local name. NC: flen/blen filled; C: missing/stat failure.
 cfg_esx_open:
+        IFDEF next_dot
+        ld a,#FF
+        ld (cfg_esx_handle),a
+        push hl
+        pop ix
+        ld a,"*"                ; absolute CFG/HLP path selects C:, keep DefaultDrive
+        ELSE
         push    hl
         ld      a,#FF
         ld      (cfg_esx_handle),a
         xor     a
-        IFDEF next_dot
-        call dot_drive_api
-        ELSE
         rst     8
         db      M_GETSETDRV
-        ENDIF
         pop     ix
         ret     c
         ld      (DefaultDrive),a
+        ENDIF
         ld      b,FA_READ
         IFDEF next_dot
         call dot_open_api
@@ -87,3 +91,6 @@ cfg_esx_close:
 .closed or      a
         ret
 cfg_esx_handle db #FF
+        IFDEF next_dot
+cfg_name db "C:/SYS/SARAH/SARAH.CFG",0
+        ENDIF

@@ -1,6 +1,16 @@
 ; All main-screen shortcuts, including local G/K on both DOS variants.
 ; Globalni A/W patri do CFG; zde zustavaji rucni klavesove funkce.
 print_menu_bank:
+        cp 28
+        jp z,find_copy_pattern
+        cp 27
+        jp z,marked_refresh
+        IFNDEF bs_dos
+        IFNDEF zx_next
+        cp 26
+        jp z,esx_clipboard_upload_bank
+        ENDIF
+        ENDIF
         cp 25
         jp z,download_progress
         IFDEF next_browser_direct

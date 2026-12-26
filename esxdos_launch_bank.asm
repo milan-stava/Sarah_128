@@ -34,6 +34,10 @@ next_dot_saved db "Saved - launch disabled in DOT A1",0
         ; Only the standalone menu build launches snapshots directly.
         or a
         jp z,next_load_tap
+        IFDEF next_single
+        cp 3                    ; 1=Z80, 2=SNA
+        jp c,next_load_snapshot
+        ENDIF
         IFDEF next_tap_menu
         cp extension_nex
         jp z,next_load_nex

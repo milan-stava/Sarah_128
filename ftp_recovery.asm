@@ -16,7 +16,11 @@ ftp_recovery_begin:
         call    at_reset_stream
         call    at_probe_drain   ; bounded discard of replies from the old session
         ld      hl,at_cipclose5  ; drop BOTH old data and control connections
+        IFDEF next_dot
+        call    next_close_request
+        ELSE
         call    at_send_ok
+        ENDIF
         jr      nc,.closed
         cp      AT_ERROR
         ld      c,43
@@ -40,6 +44,15 @@ ftp_recovery_begin:
         call    at_reset_stream
         call    passive_receive_off
         call    ftp_upload_baud_restore ; link is now idle; restore before the new login
+        IFDEF next_dot
+        ld      a,(next_upload_phase)
+        or      a
+        jr      z,.normal_login
+        ld      a,(ftp_last_error)
+        ld      c,a
+        jp      ftp_recovery_failed
+.normal_login:
+        ENDIF
         ld      a,(startup_cfg_pending)
         or      a
         jr      z,.profile_ready
@@ -62,6 +75,9 @@ ftp_recovery_failed:
         push    bc
         call    ftp_mark_disconnected
         pop     bc
+        IFDEF next_dot
+        call    next_recovery_detail
+        ENDIF
         call    display_error   ; one final error, then keyboard; no recursive reconnect
         jp      error_handler_exit
 

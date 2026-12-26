@@ -27,6 +27,17 @@ function run(file,key,index=0,{cancel=false,name='New profile',fail=false,invali
  return {file,saves,messages,original,u};
 }
 const first=profile('First','one',1),second=profile('Second','two',0),third=profile('Third','three',1);
+{
+ const rows=[],u=makeCpu([],bios,S,{image:blocks[3],hook(pc,r){
+  if(pc===S.cfg_clear_window)return {ret:true};
+  if(pc===S.PRINTHL){if(r.de===S.cfg_marker)rows.push(str(r.m,r.de));return {ret:true};}
+ }});
+ u.m.set(blocks[5],0xc000);
+ put(u.m,S.cfg_file_here,second+profile('A'.repeat(31),'one',1)+profile('Other','two',0));
+ u.call(S.cfg_draw_profiles);
+ assert.deepEqual(rows,[' Second','*'+'A'.repeat(31),' Other']);
+ checks++;
+}
 for(const index of [0,1,2]){
  const x=run('; untouched header\r\n'+first+second+third,'s',index);
  assert.equal(x.saves,1);assert(x.file.startsWith('; untouched header\r\n'));

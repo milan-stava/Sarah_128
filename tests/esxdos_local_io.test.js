@@ -104,6 +104,78 @@ function esxdosLocalIoRegression(makeCpu,image,bios,S,bank6) {
   const read=!missing&&size>0&&size<=16384,success=read&&failure==='none';assert(reads===Number(read)&&closes===Number(!missing)&&views===Number(success)&&messages===Number(!success),'K loads/views/closes or reports failure');
   assert(redraws===(cached?1:0),'cached view is redrawn only when valid');
  }
+ // Bob Fossil clipboard is read-only. The FTP name must be the basename,
+ // while the local file is opened by its absolute path on the current drive.
+ if(S.esx_clipboard_upload_bank!=null){
+  const normal='/GAMES/DEMOS/TEST.TAP';
+  const record=path=>[1,...bytes(path),0];
+  const cases=[
+   {data:record(normal),key:121,result:1,path:normal},
+   {data:record('/'+ 'a'.repeat(90)+'/LONGNAME.TAP'),key:121,result:1,path:'/'+ 'a'.repeat(90)+'/LONGNAME.TAP'},
+   {data:record(normal),key:110,result:0,path:normal},
+   {data:record(normal),key:1,result:2,path:normal},
+   {data:record(normal),key:98,result:2,path:normal},
+   {data:record(normal),missing:true,result:0},
+   {data:record(normal),readError:true,result:0},
+   {data:record(normal),closeError:true,result:0},
+   {data:[2,...bytes(normal),0],result:0},
+   {data:[1,...bytes(normal)],result:0},
+   {data:[1,...bytes(normal),0,1],result:0},
+   {data:record('/GAMES/'),result:0},
+   {data:record('/GAMES/123456789.TAP'),result:0},
+   {data:record('/GAMES/Bad\rname'),result:0},
+   {data:record('/'+ 'a'.repeat(260)+'/T.TAP').slice(0,256),result:0}
+  ];
+  for(const t of cases){
+   let opens=0,closes=0,shown=0;
+   const u=makeCpu([],bios,S,{image,hook(pc,r){
+    if(pc===8){const service=r.m[r.stack[r.stack.length-1]++];
+     if(service===S.F_OPEN){
+      opens++;
+      assert((r.bc>>8)===1,'clipboard and selected file opened read-only');
+      if(opens===1){assert(r.a===36&&str(r.m,r.ix)==='/tmp/clip.tmp','clipboard on system drive');return {ret:true,a:4,carry:!!t.missing};}
+      assert(t.result===1&&r.a===2&&str(r.m,r.ix)===t.path,'open selected absolute path on current drive');
+      return {ret:true,a:8,carry:false};
+     }
+     if(service===S.F_READ){assert(r.a===4&&r.ix===S.INPBUFF&&r.bc===256,'bounded clipboard read');r.m.set(t.data,r.ix);return {ret:true,bc:t.data.length,carry:!!t.readError};}
+     if(service===S.F_CLOSE){assert(r.a===4,'close clipboard handle only');closes++;return {ret:true,carry:!!t.closeError};}
+     if(service===S.M_GETSETDRV)return {ret:true,a:2,carry:false};
+     throw Error('unexpected clipboard DOS call '+service);
+    }
+    if(pc===S.print_ez1)return {ret:true};
+    if(pc===S.print_ez2){shown++;assert(str(r.m,r.de)===t.path.slice(-63),'confirmation shows path tail including exact basename');return {ret:true};}
+    if(pc===S.KEYSCAN){assert(t.key!=null,'invalid clipboard must not prompt');return {ret:true,a:t.key};}
+    if(pc===S.clear_edit_zone)return {ret:true};
+   }});
+   u.m.set(bank6,0xc000);u.m[S.file_handle]=99;
+   const r=u.call(S.esx_clipboard_upload_bank);
+   assert((r.bc&255)===t.result&&r.ix===S.flag1,'clipboard decision and IX restored');
+   assert(closes===Number(!t.missing)&&opens===(t.result===1?2:1),'clipboard closed and data opened only after approval');
+   assert(shown===Number(t.key!=null),'confirmation only for valid clipboard');
+   if(t.result===1){const name=t.path.split('/').pop();assert(str(u.m,S.exp_name)===name&&word(u.m,S.fuf6+1)===name.length,'exact FTP basename and byte length');assert(String.fromCharCode(...u.m.slice(S.INPBUFF,S.INPBUFF+name.length))===name&&u.m[S.file_handle]===8,'selected data handle and FTP parameter ready');}
+   else assert(u.m[S.file_handle]===99,'no selected file opened on fallback/cancel');
+  }
+  for(const scenario of ['accepted','declined','absent','cancel']){
+   const calls=[];
+   const u=makeCpu([],bios,S,{image,hook(pc,r){
+    if(pc===S.ftp_ready)return {ret:true,z:false};
+    if(pc===S.PAGE128)return {ret:true,a:r.a};
+    if(pc===8){const service=r.m[r.stack[r.stack.length-1]++];
+     if(service===S.F_OPEN){calls.push('open');return {ret:true,a:4,carry:scenario==='absent'};}
+     if(service===S.F_READ){const data=record(normal);r.m.set(data,r.ix);return {ret:true,bc:data.length,carry:false};}
+     if(service===S.F_CLOSE)return {ret:true,carry:false};
+     if(service===S.M_GETSETDRV)return {ret:true,a:2,carry:false};
+     throw Error('unexpected upload service');
+    }
+    if(pc===S.print_ez1||pc===S.print_ez2||pc===S.clear_edit_zone)return {ret:true};
+    if(pc===S.KEYSCAN)return {ret:true,a:scenario==='accepted'?121:scenario==='declined'?110:1};
+    if(pc===S.input_line_edit_limit){calls.push('manual');throw stop;}
+    if(pc===S.send_ftp_command){assert(r.hl===S.ftp_size&&r.a===1,'existing upload starts with FTP SIZE');calls.push('size');throw stop;}
+   }});u.m.set(bank6,0xc000);u.m[S.PAGE128_STATE]=22;
+   try{u.call(S.ftp_upload_file);}catch(e){if(e!==stop)throw e;}
+   assert(calls.join(',')===(scenario==='accepted'?'open,open,size':scenario==='cancel'?'open':'open,manual'),'U dispatch '+scenario);
+  }
+ }
  return {checks};
 }
 if(typeof require!=='undefined'&&typeof module!=='undefined') {

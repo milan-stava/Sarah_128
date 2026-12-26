@@ -22,6 +22,12 @@ dot_banks:
         jp dot_finish_launch
         ASSERT $ == #2044
         ENDIF
+        ds #2044-$,0
+        jp dot_getcwd
+        jp dot_chdir
+        jp dot_mkdir
+        jp dot_getdate
+        jp dot_browser_upload   ; #2050, select a file and return its LFN
 
 dot_start:
         push af
@@ -522,10 +528,42 @@ dot_drive:
         db #89
         di
         ret
+dot_getcwd:
+        push ix
+        pop hl
+        rst 8
+        db #A8
+        di
+        ret
+dot_chdir:
+        push ix
+        pop hl
+        rst 8
+        db #A9
+        di
+        ret
+dot_mkdir:
+        push ix
+        pop hl
+        rst 8
+        db #AA
+        di
+        ret
+dot_getdate:
+        rst 8
+        db #8E
+        di
+        ret
 
 ; Browser runs with the original BASIC pages and original entry stack.
 ; Keep its tables outside VRAM: the Browser overwrites the ULA screen.
 dot_browser:
+        xor a
+        jr dot_browser_common
+dot_browser_upload:
+        ld a,1
+dot_browser_common:
+        ld (browser_mode),a
         di
         push iy
         ld (app_sp),sp
@@ -567,6 +605,11 @@ dot_browser:
         dw #0030                ; BC_SPACES, DE = new BASIC workspace
         ld (browser_params),de
         ld hl,browser_text
+        ld a,(browser_mode)
+        or a
+        jr z,.params
+        ld hl,browser_upload_text
+.params:
         ld bc,browser_text_end-browser_text
         ldir
         rst #18
@@ -587,6 +630,22 @@ dot_browser:
         rst 8
         db #94
         di
+        jr nc,.reclaim
+        jr nz,.reclaim          ; SPACE/BREAK: no filename
+        push af
+        ld a,(browser_mode)
+        or a
+        jr z,.directory
+        call dot_browser_copy_name
+        jr nc,.bad_name
+.directory:
+        pop af
+        jr .reclaim
+.bad_name:
+        pop af
+        ld a,21                 ; rc_badparam: invalid/oversized filename
+        or a
+.reclaim:
         push af                ; preserve the raw +3DOS result
         ld hl,(browser_params)
         ld bc,browser_text_end-browser_text
@@ -605,6 +664,69 @@ dot_browser:
         pop af
         ld sp,(app_sp)
         pop iy
+        ld hl,browser_name
+        ld bc,(browser_length)
+        ret
+
+; M_P3DOS returned DE = LFN in system RAM 7. Copy before reclaim/redraw.
+; Use the resident stack while temporarily paging physical 8K banks 14/15.
+; Carry = valid name, length excludes the converted NUL terminator.
+dot_browser_copy_name:
+        ld a,d
+        cp #C0
+        jr c,.invalid
+        ld (browser_call_sp),sp
+        ld sp,dot_stack-16       ; keep the saved AF and CALL return intact
+        nextreg #56,14
+        nextreg #57,15
+        ex de,hl
+        ld de,browser_name
+        ld bc,0
+.copy:
+        ld a,(hl)
+        cp #FF
+        jr z,.end
+        cp 32
+        jr c,.bad
+        cp '/'
+        jr z,.bad
+        cp #5C
+        jr z,.bad
+        cp ':'
+        jr z,.bad
+        cp '*'
+        jr z,.bad
+        cp '?'
+        jr z,.bad
+        inc c
+        jr z,.bad               ; maximum 255 characters
+        ld (de),a
+        inc de
+        inc hl
+        ld a,h
+        or l
+        jr z,.bad               ; unterminated at #FFFF
+        jr .copy
+.end:   ld a,c
+        or a
+        jr z,.bad
+        xor a
+        ld (de),a
+        ld (browser_length),bc
+        scf
+        jr .restore_top
+.bad:   or a
+.restore_top:
+        push af
+        ld a,(original_mmu+3)
+        nextreg #56,a
+        ld a,(original_mmu+4)
+        nextreg #57,a
+        pop af
+        ld sp,(browser_call_sp)
+        ret
+.invalid:
+        or a
         ret
 map_five:
         ld d,#53
@@ -624,6 +746,13 @@ map_five:
 browser_text db 2,"*:",#FF
 browser_help db "Local folder for Sarah",13,"SPACE: Use current folder",#FF
 browser_text_end:
+browser_upload_text db 2,"*:",#FF
+        db "Select file to upload",13,"ENTER: Select SPACE: Exit",#FF
+        ds browser_text_end-browser_text-($-browser_upload_text),0
+browser_mode db 0
+browser_call_sp dw 0
+browser_length dw 0
+browser_name ds 256,0
 app_sp dw 0
 browser_mmu ds 5,0
 browser_params dw 0

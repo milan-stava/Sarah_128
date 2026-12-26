@@ -27,6 +27,7 @@ function show({done=0,files=11,completed=0,total=256000,len=20000,rest=9766,size
  put(S.batch_done,done);put(S.batch_total,total);put(S.blen,len);put(S.rest_len,rest);
  u.m[S.batch_files]=files;u.m[S.batch_files+1]=0;
  u.m[S.batch_done_files]=completed;u.m[S.batch_done_files+1]=0;
+ u.m[S.transfer_flag]=final?0:2;
  u.m[S.batch_sizes]=Number(sizes);output='';u.call(final?S.batch_finish:S.batch_progress);return output.trim();
 }
 ok(show()==='Batch: 1/11 10234/256000 3%','first partial buffer');

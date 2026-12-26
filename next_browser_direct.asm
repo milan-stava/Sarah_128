@@ -44,7 +44,7 @@ next_browser_directory:
         ld ix,flag1
         call cls_4000
         call print_screen_layout
-        call print_title
+        call pws2               ; PWD jen pro platnou relaci a adresar
         ld c,24
         call menu_bank_call
         bit 0,(ix+1)

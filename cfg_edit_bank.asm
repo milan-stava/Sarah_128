@@ -387,7 +387,11 @@ cfg_record_default db "0",13,10,0
 cfg_default_key db "Default=",0
 cfg_name_prompt db "New profile name:",0
 cfg_saved_text db "CFG saved",0
+        IFDEF next_dot
+cfg_write_error db "CFG write failed - check SARAH.BAK",0
+        ELSE
 cfg_write_error db "CFG write failed - check sara.bak",0
+        ENDIF
 cfg_edit_error db "Invalid/full CFG (max 32 profiles)",0
 cfg_edit_name ds 32
 cfg_edit_action db 0

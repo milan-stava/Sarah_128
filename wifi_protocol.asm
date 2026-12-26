@@ -348,7 +348,20 @@ at_wait_event
         cp AT_SEND_FAIL
         jr z,.error
         cp AT_BUSY
+        IFDEF next_dot
+        jr nz,.check_upload
+        ; Once the binary block is on the wire, busy is not a final ACK.
+        ; Keep the existing bounded wait; never send the payload again.
+        ld a,(ftp_upload_wait)
+        or a
+        ld a,AT_BUSY
+        jr z,.error
+        ld a,'6'
+        ld (next_upload_fault.event),a
+.check_upload:
+        ELSE
         jr z,.error                 ;not accepted: return control to caller
+        ENDIF
         ld a,(ftp_upload_wait)
         or a
         jr z,.continue

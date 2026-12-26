@@ -13,9 +13,19 @@ menu_sum = menu_sum + {b menu_header+offset}
         db menu_sum & 255
 menu_basic:
         db 0,10
-        dw menu_end-menu_line
+        dw menu_first_end-menu_line
 menu_line:
-        db #FD,"65367",14,0,0,#57,#FF,0,":"
-        db ".nexload SARAMENU.NEX:",#F9," ",#C0,"49088",14,0,0,#C0,#BF,0,13
+        db #FD,"65367",14,0,0,#57,#FF,0,13
+menu_first_end:
+        db 0,20
+        dw menu_next-menu_load
+menu_load:
+        db #F5,34,"Loading SARAMENU.NEX",34,13
+menu_next:
+        db 0,30
+        dw menu_end-menu_run
+menu_run:
+        db ".nexload SARAMENU.NEX:",#F5,34,"Starting Sarah",34,":"
+        db #F9," ",#C0,"49088",14,0,0,#C0,#BF,0,13
 menu_end:
         SAVEBIN "build/SARA128.BAS",menu_header,menu_end-menu_header
