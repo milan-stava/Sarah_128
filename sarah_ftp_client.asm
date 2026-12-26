@@ -4373,7 +4373,7 @@ tap_return
         jp      initsp_keyloop
 
 ; Keep key_loop+3 as the dispatch entry. The bank-6 keyboard wrapper shows
-; idle TAP settings and clears the shared input rows before an action.
+; updates TAP switches in menu2 and clears the shared input rows.
 tap_options_keyboard
         ld      a,(PAGE128_STATE)
         push    af

@@ -92,6 +92,9 @@ menu_render_bank:
         ld      hl,txt_adr_menu2
         ld      de,menu2
         call    PRINTHL
+        IFDEF bs_dos
+        call tap_options_show
+        ENDIF
         ld      hl,txt_adr_meziradek
         ld      de,menu3
         call    PRINTHL
@@ -243,12 +246,19 @@ menu_blank:
 menu_visibility:
         dw txt_adr_menu1+41
         db 6,1                  ; O-lgof
+        IFDEF bs_dos
+        dw txt_adr_menu2+36
+        db 22,1                 ; download, upload, size
+        dw txt_adr_menu2+59
+        db 5,32                 ; C-cmd pri ridicim spojeni
+        ELSE
         dw txt_adr_menu2+7
         db 18,16                ; T-strt a CS/SS/T-TAP pouze BSDOS
         dw txt_adr_menu2+26
         db 26,1                 ; download, upload, size
         dw txt_adr_menu2+53
         db 6,32                 ; C-comm pri ridicim spojeni
+        ENDIF
         dw txt_adr_meziradek+10
         db 12,4                 ; filtr, mimo LIST full
         dw txt_adr_meziradek+10
@@ -259,7 +269,11 @@ menu_visibility:
 
 menu1 db "G-cfig H-host E-user SS/P-pass SS/L-logg O-lgof Q-quit CS+U-updt",0
         ASSERT $-menu1-1 <= line_length
+        IFDEF bs_dos
+menu2 db "F-file T-strt CS+T Run Y SS+T Del N CS/SS/D-dl U-up S-size C-cmd",0
+        ELSE
 menu2 db "F-file T-strt CS/SS/T-TAP CS/SS/D-dwnl U-uplo S-size C-comm",0
+        ENDIF
         ASSERT $-menu2-1 <= line_length
 menu3 db "SS/N-LNLS CS/SS/B-fltr CS/SS/M-mark Z-view X-scrl K-hlp",0
         ASSERT $-menu3-1 <= 55   ; mezera + osm znaku LISTabbr/NLSTfull vpravo

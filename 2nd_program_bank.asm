@@ -776,60 +776,55 @@ tapmaster_len	equ	$-tapmaster
         ASSERT #4000+tapmaster_len <= SPCKO-64
 ;to je cele pro TAPku
 
-; Idle menu on row 22. That row belongs to prompts/progress during actions;
-; clear it before dispatching a key and restore settings on the next idle scan.
+; Editacni radky uvolnit po akci pouze jednou, bez obnovovani TAP napovedy.
 tap_options_keyboard_bank:
-        call    tap_options_show
-        call    KEYSCAN
-        or      a
-        ret     z
-        push    af
-        call    clear_edit_zone
-        xor     a
-        ld      (tap_options_visible),a
-        pop     af
-        cp      ">"             ; SS+T in the existing INKEY table
-        jr      z,.delete
-        cp      "T"             ; CS+T; plain T remains the start-address input
-        ret     nz
-        ld      a,#40
-        jr      .toggle
-.delete ld      a,#20
-.toggle xor     (ix+3)
-        ld      (ix+3),a
-        xor     a               ; consume the toggle; no other main-loop action
+        ld a,(tap_idle_clean)
+        or a
+        jr nz,.scan
+        call clear_edit_zone
+        inc a
+        ld (tap_idle_clean),a
+.scan:  call KEYSCAN
+        or a
+        ret z
+        push af
+        call clear_edit_zone
+        xor a
+        ld (tap_idle_clean),a
+        pop af
+        cp ">"                  ; SS+T: smazat puvodni TAP
+        jr z,.delete
+        cp "T"                  ; CS+T: spustit po rozbaleni
+        ret nz
+        ld a,#40
+        jr .toggle
+.delete ld a,#20
+.toggle xor (ix+3)
+        ld (ix+3),a
+        call tap_options_show
+        xor a
         ret
+tap_idle_clean db 0
 
+; Dva znaky sdileji atribut. Bile je Y/N a sousedni mezera.
 tap_options_show:
-        ld      a,(tap_options_visible)
-        or      a
-        ret     nz
-        call    clear_edit_zone ; remove any prompt/progress left by the action
-        ld      a,"N"
-        bit     5,(ix+3)
-        jr      z,.delete
-        ld      a,"Y"
-.delete ld      (tap_options_delete),a
-        ld      a,"Y"
-        bit     6,(ix+3)
-        jr      z,.run
-        ld      a,"N"
-.run    ld      (tap_options_run),a
-        ld      hl,txt_adr_edit_zone2
-        ld      de,tap_options_text
-        call    PRINTHL
-        ld      a,1
-        ld      (tap_options_visible),a
-        ; TAP napoveda vymazala i pravou pulku: obnovit Found/Marked.
-        bit     0,(ix+1)
-        ret     z
-        jp      find_status_bank
-tap_options_visible db 0
-tap_options_text db "TAP: SS+T Delete="
-tap_options_delete db "Y"
-        db "  CS+T Run="
-tap_options_run db "Y",0
-        ASSERT $-tap_options_text-1 <= line_length
+        bit 4,(ix+0)
+        ret z
+        ld a,7
+        ld (#5A8B),a            ; sloupec 23, Run
+        ld (#5A91),a            ; sloupec 34, Del
+        ld hl,txt_adr_menu2+23
+        ld a,"Y"
+        bit 6,(ix+3)
+        jr z,.run
+        ld a,"N"
+.run    call CHAR
+        ld hl,txt_adr_menu2+34
+        ld a,"N"
+        bit 5,(ix+3)
+        jr z,.delete
+        ld a,"Y"
+.delete jp CHAR
 
 ;3) spusteni snapu SNA a Z80
 work_snap       ld	a,#63			;now jump into bsdos nmi menu and run snap

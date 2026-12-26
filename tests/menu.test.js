@@ -7,6 +7,7 @@ function menuRegression(makeCpu,image,bios,S,bank6) {
   const screen=new Map(),banks=Array.from({length:8},()=>new Uint8Array(16384));banks[6].set(bank6);
   u=makeCpu([],bios,S,{image,hook(pc,r){
    if(pc===S.PAGE128){banks[active].set(r.m.slice(0xc000));active=r.a&7;r.m.set(banks[active],0xc000);r.m[S.PAGE128_STATE]=16+active;return {ret:true,a:16+active};}
+   if(pc===S.CHAR){screen.set(r.hl,String.fromCharCode(r.a));return {ret:true};}
    if(pc===S.PRINTHL||pc===S.PRINT){if(pc===S.PRINTHL)cursor=r.hl;let n=0;for(let p=r.de;r.m[p];p++,n++)screen.set(cursor+n,String.fromCharCode(r.m[p]));assert((cursor&255)+n<=64,'no row spill');cursor+=n;draws++;return {ret:true};}
   }});u.m.set(banks[original],0xc000);u.m[S.PAGE128_STATE]=16+original;
   u.m[S.fdp_pointer]=0x34;u.m[S.fdp_pointer+1]=0x12;
@@ -15,7 +16,7 @@ function menuRegression(makeCpu,image,bios,S,bank6) {
    u.m[S.flag1]=16|(online?32:0);u.m[S.flag_dir]=(dir?1:0)|(full?2:0)|(nlst?8:0);u.m[S.flag2]=mb?4:0;u.m[S.at_closed]=closed;u.m[S.status_byte]=online?51:52;
    u.call(S.print_menu);
    assert(u.m.slice(0x5840,0x58e0).every(v=>v===5),'Wi-Fi rows cyan');
-   assert(u.m.slice(0x5a20,0x5a3d).every(v=>v===4)&&u.m.slice(0x5a40,0x5abc).every(v=>v===4),'controls including J-go green');
+   assert(u.m.slice(0x5a20,0x5a3d).every(v=>v===4)&&u.m.slice(0x5a40,0x5abc).every((v,i)=>v===(S.menu_is_bsd&&[0x4b,0x51].includes(i)?7:4)),'controls including J-go green');
    assert(u.m.slice(0x5abc,0x5ac0).every(v=>v===7),'LIST/NLST and abbr/full white');
    assert(u.m.slice(0x5a00,0x5a0a).every(v=>v===6),'Dirs/Files yellow');
    assert(u.m.slice(0x5a3d,0x5a40).every(v=>v===6),'item ordinal yellow');
@@ -25,8 +26,8 @@ function menuRegression(makeCpu,image,bios,S,bank6) {
    for(const key of ['G-cfig','H-host','E-user','SS/P-pass','SS/L-logg','Q-quit','CS+U-updt'])assert(first.includes(key),'local key '+key);
    assert(second.includes('F-file')&&third.includes('K-hlp'),'local file/help controls');
    assert(!first.includes('A-')&&!second.includes('W-')&&!second.includes('V-save'),'CFG-only options and disabled Save App absent');
-   assert(second.includes('U-uplo')===ftp&&second.includes('S-size')===ftp&&second.includes('CS/SS/D-dwnl')===ftp,'transfer availability');
-   assert(second.includes('T-strt')===Boolean(S.menu_is_bsd)&&second.includes('CS/SS/T-TAP')===Boolean(S.menu_is_bsd),'both TAP/start hints BSD-only');
+   assert(second.includes(S.menu_is_bsd?'U-up':'U-uplo')===ftp&&second.includes('S-size')===ftp&&second.includes(S.menu_is_bsd?'CS/SS/D-dl':'CS/SS/D-dwnl')===ftp,'transfer availability');
+   assert(second.includes('T-strt')===Boolean(S.menu_is_bsd)&&second.includes('CS+T Run Y SS+T Del N')===Boolean(S.menu_is_bsd),'both TAP/start hints BSD-only');
    assert(first.includes('O-lgof')===ftp,'logout availability');
    assert(third.includes('Z-view')===ready&&third.includes('X-scrl')===ready&&third.includes('CS/SS/M-mark')===ready,'directory actions');
    assert(third.includes('B-fltr')===(ready&&(!full||!!nlst)),'supported filtering');
@@ -38,7 +39,7 @@ function menuRegression(makeCpu,image,bios,S,bank6) {
   }
   // Reconnect through idle refresh (without explicitly printing the screen).
   u.m[S.flag1]=48;u.m[S.flag_dir]=1;u.m[S.at_closed]=0;u.m[S.status_byte]=51;
-  u.call(S.menu_bank_call,{bc:19});assert(row(S.txt_adr_menu2).includes('CS/SS/D-dwnl'),'idle restores valid commands');
+  u.call(S.menu_bank_call,{bc:19});assert(row(S.txt_adr_menu2).includes(S.menu_is_bsd?'CS/SS/D-dl':'CS/SS/D-dwnl'),'idle restores valid commands');
   for(const [flags,mode] of [[1,'LISTabbr'],[5,'LISTfull'],[17,'NLSTabbr'],[21,'NLSTfull']]){
    u.m[S.flag_dir]=flags;const before=row(S.txt_adr_meziradek).slice(0,56);
    u.call(S.prn_lst_nlst_abbr_ful);

@@ -1,3 +1,11 @@
+## 26. 12. 2026 - BSDOS TAP volby v menu
+
+SARA_BSDOS_LOADER.tap, 35642 B. CS+T Run a SS+T Del aktualizuji Y/N ihned v zelenem menu, bile atributy #5A8B a #5A91. Preklad bez chyb, kontrola binarky: 64 znaku, pozice 23 a 34, masky FTP a C. Testy upraveny, Node nedostupny. Uzivatel potvrdil vzhled na BSDOS. Commit a push na next-dot schvaleny. Dalsi krok: po praci na BSDOS browseru pripravit vydani na itch.io, pred zverejnenim overit prepinani a navrat z dialogu.
+
+## 26. 12. 2026 - Next A2.47 test stromu Platoterm
+
+FileZilla 000088, 20:10:49 az 20:17:15, 68 RETR a 151 LIST, vsechny 226, 3954726 B dle SIZE, 386 s vcetne predbezneho pruchodu. Bez zmen kodu. Dalsi krok: overit na Nextu SS+ENTER a CS+U, opakovat upload. Bez pushe.
+
 ## 26. 12. 2026 - Next A2.47, navrat k verzi 65
 
 Verze 66 IE D:52 E 52, 122880 B. Vracime 65 bez RX fronty, build/sarah shodny SHA256 B4D3E393AE737BF7926D21D54F2354EB7A9B0DAF46F0CE7DC0D648107D2F7BC4. Vsechny tri preklady bez chyb. Next GAUNT3.TAP 51 s, shoda 344602 B. Dalsi krok: opakovany upload, SS+ENTER a filtr, navrat V/U, CS+U a kopirovani stromu na Nextu. Node nedostupny. Commit a push next-dot schvaleny.
